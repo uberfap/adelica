@@ -373,7 +373,7 @@ fn scalar_reach_can_exceed_value_range_without_unrolling_or_overflowing() {
     assert_eq!(derivative.estimate(), None);
 }
 
-fn collinear(x: f64) -> (Arena, NodeId) {
+fn collinear(x: f64, count: u128) -> (Arena, NodeId) {
     let mut arena = Arena::new(vec![point(0., 0.), point(1., 0.), point(x, 0.)]).unwrap();
     let p = placement(&mut arena, &[0, 1, 2]);
     let a = placement(&mut arena, &[0, 2]);
@@ -386,7 +386,7 @@ fn collinear(x: f64) -> (Arena, NodeId) {
         .push(
             p,
             Op::BlockSum {
-                terms: vec![term(a, 1), term(b, 1)],
+                terms: vec![term(a, count), term(b, count)],
             },
         )
         .unwrap();
@@ -396,8 +396,8 @@ fn collinear(x: f64) -> (Arena, NodeId) {
 #[test]
 fn near_tie_regret_survives_when_ordinary_heights_round_to_the_same_value() {
     let delta = 2_f64.powi(-31);
-    let (a, ar) = collinear(0.5);
-    let (b, br) = collinear(0.5 + delta);
+    let (a, ar) = collinear(0.5, 1);
+    let (b, br) = collinear(0.5 + delta, 1);
     let ap = a.plan(&[ar]).unwrap();
     let bp = b.plan(&[br]).unwrap();
     let s = ap.sensitivity().unwrap();
@@ -442,4 +442,28 @@ fn identity_policy_does_not_evaluate_an_inactive_unrepresentable_scale() {
     );
     assert!(matches!(arena.plan(&[active]).unwrap().sensitivity(),
         Err(SensitivityError::Circuit(CircuitError::Unrepresentable { node })) if node == active.index()));
+}
+
+#[test]
+fn equal_u128_max_counts_do_not_hide_resolvable_near_tie_policy_loss() {
+    // At this gap, adding log2(u128::MAX) first absorbs the score difference.
+    // Independent 100-digit value: python tools/expression_sensitivity_oracle.py.
+    let delta = 2_f64.powi(-48);
+    let (a, ar) = collinear(0.5, u128::MAX);
+    let (b, br) = collinear(0.5 + delta, u128::MAX);
+    let ap = a.plan(&[ar]).unwrap();
+    let bp = b.plan(&[br]).unwrap();
+    let source = ap.sensitivity().unwrap();
+    let target = bp.sensitivity().unwrap();
+    assert_eq!(source.height(ar), target.height(br));
+    let odds = target.group_log_probabilities(br).unwrap();
+    assert!(odds[1] < odds[0]);
+    let regret = source
+        .retarget(ar, &target, br)
+        .unwrap()
+        .regret
+        .estimate()
+        .unwrap();
+    // Log-probabilities are about -1 and differ by only tens of ulps.
+    close(regret / 4.374_373_698_463_285e-30, 1., 0.06);
 }

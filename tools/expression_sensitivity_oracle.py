@@ -54,3 +54,13 @@ with localcontext() as ctx:
         "motion_slope": motion_slope, "inner_reach": q[0] + 4 * q[1],
     }.items():
         print(f"{name}: {value:.30f}")
+
+    # For equal max counts, multiplying the grouped masses by the same
+    # large factor changes the optimum and frozen heights equally.
+    d = D(2) ** -48
+    counts = [2**128 - 1] * 2
+    _, source_tiny_policy = block([D("0.5")] * 2, counts, D(1))
+    tiny_energies = [D("0.5") + d, D("0.5") - d]
+    tiny_optimum, _ = block(tiny_energies, counts, D(1))
+    tiny_frozen = frozen(tiny_energies, counts, D(1), source_tiny_policy)
+    print(f"tiny_equal_max_count_regret: {tiny_optimum - tiny_frozen:.30E}")
