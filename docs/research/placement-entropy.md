@@ -301,6 +301,50 @@ diagonal, extension, product, power, and block sum are the only
 operations considered. Restriction, cancellation in an ordinary sum,
 and general tensor spectra are outside the DAG.
 
+**Global construction-level displacement bound.** Fix the combinatorial
+circuit with no externally supplied heights. Its continuously extended
+height H(X) is a seminorm on the vector X of matched labeled planar
+coordinates, including coincident sites or displacements. The statement
+is about the scalar extension, not whether a distinct-site API accepts
+every vector in that domain.
+Indeed, Δ(X_J) is itself a seminorm: its width formula gives
+subadditivity, homogeneity and reflection invariance. A diagonal is
+thus convex. Inductively, extensions keep the child's function,
+products and powers use nonnegative linear combinations, and a block
+rule composes a jointly convex, coordinatewise nondecreasing function
+with convex child heights and a convex placement scale. This preserves
+convexity, also at coincident placements via F(h,0) = max h. Every
+rule preserves nonnegative homogeneity and invariance under simultaneous
+reflection of all sites. Convexity at the midpoint and homogeneity
+give subadditivity, so on the entire circuit
+
+```text
+|H(Y)−H(X)| ≤ H(Y−X).
+```
+
+This bound uses the **same circuit on the displacement coordinates**,
+not the separately bounded errors of its nodes. Its coefficient one is
+sharp for every nonzero such seminorm by taking X = D and Y = 2D with
+H(D) > 0. For a wire and a unit in separate full blocks on a unit
+displacement segment, the displacement circuit costs log₂ 3 while
+the per-node max-plus bound is 1 + log₂ 2 = 2. The known geometric
+joint-convexity laws [ATG, Lemma 3.2][ATG] and [EG, §2.3][EG]
+are consistent with this circuit-level derivation.
+
+The nullspace has a direct description. Take the hyperedges to be
+all reachable diagonal supports with d > 1, plus all reachable
+full-block placements with total copy count M > 1. Then H(X) = 0
+exactly when the coordinates are constant on each connected
+component of this hypergraph. For a nonnegative vector of child
+heights, F ≥ max h, and if M > 1, F ≥ t log₂ M; thus a root of price
+zero forces every reachable contributing height and every active
+scale to vanish. Conversely, when every listed hyperedge has scale
+zero, structural induction gives price zero. Count-one block nodes
+and trivial extensions add no new hyperedge. Isolated labels can
+move independently in the nullspace. If external heights are fixed
+rather than computed from the placement, the seminorm result need
+not hold; the scalar interval and DAG estimates below still apply.
+
 **Static propagation.** Assign a magnitude e_v to the uncertainty of
 each node, nonnegative local additive arithmetic uncertainty η_v, and
 a scale error bound r_v if the node uses a scale. From the scalar
@@ -360,7 +404,7 @@ If multiple nodes read the same scale, their terms add for that one
 primitive. Repeated block groups pointing to one child add their
 probabilities to its adjoint. Integration gives the exact finite
 difference between endpoints, along paths of positive scales with
-nonnegative fixed weights. When a scale hits zero only at isolated
+fixed positive integer multiplicities. When a scale hits zero only at isolated
 parameters, continuity and the finite Lipschitz bounds extend the
 integral across them. For an affine site-motion path, the geometric
 scales are Lipschitz by the displacement bound and differentiable
@@ -383,6 +427,25 @@ of the h group in A and P that of the A group at the root, then
 
 The multiplicity two of A is already in P. Multiplying its adjoint
 by two again would double-count the repeated blocks.
+
+## Independent numeric spot checks
+
+From the repository root, run:
+
+```sh
+python3 experiments/placement-entropy/check.py -v
+```
+
+The standard-library script works at 100 decimal digits. Its checks
+include exact integer dyadic rank sums, hand-computed weighted
+entropy, centered differences for the joint Hessian and shared
+adjoints, the finite KL gaps, simultaneous departure from zero,
+large-scale variance, 100 seeded displacement-hull examples, and 40
+seeded checks of the full circuit displacement bound.
+A mixed-placement case checks both the exact outer tilt and its
+agreement with explicitly flattened counts once the scales match.
+These checks exercise examples and constants; they do not prove
+the identities or certify the production crate's binary64 outputs.
 
 [ATG]: https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf
 [EG]: https://github.com/openai/math/blob/main/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf
