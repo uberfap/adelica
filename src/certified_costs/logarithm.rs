@@ -4,8 +4,10 @@ use std::sync::OnceLock;
 
 // Fixed-point scale. All products of two mantissa-scale values fit
 // comfortably in u128. A log's integer part is added after division.
-const Q: u128 = 1 << 60;
+pub(crate) const MANTISSA_BITS: usize = 60;
+const Q: u128 = 1 << MANTISSA_BITS;
 const TERMS: u128 = 20;
+pub(crate) const EXP_GRID_BITS: usize = 16;
 static LN_2: OnceLock<Fixed> = OnceLock::new();
 
 #[derive(Clone, Copy)]
@@ -87,4 +89,46 @@ pub(crate) fn scaled_log2(value: &Wide, shift: usize) -> Enclosure {
     let lower = wide::round(&Wide::shifted(lo, 1014), 0).unwrap().0;
     let upper = wide::round(&Wide::shifted(hi, 1014), 0).unwrap().1;
     Enclosure { lower, upper }
+}
+
+/// Enclose 2^(-fraction / 2^EXP_GRID_BITS) in Q60. The fraction is
+/// strictly less than a grid unit's whole denominator.
+pub(crate) fn negative_exp2_fraction(fraction: usize) -> (u64, u64) {
+    if fraction == 0 {
+        return (Q as u64, Q as u64);
+    }
+    let numerator = (fraction as u128) << (MANTISSA_BITS - EXP_GRID_BITS);
+    let fraction = Fixed {
+        lo: numerator,
+        hi: numerator,
+    };
+    let ln_two = LN_2.get_or_init(|| {
+        ln(Fixed {
+            lo: 2 * Q,
+            hi: 2 * Q,
+        })
+    });
+    let argument = fraction.mul(*ln_two);
+    let mut term = Fixed { lo: Q, hi: Q };
+    let (mut lower, mut upper) = (Q as i128, Q as i128);
+    for j in 1..=21 {
+        term = term.mul(argument);
+        term.lo /= j;
+        term.hi = term.hi.div_ceil(j);
+        if j & 1 == 0 {
+            lower += term.lo as i128;
+            upper += term.hi as i128;
+        } else {
+            lower -= term.hi as i128;
+            if j != 21 {
+                upper -= term.lo as i128;
+            }
+        }
+    }
+    // The lower endpoint encloses the 21st (odd) partial sum below,
+    // the upper encloses the 20th (even) partial sum above.
+    (
+        lower.max((Q / 2) as i128) as u64,
+        upper.min(Q as i128) as u64,
+    )
 }

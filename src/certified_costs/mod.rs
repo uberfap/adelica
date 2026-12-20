@@ -1,6 +1,18 @@
 //! Opt-in outward bounds for checked structured planar costs.
 //! Every finite binary64 endpoint denotes its exact dyadic value.
-//! See the research note for proofs and deliberately unresolved cases.
+//! Existing estimate APIs are unchanged. This module treats each coordinate
+//! as the exact value stored in the input binary64 representation. It does
+//! not account for measurement or coordinate conversion error.
+//!
+//! A 3–4–5 wire length has an exact enclosure:
+//!
+//! ```
+//! use adelica::{Point, certified_costs::distance};
+//! let a = Point::new(0.0, 0.0).unwrap();
+//! let b = Point::new(3.0, 4.0).unwrap();
+//! let d = distance(a, b).unwrap();
+//! assert_eq!((d.lower(), d.upper()), (5.0, 5.0));
+//! ```
 
 #![doc = include_str!("PROOF.md")]
 
@@ -13,7 +25,7 @@ use std::num::NonZeroU128;
 mod logarithm;
 mod wide;
 
-use logarithm::{integer_log2, scaled_log2};
+use logarithm::{EXP_GRID_BITS, MANTISSA_BITS, integer_log2, negative_exp2_fraction, scaled_log2};
 use wide::Wide;
 
 /// A closed interval with finite, nonnegative binary64 endpoints.
@@ -162,7 +174,14 @@ impl fmt::Display for EnclosureError {
     }
 }
 
-impl std::error::Error for EnclosureError {}
+impl std::error::Error for EnclosureError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Structure(error) => Some(error),
+            _ => None,
+        }
+    }
+}
 
 impl From<CircuitError> for EnclosureError {
     fn from(error: CircuitError) -> Self {
@@ -177,6 +196,7 @@ impl From<CircuitError> for EnclosureError {
 /// time or allocation size for sorting and fixed-width arithmetic.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct CertificationLimits {
+    /// Maximum abstract work charged before reporting exhaustion.
     pub max_work: usize,
 }
 
@@ -443,7 +463,9 @@ pub(crate) fn evaluate_with_budget(
 // S>=C*2^(min h_i/a), S>=c_i*2^(h_i/a), S<=C*2^(max h_i/a).
 // At most 2^64 explicitly listed terms, each with a count < 2^128.
 // The capped upper mass of all discarded lower terms is thus < 2^-64.
-const MAX_SHIFT: usize = 256;
+const MASS_SHIFT: usize = 256;
+const EXP_GRID: usize = 1 << EXP_GRID_BITS;
+const MAX_OFFSET: usize = MASS_SHIFT * EXP_GRID;
 
 fn block_bound<I>(scale: Enclosure, terms: impl Fn() -> I) -> Result<Enclosure, EnclosureError>
 where
@@ -468,21 +490,23 @@ where
     let mut lower = individual_low.max(lower_shifted_sum(min_low, scale.lower, log_total.lower)?);
     let (mut lower_mass, mut upper_mass) = (Wide::zero(), Wide::zero());
     for (child, count) in terms() {
-        // With anchor max_low, use the *least* shift such that
-        // lower + shift*scale.lower >= anchor, or drop the term.
-        if let Some(shift) = lower_shift(child.lower, scale.lower, max_low) {
-            lower_mass.add_shifted(count.get(), MAX_SHIFT - shift);
+        // At the lower anchor, take the least grid offset whose gap is
+        // not smaller than the required gap, or omit the term.
+        if let Some(offset) = lower_offset(child.lower, scale.lower, max_low) {
+            let parts = negative_exp2_fraction(offset % EXP_GRID);
+            lower_mass.add_scaled_count(count.get(), parts.0, MASS_SHIFT - offset / EXP_GRID);
         }
-        // With anchor max_high, take the *greatest* shift <= MAX_SHIFT
-        // such that upper + shift*scale.upper <= anchor.
-        let shift = upper_shift(child.upper, scale.upper, max_high);
-        upper_mass.add_shifted(count.get(), MAX_SHIFT - shift);
+        // At the upper anchor, take the greatest capped grid offset whose
+        // gap is no larger than the required gap.
+        let offset = upper_offset(child.upper, scale.upper, max_high);
+        let parts = negative_exp2_fraction(offset % EXP_GRID);
+        upper_mass.add_scaled_count(count.get(), parts.1, MASS_SHIFT - offset / EXP_GRID);
     }
     // A term attains each anchor and contributes at least one, so
     // both exact dyadic masses are >= 1. Their logarithms are nonnegative.
-    let low_log = scaled_log2(&lower_mass, MAX_SHIFT);
+    let low_log = scaled_log2(&lower_mass, MASS_SHIFT + MANTISSA_BITS);
     lower = lower.max(lower_shifted_sum(max_low, scale.lower, low_log.lower)?);
-    let up_log = scaled_log2(&upper_mass, MAX_SHIFT);
+    let up_log = scaled_log2(&upper_mass, MASS_SHIFT + MANTISSA_BITS);
     // This is an upper-only inequality, so overflowing it does not prove
     // that the spectral cost itself is unrepresentable.
     let upper_gain = wide::mul(scale.upper, up_log.upper)
@@ -499,14 +523,14 @@ fn lower_shifted_sum(h: f64, a: f64, log: f64) -> Result<f64, EnclosureError> {
     Ok(wide::add(h, gain).ok_or(EnclosureError::Unrepresentable)?.0)
 }
 
-fn upper_shift(start: f64, scale: f64, limit: f64) -> usize {
+fn upper_offset(start: f64, scale: f64, limit: f64) -> usize {
     if start == limit {
         return 0; // the caller knows the upper scale is positive
     }
-    let (mut lo, mut hi) = (0, MAX_SHIFT);
+    let (mut lo, mut hi) = (0, MAX_OFFSET);
     while lo < hi {
         let mid = lo + (hi - lo).div_ceil(2);
-        if wide::scaled_add_cmp(start, scale, mid, limit).is_gt() {
+        if wide::scaled_add_cmp(start, scale, mid, EXP_GRID_BITS, limit).is_gt() {
             hi = mid - 1;
         } else {
             lo = mid;
@@ -515,17 +539,17 @@ fn upper_shift(start: f64, scale: f64, limit: f64) -> usize {
     lo
 }
 
-fn lower_shift(start: f64, scale: f64, limit: f64) -> Option<usize> {
+fn lower_offset(start: f64, scale: f64, limit: f64) -> Option<usize> {
     if start == limit {
         return Some(0);
     }
-    if wide::scaled_add_cmp(start, scale, MAX_SHIFT, limit).is_lt() {
+    if wide::scaled_add_cmp(start, scale, MAX_OFFSET, EXP_GRID_BITS, limit).is_lt() {
         return None;
     }
-    let (mut lo, mut hi) = (1, MAX_SHIFT);
+    let (mut lo, mut hi) = (1, MAX_OFFSET);
     while lo < hi {
         let mid = lo + (hi - lo) / 2;
-        if wide::scaled_add_cmp(start, scale, mid, limit).is_lt() {
+        if wide::scaled_add_cmp(start, scale, mid, EXP_GRID_BITS, limit).is_lt() {
             lo = mid + 1;
         } else {
             hi = mid;

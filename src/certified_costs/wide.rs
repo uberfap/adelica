@@ -31,6 +31,12 @@ impl Wide {
         }
     }
 
+    pub(crate) fn add_scaled_count(&mut self, count: u128, mantissa: u64, shift: usize) {
+        let factor = u128::from(mantissa);
+        self.add_shifted(u128::from(count as u64) * factor, shift);
+        self.add_shifted((count >> 64) * factor, shift + 64);
+    }
+
     fn add_word(&mut self, mut index: usize, mut value: u64) {
         while value != 0 {
             let (total, carry) = self.0[index].overflowing_add(value);
@@ -151,14 +157,21 @@ pub(crate) fn times_integer(x: f64, n: u128) -> Option<(f64, f64)> {
     round(&total, 0)
 }
 
-// Compare start + k*scale to limit exactly. k is at most 256 here, but
-// even the full usize range fits in u128 on the supported runners.
-pub(crate) fn scaled_add_cmp(start: f64, scale: f64, k: usize, limit: f64) -> Ordering {
+// Compare start + scale*k/2^grid_bits to limit exactly. k has at
+// most 25 bits at the caller, so its product with a 53-bit mantissa fits.
+pub(crate) fn scaled_add_cmp(
+    start: f64,
+    scale: f64,
+    k: usize,
+    grid_bits: usize,
+    limit: f64,
+) -> Ordering {
     let (m, s) = parts(scale);
     let mut total = Wide::shifted(m * (k as u128), s);
-    add_float(&mut total, start);
+    let (a, q) = parts(start);
+    total.add_shifted(a, q + grid_bits);
     let (n, t) = parts(limit);
-    total.cmp(&Wide::shifted(n, t))
+    total.cmp(&Wide::shifted(n, t + grid_bits))
 }
 
 pub(crate) fn div(numerator: f64, denominator: f64) -> Option<(f64, f64)> {
