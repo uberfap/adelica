@@ -491,3 +491,113 @@ fn benchmark_small_verified_witnesses() {
         );
     }
 }
+
+#[test]
+fn log_comparisons_keep_full_u128_multiplicities_and_typed_limb_errors() {
+    use adelica::expression::InvariantError;
+    use std::num::NonZeroUsize;
+
+    let mut arena = Arena::new(vec![p(0., 0.), p(0., 1.)]).unwrap();
+    let a = arena.site(0).unwrap();
+    let b = arena.site(1).unwrap();
+    let edge = arena.placement(&[a, b]).unwrap();
+    let u = arena.push(edge, Op::Unit).unwrap();
+    let root = arena
+        .push(
+            edge,
+            Op::BlockSum {
+                terms: vec![BlockTerm {
+                    child: u,
+                    copies: NonZeroU128::new(u128::MAX).unwrap(),
+                }],
+            },
+        )
+        .unwrap();
+    let anchors = [
+        Anchor {
+            site: a,
+            point: [Q::ZERO, Q::ZERO],
+        },
+        Anchor {
+            site: b,
+            point: [Q::ZERO, Q::ONE],
+        },
+    ];
+    let witness = |bound| Component {
+        weight: Q::ONE,
+        nodes: vec![
+            Local::Deterministic(u),
+            Local::BlockSum {
+                node: root,
+                groups: vec![Group {
+                    probability: Q::ONE,
+                    log2_lower: Q::integer(bound),
+                }],
+                arcs: vec![Arc {
+                    end: [Q::integer(-1), Q::ZERO],
+                    positive: b,
+                    negative: a,
+                }],
+            },
+        ],
+    };
+    let mut cap = Limits::default();
+    cap.exact.max_limbs = NonZeroUsize::new(4).unwrap();
+    assert_eq!(
+        verify(&arena, root, &anchors, &[witness(127)], cap).unwrap(),
+        Q::integer(127)
+    );
+    assert!(matches!(
+        verify(&arena, root, &anchors, &[witness(128)], cap),
+        Err(Error::Exact(InvariantError::LimbLimit))
+    ));
+    assert!(
+        matches!(verify(&arena, root, &anchors, &[witness(128)], Limits::default()), Err(Error::LogBound(id)) if id == root)
+    );
+}
+
+#[test]
+fn extreme_negative_lower_bound_is_exact_but_positive_overflow_is_rejected() {
+    let mut arena = Arena::new(vec![p(0., 0.), p(0., 1.)]).unwrap();
+    let a = arena.site(0).unwrap();
+    let b = arena.site(1).unwrap();
+    let edge = arena.placement(&[a, b]).unwrap();
+    let wire = arena
+        .push(
+            edge,
+            Op::Diagonal {
+                cardinality: NonZeroU32::new(2).unwrap(),
+            },
+        )
+        .unwrap();
+    let anchors = [
+        Anchor {
+            site: a,
+            point: [Q::ZERO; 2],
+        },
+        Anchor {
+            site: b,
+            point: [Q::ZERO, Q::integer(i128::MIN)],
+        },
+    ];
+    let witness = |positive, negative| Component {
+        weight: Q::ONE,
+        nodes: vec![Local::Diagonal {
+            node: wire,
+            log2_lower: Q::ONE,
+            arcs: vec![Arc {
+                end: [Q::integer(-1), Q::ZERO],
+                positive,
+                negative,
+            }],
+        }],
+    };
+    assert_eq!(
+        verify(&arena, wire, &anchors, &[witness(b, a)], Limits::default()).unwrap(),
+        Q::integer(i128::MIN)
+    );
+    assert!(matches!(
+        verify(&arena, wire, &anchors, &[witness(a, b)], Limits::default()),
+        Err(Error::RationalOverflow)
+    ));
+}

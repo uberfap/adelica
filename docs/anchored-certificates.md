@@ -121,6 +121,10 @@ primal placement would be needed for such a gap.
   arc endpoint at (−4/5,3/5) supplies the exact unit force (3/5,4/5).
   For a ternary diagonal, log₂3≥3/2 passes and log₂3≥8/5 fails.
 
+Run `cargo +1.85.0 run --locked --example anchored_certificate` to see both
+anchor cases. The example prints the verified lower bounds separately from
+the floating-point primal estimates; the exact equality arguments are above.
+
 Run `cargo +1.85.0 test --locked --test anchored_certificate`. The
 suite checks valid and corrupted witnesses, both optimum cases, shared
 reach, exact balance after mixing, typed work/overflow failures and anchor
