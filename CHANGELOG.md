@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased — 0.1.0-alpha.3
+## 0.1.0-alpha.3 — 2026-12-20
 
+- Use plain Markdown and Unicode for the cost formula on mobile and package pages.
 - Represent products of independent shared indices with validated site IDs.
 - Compare geometric costs and exact flattening ranks for user-selected cuts.
 - Retain rank factors and a logarithmic estimate when integer conversion overflows.

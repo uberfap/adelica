@@ -5,16 +5,17 @@
 [![License MIT](https://img.shields.io/badge/license-MIT-black)](https://github.com/uberfap/adelica/blob/main/LICENSE)
 
 Adelica is a dependency-free Rust library for arithmetic tensor geometry.
-It estimates the geometric cost of sharing an index across planar sites.
+It estimates sharing costs across planar sites and computes exact cut ranks
+for products of independent shared indices.
 
-[Release notes](https://github.com/uberfap/adelica/releases/tag/v0.1.0-alpha.2) · [Roadmap](https://github.com/uberfap/adelica/issues/1) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+[Release notes](https://github.com/uberfap/adelica/releases/tag/v0.1.0-alpha.3) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
 
 ## Install
 
-Add the [geometry prerelease](https://crates.io/crates/adelica/0.1.0-alpha.2) to a Rust project.
+Add the [alpha.3 release](https://crates.io/crates/adelica/0.1.0-alpha.3) to a Rust project.
 
 ```sh
-cargo add adelica@=0.1.0-alpha.2
+cargo add adelica@=0.1.0-alpha.3
 ```
 
 The exact version keeps the example reproducible as the API evolves.
@@ -32,12 +33,13 @@ assert_eq!(shared_index_cost(1.5, 2), Some(1.5));
 assert_eq!(shared_index_cost(1.5, 4), Some(3.0));
 ```
 
-For a set of sites $P$ and an index with $d$ possible values, the cost is
+For an index with **d** possible values, let **h** be half the perimeter
+of the smallest convex polygon containing the sites.
 
-$$w(P,d) = \frac{1}{2}\operatorname{Per}(\operatorname{conv} P)\log_2 d.$$
+**Cost = h × log₂(d)**
 
-The first argument is **half the convex hull perimeter**. For a wire joining
-two sites, supply their distance. For a single site, supply zero.
+For the triangle above, h = 1.5. A wire between two sites uses their
+distance for h. A single site has h = 0.
 
 The scalar API accepts a precomputed length and a positive `u32` cardinality.
 It returns a floating-point estimate or `None` on invalid input or overflow.
@@ -51,7 +53,7 @@ The cost alone does not establish that a particular network can realize the shar
 
 ## From coordinates
 
-Version 0.1.0-alpha.2 adds coordinate input while retaining the scalar API.
+Supply coordinates to compute the hull and cost together.
 
 ```rust
 use adelica::{Point, convex_hull, product_cost, semiperimeter, site_cost};
@@ -76,9 +78,9 @@ coordinates have already lost precision.
 Empty site sets have no cost estimate. A single distinct site costs zero.
 Product costs add across factors, and the empty product costs zero.
 
-## Comparing cuts (development version 0.1.0-alpha.3)
+## Comparing cuts
 
-The following example uses the source checkout. It combines a binary index
+This example combines a binary index
 shared by three sites with a four-valued wire between the first two.
 
 ```rust

@@ -17,7 +17,7 @@ jobs:
     if: >-
       github.repository == 'uberfap/adelica' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
-       github.event.head_commit.message == 'Prepare Adelica 0.1.0-alpha.2 for crates.io (#4)')
+       github.event.head_commit.message == 'Prepare Adelica 0.1.0-alpha.3 for crates.io (#7)')
     uses: ./.github/workflows/ci.yml
 
   publish:
@@ -33,7 +33,7 @@ jobs:
       - id: package
         run: |
           version=$(cargo metadata --no-deps --format-version 1 | jq -er '.packages[] | select(.name=="adelica") | .version')
-          [[ "$version" == 0.1.0-alpha.2 ]]
+          [[ "$version" == 0.1.0-alpha.3 ]]
           echo "version=$version" >> "$GITHUB_OUTPUT"
           cargo package --locked --list
           cargo publish --locked --dry-run --registry crates-io
@@ -65,7 +65,7 @@ jobs:
           cargo new --quiet --bin smoke
           cd smoke
           echo "adelica = \"=$VERSION\"" >> Cargo.toml
-          echo 'fn main() { use adelica::{Point,site_cost}; let wire = [Point::new(0.,0.).unwrap(),Point::new(3.,4.).unwrap()]; assert_eq!(site_cost(&wire, 8), Some(15.)); }' > src/main.rs
+          echo 'fn main() { use adelica::{Point,TensorProduct}; let mut t = TensorProduct::new([Point::new(0.,0.).unwrap(),Point::new(3.,4.).unwrap()]); t.add_index(&[0,1],8).unwrap(); assert_eq!(t.geometric_cost(),Some(15.)); assert_eq!(t.cut_rank(&[true,false]).unwrap().checked_value(),Some(8)); }' > src/main.rs
           manifest=$(cargo metadata --format-version 1 | jq -er '.packages[] | select(.name=="adelica") | .manifest_path')
           jq -e --arg sha "$GITHUB_SHA" '.git.sha1 == $sha and .git.dirty != true' "$(dirname "$manifest")/.cargo_vcs_info.json"
           cargo run --locked
@@ -83,6 +83,6 @@ jobs:
         run: |
           if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-              --title "Adelica $TAG" --notes "Construct planar convex hulls with exact orientation decisions. Estimate wire, shared-index and product costs from coordinates. Lengths and costs remain floating-point estimates. The scalar API is unchanged. https://crates.io/crates/adelica/${TAG#v}"
+              --title "Adelica $TAG" --notes "Compare shared-index costs and exact flattening ranks for independent copy tensors. Includes validated site IDs, overflow-safe rank factors and a mobile-friendly README. Existing APIs remain available. https://crates.io/crates/adelica/${TAG#v}"
           fi
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
