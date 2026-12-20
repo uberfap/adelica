@@ -18,7 +18,8 @@ Add [adelica 0.1.0](https://crates.io/crates/adelica/0.1.0) to a Rust project.
 cargo add adelica@=0.1.0
 ```
 
-The examples use the pinned version above. If you use alpha.3 or rc.1,
+The core examples use the stable version pinned above. The directional and
+spectral examples use the prerelease pinned below. If you use alpha.3 or rc.1,
 update the dependency version. All existing calls still work. Compensated
 summation can change the last digits of a product cost.
 
@@ -181,13 +182,13 @@ it can require large integer products. Both paths give exact comparisons.
 - Costs and lengths use floating-point arithmetic. A non-finite estimate
   returns `None`. A constant index on a nonempty support costs zero.
 
-## Directional costs (0.2.0-alpha.1)
+## Directional costs (0.2.0 prerelease)
 
 The directional API requires the optional prerelease. The stable 0.1.0 API
 above remains available.
 
 ```sh
-cargo add adelica@=0.2.0-alpha.1
+cargo add adelica@=0.2.0-alpha.2
 ```
 
 From the source checkout, run `cargo run --example projection_cut_check` to
@@ -234,7 +235,7 @@ times the angular change. Integrating that bound on either side of each
 midpoint gives the estimate. Rounding error is additional. Zero steps
 return `None`.
 
-## Spectral direct sums (development source)
+## Spectral direct sums (0.2.0-alpha.2)
 
 The geometric cost is the planar spectral functional on a product of
 independent shared indices. For a **block-disjoint direct sum** of such

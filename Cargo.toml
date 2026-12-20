@@ -1,7 +1,7 @@
 [package]
 name = "adelica"
 # Keep this version synchronized with Cargo.lock and the release changelog.
-version = "0.2.0-alpha.1"
+version = "0.2.0-alpha.2"
 edition = "2024"
 description = "Geometric costs and exact flattening ranks for products of shared indices"
 license = "MIT"
