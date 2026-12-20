@@ -5,7 +5,7 @@
 
 A Rust library for computational arithmetic tensor geometry.
 
-**In development · 0.1.0-alpha.1** · [Roadmap](https://github.com/uberfap/adelica/issues/1) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+**0.1.0-alpha.1** · [Roadmap](https://github.com/uberfap/adelica/issues/1) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
 
 ## What does a shared bit cost?
 

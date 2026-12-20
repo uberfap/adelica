@@ -1,0 +1,88 @@
+name: Publish to crates.io
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crates-io-release
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: >-
+      github.repository == 'uberfap/adelica' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       github.event.head_commit.message == 'Prepare Adelica 0.1.0-alpha.1 for crates.io (#2)')
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: package
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -er '.packages[] | select(.name=="adelica") | .version')
+          [[ "$version" == 0.1.0-alpha.1 ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          cargo package --locked --list
+          cargo publish --locked --dry-run --registry crates-io
+      - name: Publish unless the version already exists
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+          VERSION: ${{ steps.package.outputs.version }}
+        run: |
+          status=$(curl -sS -o index.json -w '%{http_code}' https://index.crates.io/ad/el/adelica)
+          if [[ "$status" == 200 ]]; then
+            if jq -es --arg v "$VERSION" 'any(.[]; .vers == $v)' index.json >/dev/null; then
+              echo "Version exists. Checking its provenance before tagging."
+              exit 0
+            fi
+          elif [[ "$status" != 404 ]]; then
+            exit 1
+          fi
+          rm index.json
+          if [[ -z "$CARGO_REGISTRY_TOKEN" ]]; then
+            echo "::error::Set CARGO_REGISTRY_TOKEN in Actions secrets and rerun this job."
+            exit 1
+          fi
+          cargo publish --locked --registry crates-io
+      - name: Verify the registry source and run a clean consumer
+        env:
+          VERSION: ${{ steps.package.outputs.version }}
+        run: |
+          cd "$RUNNER_TEMP"
+          cargo new --quiet --bin smoke
+          cd smoke
+          echo "adelica = \"=$VERSION\"" >> Cargo.toml
+          echo 'fn main() { assert_eq!(adelica::shared_index_cost(1.5, 2), Some(1.5)); }' > src/main.rs
+          manifest=$(cargo metadata --format-version 1 | jq -er '.packages[] | select(.name=="adelica") | .manifest_path')
+          jq -e --arg sha "$GITHUB_SHA" '.git.sha1 == $sha and .git.dirty != true' "$(dirname "$manifest")/.cargo_vcs_info.json"
+          cargo run --locked
+
+  prerelease:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Record verified prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.publish.outputs.version }}
+        run: |
+          if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+              --title "Adelica $TAG" --notes "Initial Rust API for shared-index costs from a supplied hull semiperimeter. Uses floating-point arithmetic. https://crates.io/crates/adelica/${TAG#v}"
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
