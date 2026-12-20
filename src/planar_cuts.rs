@@ -7,6 +7,9 @@ use crate::geometry::parts;
 use crate::{Point, convex_hull};
 use std::cmp::Ordering;
 
+mod sweep;
+pub use sweep::{PlanarCut, PlanarCutBudget, planar_cuts};
+
 /// The origin's exact position in the convex hull of pairwise differences.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PlanarCutSeparation {
@@ -33,6 +36,9 @@ pub struct PlanarCutMeasure {
 pub enum PlanarCutError {
     PartitionLength { expected: usize, actual: usize },
     TrivialPartition,
+    PairBudget,
+    MaskBudget,
+    Allocation,
     DifferenceBudget,
 }
 
@@ -43,6 +49,9 @@ impl std::fmt::Display for PlanarCutError {
                 write!(f, "expected {expected} side flags, received {actual}")
             }
             Self::TrivialPartition => f.write_str("a cut requires a nonempty side in each group"),
+            Self::PairBudget => f.write_str("pairs of distinct coordinates exceed the budget"),
+            Self::MaskBudget => f.write_str("retained cut-mask entries exceed the budget"),
+            Self::Allocation => f.write_str("planar cut storage could not be allocated"),
             Self::DifferenceBudget => f.write_str("pairwise hull differences exceed the budget"),
         }
     }
@@ -280,6 +289,14 @@ struct Vector {
 }
 
 impl Vector {
+    fn between(a: Point, b: Point) -> Self {
+        let ((ax, ay), (bx, by)) = (a.coordinates(), b.coordinates());
+        Self {
+            x: [ax, -bx, 0.0, 0.0],
+            y: [ay, -by, 0.0, 0.0],
+        }
+    }
+
     fn clockwise(self) -> Self {
         Self {
             x: self.y,
