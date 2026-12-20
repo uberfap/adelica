@@ -1,9 +1,14 @@
 name: Publish to crates.io
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: Exact crate version without the v prefix
+        required: true
+        type: string
   push:
     branches: [main]
-    paths: [.github/workflows/publish.yml]
+    paths: [Cargo.toml]
 
 permissions:
   contents: read
@@ -17,7 +22,7 @@ jobs:
     if: >-
       github.repository == 'uberfap/adelica' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
-       github.event.head_commit.message == 'Prepare Adelica 0.1.0-alpha.3 for crates.io (#7)')
+       startsWith(github.event.head_commit.message, 'Release Adelica v'))
     uses: ./.github/workflows/ci.yml
 
   publish:
@@ -27,13 +32,28 @@ jobs:
     outputs:
       version: ${{ steps.package.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 0
       - id: package
+        name: Match the requested release to the checked source
+        env:
+          REQUESTED: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(cargo metadata --no-deps --format-version 1 | jq -er '.packages[] | select(.name=="adelica") | .version')
-          [[ "$version" == 0.1.0-alpha.3 ]]
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name=="adelica") | .version')
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            test "$REQUESTED" = "$version"
+          else
+            test "$(git log -1 --format=%s)" = "Release Adelica v$version"
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(awk '/^## / {print $2; exit}' CHANGELOG.md)" = "$version"
+          grep -Fqx "cargo add adelica@=$version" README.md
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            test "$(git rev-parse "refs/tags/v$version^{commit}")" = "$GITHUB_SHA"
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           cargo package --locked --list
           cargo publish --locked --dry-run --registry crates-io
@@ -42,47 +62,62 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
           VERSION: ${{ steps.package.outputs.version }}
         run: |
-          status=$(curl -sS -o index.json -w '%{http_code}' https://index.crates.io/ad/el/adelica)
-          if [[ "$status" == 200 ]]; then
-            if jq -es --arg v "$VERSION" 'any(.[]; .vers == $v)' index.json >/dev/null; then
-              echo "Version exists. Checking its provenance before tagging."
-              exit 0
-            fi
-          elif [[ "$status" != 404 ]]; then
-            exit 1
+          index="$RUNNER_TEMP/adelica-index"
+          curl -fsS --retry 3 -o "$index" https://index.crates.io/ad/el/adelica
+          if jq -es --arg v "$VERSION" 'any(.[]; .vers == $v)' "$index" >/dev/null; then
+            echo "Version exists. Checking its provenance before tagging."
+            exit 0
           fi
-          rm index.json
           if [[ -z "$CARGO_REGISTRY_TOKEN" ]]; then
             echo "::error::Set CARGO_REGISTRY_TOKEN in Actions secrets and rerun this job."
             exit 1
           fi
           cargo publish --locked --registry crates-io
-      - name: Verify the registry source and run a clean consumer
-        env:
-          VERSION: ${{ steps.package.outputs.version }}
-        run: |
-          cd "$RUNNER_TEMP"
-          cargo new --quiet --bin smoke
-          cd smoke
-          echo "adelica = \"=$VERSION\"" >> Cargo.toml
-          echo 'fn main() { use adelica::{Point,TensorProduct}; let mut t = TensorProduct::new([Point::new(0.,0.).unwrap(),Point::new(3.,4.).unwrap()]); t.add_index(&[0,1],8).unwrap(); assert_eq!(t.geometric_cost(),Some(15.)); assert_eq!(t.cut_rank(&[true,false]).unwrap().checked_value(),Some(8)); }' > src/main.rs
-          manifest=$(cargo metadata --format-version 1 | jq -er '.packages[] | select(.name=="adelica") | .manifest_path')
-          jq -e --arg sha "$GITHUB_SHA" '.git.sha1 == $sha and .git.dirty != true' "$(dirname "$manifest")/.cargo_vcs_info.json"
-          cargo run --locked
 
-  prerelease:
+  verify:
     needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: python .github/scripts/verify_package.py --registry-sha "${{ github.sha }}"
+
+  release:
+    needs: [publish, verify]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: write
     steps:
-      - name: Record verified prerelease
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Record verified release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: v${{ needs.publish.outputs.version }}
+          VERSION: ${{ needs.publish.outputs.version }}
         run: |
-          if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-              --title "Adelica $TAG" --notes "Compare shared-index costs and exact flattening ranks for independent copy tensors. Includes validated site IDs, overflow-safe rank factors and a mobile-friendly README. Existing APIs remain available. https://crates.io/crates/adelica/${TAG#v}"
+          tag="v$VERSION"
+          flags=(--latest)
+          prerelease=false
+          if [[ "$VERSION" == *-* ]]; then
+            flags=(--prerelease)
+            prerelease=true
           fi
-          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$GITHUB_SHA"
+          notes="$RUNNER_TEMP/notes.md"
+          awk '/^## / {if (found) exit; found=1; next} found' CHANGELOG.md > "$notes"
+          test -s "$notes"
+          echo "[crates.io](https://crates.io/crates/adelica/$VERSION)" >> "$notes"
+          if ! gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" "${flags[@]}" \
+              --title "Adelica $tag" --notes-file "$notes"
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          gh release view "$tag" -R "$GITHUB_REPOSITORY" --json isDraft,isPrerelease | \
+            jq -e --argjson pre "$prerelease" '(.isDraft == false) and (.isPrerelease == $pre)'
