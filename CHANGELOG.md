@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.0 — 2026-12-20
+
+The first non-prerelease of adelica provides a dependency-free Rust API for
+products of independent shared indices.
+
+- Compute planar convex hulls with exact orientation decisions for finite binary64 inputs.
+- Estimate geometric costs for wires, shared indices and products.
+- Compare exact flattening ranks, including products larger than `u128`.
+- Stream nontrivial cuts or find the first minimum and maximum under a caller-supplied limit.
+
+The library source matches rc.1. Users of alpha.3 or rc.1 can update the
+dependency version without changing their calls. Compared with alpha.3,
+compensated summation can affect the final digits of estimated costs.
+Enumeration remains exponential. The API does not cover arbitrary tensor rank.
+
 ## 0.1.0-rc.1 — 2026-12-20
 
 - Stream nontrivial cuts up to complement with an explicit caller limit.

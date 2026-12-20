@@ -1,6 +1,6 @@
 [package]
 name = "adelica"
-version = "0.1.0-rc.1"
+version = "0.1.0"
 edition = "2024"
 description = "Geometric costs and exact flattening ranks for products of shared indices"
 license = "MIT"
