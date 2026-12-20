@@ -251,3 +251,53 @@ fn malformed_hypotheses_leave_tensor_unchanged() {
         }),
     ));
 }
+
+#[path = "independent_oracles/numeric_fixtures.rs"]
+mod numeric_fixtures;
+
+#[test]
+fn high_precision_geometry_and_spectral_fixtures() {
+    fn close(actual: f64, expected: u64, name: &str) {
+        assert!(
+            actual.is_finite() && actual >= 0. && actual.to_bits().abs_diff(expected) <= 8,
+            "{name}: got {actual:.17e}, expected {:.17e}",
+            f64::from_bits(expected),
+        );
+    }
+
+    for case in numeric_fixtures::CASES {
+        let sites: Vec<_> = case
+            .sites
+            .iter()
+            .map(|&(x, y)| point(f64::from_bits(x), f64::from_bits(y)))
+            .collect();
+        let mut blocks: Vec<_> = case
+            .blocks
+            .iter()
+            .map(|factors| {
+                let mut t = TensorProduct::new(sites.clone());
+                for &(sites, dimension) in *factors {
+                    t.add_index(sites, dimension).unwrap();
+                }
+                t
+            })
+            .collect();
+        close(
+            adelica::semiperimeter(&sites).unwrap(),
+            case.half,
+            case.name,
+        );
+        close(adelica::diameter(&sites).unwrap(), case.diameter, case.name);
+        close(
+            adelica::spectral_direct_sum_cost(&blocks).unwrap(),
+            case.spectral,
+            case.name,
+        );
+        blocks.reverse();
+        close(
+            adelica::spectral_direct_sum_cost(&blocks).unwrap(),
+            case.spectral,
+            case.name,
+        );
+    }
+}
