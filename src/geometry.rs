@@ -21,7 +21,7 @@ impl Point {
 
 // Decode finite binary64 as a signed integer times a power of two.
 // Subnormals have the minimum normal exponent and no implicit leading bit.
-fn parts(x: f64) -> (i128, i32) {
+pub(crate) fn parts(x: f64) -> (i128, i32) {
     let bits = x.to_bits();
     let exponent = ((bits >> 52) & 2047) as i32;
     let fraction = bits & ((1 << 52) - 1);
@@ -33,7 +33,7 @@ fn parts(x: f64) -> (i128, i32) {
     )
 }
 
-fn product(x: f64, y: f64) -> (i128, i32) {
+pub(crate) fn product(x: f64, y: f64) -> (i128, i32) {
     let (a, e) = parts(x);
     let (b, f) = parts(y);
     (a * b, e + f)

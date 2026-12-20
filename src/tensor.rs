@@ -55,6 +55,10 @@ pub struct TensorProduct {
 }
 
 impl TensorProduct {
+    pub(crate) fn points(&self) -> &[Point] {
+        &self.points
+    }
+
     pub(crate) fn supports(&self) -> impl Iterator<Item = (&[usize], u32)> {
         self.indices
             .iter()
