@@ -120,3 +120,89 @@ impl TensorProduct {
         }))
     }
 }
+
+/// One open interval between consecutive distinct projected positions.
+#[derive(Clone, Debug)]
+pub struct ProjectionGap {
+    /// Site IDs of the last site before and first site after this gap.
+    /// Within a tied group, IDs are sorted in ascending order.
+    pub endpoints: (usize, usize),
+    /// Number of sites on the lower side after moving all ties together.
+    pub left_count: usize,
+    /// Normalized length, or None for overflow or underflow to zero.
+    pub width: Option<f64>,
+    /// Exact rank of the cut across the gap.
+    pub rank: crate::CutRank,
+}
+
+impl ProjectionGap {
+    /// Width times log₂(rank). A rank-one cut always contributes zero.
+    pub fn contribution(&self) -> Option<f64> {
+        let bits = self.rank.log2();
+        if bits == 0. {
+            return Some(0.);
+        }
+        let term = self.width? * bits;
+        term.is_finite().then_some(term)
+    }
+}
+
+impl TensorProduct {
+    /// Stream the gaps in increasing projection order. Equal projections
+    /// cross together. Only the cuts encountered along the line are examined.
+    ///
+    /// For n sites and s total support entries, sorting costs O(n log n).
+    /// Each yielded gap scans O(s) entries. Working space is O(n + s).
+    pub fn projection_gaps(
+        &self,
+        direction: Direction,
+    ) -> impl Iterator<Item = ProjectionGap> + '_ {
+        let points = self.points();
+        let mut ids: Vec<_> = (0..points.len()).collect();
+        ids.sort_by(|&a, &b| direction.compare(points[a], points[b]));
+        let mut side = vec![false; points.len()];
+        (1..ids.len()).filter_map(move |i| {
+            let (a, b) = (ids[i - 1], ids[i]);
+            side[a] = true;
+            if direction.compare(points[a], points[b]).is_eq() {
+                return None;
+            }
+            Some(ProjectionGap {
+                endpoints: (a, b),
+                left_count: i,
+                width: direction.gap(points[a], points[b]),
+                rank: self.cut_rank(&side).expect("one flag per site"),
+            })
+        })
+    }
+
+    /// Independently sum gap contributions. Each shared index crosses
+    /// precisely the gaps between its first and last projected sites.
+    /// Returns None if an active gap or total is unrepresentable.
+    pub fn swept_cost(&self, direction: Direction) -> Option<f64> {
+        sum_costs(self.projection_gaps(direction).map(|g| g.contribution()))
+    }
+
+    /// Estimate geometric cost as half the integral of directional cost
+    /// over [0, π] using equally spaced midpoint samples.
+    ///
+    /// In exact arithmetic, error is at most π² times geometric cost
+    /// divided by (8 × steps). Each width is Lipschitz with constant at
+    /// most the support diameter, bounded by its semiperimeter. On each
+    /// interval of length h the integrated midpoint error is at most
+    /// diameter × h² / 4. Floating-point errors are additional.
+    ///
+    /// Returns None for zero steps or an unrepresentable sample or sum.
+    pub fn midpoint_cost(&self, steps: usize) -> Option<f64> {
+        if steps == 0 {
+            return None;
+        }
+        let h = std::f64::consts::PI / steps as f64;
+        sum_costs((0..steps).map(|i| {
+            let (y, x) = ((i as f64 + 0.5) * h).sin_cos();
+            let cost = self.directional_cost(Direction::new(x, y)?)?;
+            let term = cost * (h / 2.);
+            (cost == 0. || term > 0.).then_some(term)
+        }))
+    }
+}
