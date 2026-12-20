@@ -50,8 +50,8 @@ summand. It is not entrywise addition in a shared format.
 Fix any one normalized compatible system. At positive scale on S,
 write H_S = a(S) log φ_S, where φ_S is the ordinary spectral point on S.
 Normalization evaluates the diagonal, and φ_S takes value 1 on a
-nonzero simple tensor. Inserting a one-dimensional factor at an
-existing point preserves H by compatibility. Thus, for I ⊆ S with
+nonzero simple tensor. Padding with a one-dimensional factor at a
+new point preserves H by compatibility. Thus, for I ⊆ S with
 a(I), a(S)>0, such an extension replaces the unlogged value q on I
 by q^(a(I)/a(S)) on S, rather than preserving q.
 
@@ -66,6 +66,42 @@ claim by induction through the expression, independently of the
 choice of compatible system. Evaluation of a finite acyclic graph can
 reuse a node value even though the corresponding tensor may be used
 as a factor or summand several times.
+
+### Quantitative padding order
+
+Consider m ≥ 1 summands on a subplacement I, with finite logged values
+h_j, and extend to a larger placement S. Put b = a(I), a = a(S), where
+0 ≤ b ≤ a. The latter inequality follows from monotonicity of planar
+mean width under inclusion of convex hulls
+([Euclidean geometry, §5.2][EG]). Sum after padding costs F(a), while
+padding after the sum costs F(b), for
+
+    F(t) = t log₂ Σ_j 2^(h_j/t),   t > 0
+    F(0) = max_j h_j.
+
+At scale zero in this application every h_j is zero. The expression
+above is still the continuous scalar extension at zero, even for
+arbitrary finite input h_j, by factoring out the maximum and bounding
+the remaining logarithm by log₂ m. For t>0, normalized weights
+p_j(t) = 2^(h_j/t) / Σ_i 2^(h_i/t) give the derivative
+
+    F'(t) = log₂ Σ_j 2^(h_j/t) − Σ_j p_j(t) h_j/t
+          = −Σ_j p_j(t) log₂ p_j(t).
+
+This entropy lies between zero and log₂ m; the upper bound follows
+from concavity of log or the uniform-distribution maximum. Integrating
+(with the continuous limit when b=0) proves the exact increase and bound
+
+    F(a) − F(b) = ∫_b^a entropy₂(p(t)) dt
+    0 ≤ F(a) − F(b) ≤ (a−b) log₂ m.
+
+With finite inputs, m≥2, and a>b, the increase is strictly positive.
+The upper bound is attained if all h_j agree; if a>b, it is strict
+when they do not. In particular, adding sites inside the existing hull
+does not change the cost of the block sum even though it can change its
+local tensor format. This is an elementary derived identity, not a
+claim of novelty in the literature or a certified floating-point
+bound. The experiment evaluates the endpoint costs, not the integral.
 
 ### Counterexamples to broader interpretations
 
@@ -93,15 +129,34 @@ as a factor or summand several times.
 
 ## Experiment plan and boundaries
 
-Implement a topologically ordered, placement-checked evaluator outside
-the production build. It may keep one scalar per node and a cached scale
-per placement; it must not materialize exponentially large tensor
-powers or pretend to evaluate arbitrary, partially blocked, contracted,
-or zero tensors. Binary64 estimates are not certified bounds. Validate
-the two-site case independently by building tiny matrices and computing
-exact matrix ranks; at two sites, matrix rank is the unique spectral
-point on tensors up to restriction because matrices classify by rank.
-Also check the multi-placement counterexamples directly.
+The standalone, non-publishable Cargo package checks a topologically
+ordered list of explicit placements and expressions, then evaluates
+only ancestors of the final node. It keeps one scalar per node and a
+cached scale per placement. Products sum logged costs with
+compensation; block sums factor out the largest logged cost before
+exponentiation. It never materializes a large rank, expanded tensor
+power, or absolute unlogged value. Binary64 estimates, including the
+cast of power exponents above 2^53, are not certified bounds.
+One-point placements and unused overflowing intermediates are handled
+without changing the nonzero domain; unsupported or unrepresentable
+operations yield structural or numeric errors.
+
+The independent test oracle materializes tiny integer matrices, then
+computes exact rank by integer row operations. At two sites rank is
+the unique spectral point on tensors up to restriction because
+matrices classify by rank. Separate tests check the multi-placement
+identities, padding bounds and counterexamples without using any
+production spectral evaluator.
+
+Run from the root of the source checkout:
+
+```sh
+cargo test --manifest-path experiments/placement-circuits/Cargo.toml --locked
+cargo run --manifest-path experiments/placement-circuits/Cargo.toml --locked --example two_scales
+```
+
+This package has its own workspace, so neither the root default build
+nor the packaged production crate includes it.
 
 [ATG]: https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf
 [EG]: https://github.com/openai/math/blob/main/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf
