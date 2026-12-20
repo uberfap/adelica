@@ -1,6 +1,6 @@
 use crate::{Arena, BlockTerm, CircuitError, NodeId, Op, PlacementId};
 use adelica::semiperimeter;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 // Neumaier summation for nonnegative finite inputs. Overflow is a failed
 // estimate, never saturation to the largest finite output.
@@ -22,7 +22,7 @@ fn finite_sum(values: impl IntoIterator<Item = f64>) -> Option<f64> {
     total.is_finite().then_some(total)
 }
 
-fn counted_block_sum(scale: f64, terms: &[BlockTerm], costs: &[f64]) -> Option<f64> {
+fn counted_block_sum(scale: f64, terms: &[BlockTerm], costs: &HashMap<NodeId, f64>) -> Option<f64> {
     if scale == 0.0 {
         return Some(0.0);
     }
@@ -30,13 +30,11 @@ fn counted_block_sum(scale: f64, terms: &[BlockTerm], costs: &[f64]) -> Option<f
     // cost/scale may overflow even though the final logged cost is finite.
     let base = terms
         .iter()
-        .map(|term| costs[term.child.index()])
+        .map(|term| costs[&term.child])
         .fold(0.0_f64, f64::max);
     let shifted: Vec<_> = terms
         .iter()
-        .map(|term| {
-            ((term.copies.get() as f64).log2()) + (costs[term.child.index()] - base) / scale
-        })
+        .map(|term| ((term.copies.get() as f64).log2()) + (costs[&term.child] - base) / scale)
         .collect();
     // At least one offset is finite and nonnegative. Subtract the largest
     // offset so the exponential terms are all in [0,1]. Integer counts are
@@ -57,6 +55,20 @@ fn counted_block_sum(scale: f64, terms: &[BlockTerm], costs: &[f64]) -> Option<f
 }
 
 impl Arena {
+    fn reachable(&self, root: NodeId) -> Result<BTreeSet<NodeId>, CircuitError> {
+        self.node(root)?;
+        let mut reached = BTreeSet::from([root]);
+        let mut pending = vec![root];
+        while let Some(id) = pending.pop() {
+            for child in self.node(id)?.op.children() {
+                if reached.insert(child) {
+                    pending.push(child);
+                }
+            }
+        }
+        Ok(reached)
+    }
+
     fn geometry_scale(
         &self,
         id: PlacementId,
@@ -86,34 +98,22 @@ impl Arena {
     /// blocks at every site. This is not a certified interval computation.
     ///
     /// Traversal is iterative and does not expand powers or counted sums.
-    /// It uses O(k) node storage for the root's prefix of k instructions,
-    /// plus storage for only the visited placement scales and the largest
-    /// explicit sum. Unused earlier nodes are not evaluated. A reusable node
-    /// is evaluated once per call, even if it occurs in several operators.
+    /// For R reachable nodes and E explicitly listed child edges, traversal
+    /// takes O((R+E) log(R+1)) time and O(R) node storage, independent of the
+    /// number of earlier unrelated nodes. This excludes geometry work and
+    /// storage for visited placement scales and the largest explicit sum.
+    /// A reusable node is evaluated once per call.
     ///
     /// # Errors
     /// Rejects a root from another arena, or identifies a required node
     /// whose cost or geometric scale has no finite estimate.
     pub fn evaluate(&self, root: NodeId) -> Result<f64, CircuitError> {
-        self.node(root)?;
-        let len = root.index() + 1;
-        let mut needed = vec![false; len];
-        needed[root.index()] = true;
-        for id in self.node_ids().take(len).rev() {
-            if needed[id.index()] {
-                for child in self.node(id)?.op.children() {
-                    needed[child.index()] = true;
-                }
-            }
-        }
-
-        let mut values = vec![0.0; len];
+        let reachable = self.reachable(root)?;
+        let mut values = HashMap::with_capacity(reachable.len());
         let mut scales = HashMap::new();
-        for id in self.node_ids().take(len) {
+        // Within one arena, increasing node IDs are a topological ordering.
+        for id in reachable {
             let node = id.index();
-            if !needed[node] {
-                continue;
-            }
             let view = self.node(id)?;
             let mut scale = || self.geometry_scale(view.placement, &mut scales);
             let value = match view.op {
@@ -122,22 +122,62 @@ impl Arena {
                 Op::Diagonal { cardinality } => {
                     scale()?.map(|s| s * f64::from(cardinality.get()).log2())
                 }
-                Op::Lift { child } => Some(values[child.index()]),
-                Op::Product { children } => {
-                    finite_sum(children.iter().map(|id| values[id.index()]))
-                }
+                Op::Lift { child } => Some(values[child]),
+                Op::Product { children } => finite_sum(children.iter().map(|id| values[id])),
                 Op::BlockSum { terms } if terms.len() == 1 && terms[0].copies.get() == 1 => {
-                    Some(values[terms[0].child.index()])
+                    Some(values[&terms[0].child])
                 }
                 Op::BlockSum { terms } => {
                     scale()?.and_then(|s| counted_block_sum(s, terms, &values))
                 }
-                Op::Power { child, copies } => Some(values[child.index()] * (copies.get() as f64)),
+                Op::Power { child, copies } => Some(values[child] * (copies.get() as f64)),
             };
-            values[node] = value
+            let value = value
                 .filter(|x| x.is_finite())
                 .ok_or(CircuitError::Unrepresentable { node })?;
+            values.insert(id, value);
         }
-        Ok(values[root.index()])
+        Ok(values[&root])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use adelica::Point;
+    use std::num::NonZeroU32;
+
+    #[test]
+    fn reachability_is_independent_of_prefix_length() {
+        let mut arena = Arena::new(vec![
+            Point::new(0., 0.).unwrap(),
+            Point::new(1., 0.).unwrap(),
+        ])
+        .unwrap();
+        let at = arena
+            .placement(&[arena.site(0).unwrap(), arena.site(1).unwrap()])
+            .unwrap();
+        let bit = arena
+            .push(
+                at,
+                Op::Diagonal {
+                    cardinality: NonZeroU32::new(2).unwrap(),
+                },
+            )
+            .unwrap();
+        for _ in 0..50_000 {
+            arena.push(at, Op::Unit).unwrap();
+        }
+        let root = arena
+            .push(
+                at,
+                Op::Product {
+                    children: vec![bit, bit, bit],
+                },
+            )
+            .unwrap();
+        assert_eq!(root.index(), 50_001);
+        assert_eq!(arena.reachable(root).unwrap(), BTreeSet::from([bit, root]));
+        assert_eq!(arena.evaluate(root), Ok(3.));
     }
 }
