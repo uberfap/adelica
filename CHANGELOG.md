@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0-alpha.1 — 2026-12-20
+
+- Add bounded explicit dense and sparse tensor storage, checked
+  multidimensional access, axis permutations, conversions and flattenings.
+- Compute exact flattening ranks over the rationals, F₂ and F₃ with an
+  explicit field choice, typed overflow and resource limits.
+- Opt in to bounded sparse materialization of supported structured
+  expressions, preserving their canonical labeled 0/1 basis.
+- Preserve the existing structured and geometric APIs, Rust 1.85 support,
+  zero production dependencies and the stable 0.3.0 installation.
+
+Arbitrary-tensor spectral evaluation, jointly laminar optimization and
+anchored certificate verification are not included in this alpha.
+
 ## 0.3.0 — 2026-12-20
 
 ### Structured tensors
