@@ -130,6 +130,260 @@ ln(2)/4. The group entropy alone is only one bit. For h = (2,2,1)
 and m = (3,5,7), the zero-scale right derivative is log₂(3+5) = 3,
 not zero and not log₂ 15.
 
+## Finite perturbations and sensitivity
+
+Let (h₀,t₀) and (h₁,t₁) be two scalar inputs for the same counts, with
+increments u = h₁−h₀ and v = t₁−t₀. Take p₀ and p₁ to be the variational
+maximizers at the endpoints. At zero scale any probability vector
+supported on the maximizing groups is suitable. The variational
+formula bounds the finite difference from both sides:
+
+```text
+p₀·u + E(p₀)v ≤ F(h₁,t₁)−F(h₀,t₀) ≤ p₁·u + E(p₁)v.
+```
+
+At positive endpoint scales, the lower gap is exactly t₁ D₂(p₀ || p₁);
+the upper gap is exactly t₀ D₂(p₁ || p₀). This follows by evaluating
+the variational identity at the opposite endpoint. At t₁ = t₀ = t > 0
+one also has the exact exponential tilt
+
+```text
+F(h₀+u,t)−F(h₀,t) = t log₂ Σ_j p₀,j 2^(u_j/t).
+```
+
+In particular the difference is between min u and max u, and for
+positive t each bound is an equality only if the u_j agree. This
+proves 1-Lipschitz continuity in the sup norm, including at t = 0.
+Combining with the scale bound gives, for any nonnegative scales,
+
+```text
+|F(h₁,t₁)−F(h₀,t₀)| ≤ ‖u‖∞ + |v| log₂ M.
+```
+
+The two constants cannot be reduced: take a common height shift or
+take equal heights, respectively. If the component and scale errors
+have independent interval bounds, coordinatewise monotonicity gives
+an exact scalar enclosure over that box by evaluating F at its lower
+and upper corners (clip a lower scale to zero).
+
+For a second-order bound with both scales positive, put g = t₀u−vh₀
+and R = max g−min g. Along the segment, the full Hessian identity gives
+F''(s) = L Var_{p(s)}(g)/t(s)^3. A variable in an interval of length R
+has variance at most R²/4, since its mean minimizes the squared
+distance and the interval midpoint has mean squared distance ≤ R²/4.
+Integrating the Taylor remainder and using
+∫₀¹(1−s)/(t₀+sv)^3 ds = 1/(2t₀²t₁) gives
+
+```text
+0 ≤ F(h₁,t₁)−F(h₀,t₀)−p₀·u−E(p₀)v ≤ L R²/(8t₀² t₁).
+```
+
+The constant 1/8 is sharp in the local limit: use two unit weights,
+equal starting heights, fixed positive scale and opposite infinitesimal
+height changes. There cannot be a uniform quadratic bound down to
+zero scale. For example, with two unit counts and h = (0,0), a height
+increase ε in only one slot changes F(h,0) by ε, not the ε/2 suggested
+by the positive-scale gradient at the tie.
+
+For a simultaneous one-sided departure from t = 0, let J* be the
+maximizing groups of h and use increments su, sv as s ↓ 0 with v ≥ 0.
+Factoring out 2^(h*/(sv)) if v > 0, or using the maximum if v = 0, yields
+
+```text
+lim_{s↓0} [F(h+su,sv)−h*]/s =
+    v log₂ Σ_{j∈J*} m_j 2^(u_j/v)     if v > 0;
+    max_{j∈J*} u_j                    if v = 0.
+```
+
+Only the old maximizers survive in this first-order formula. Thus
+log₂ M* is the pure-scale derivative, not a simultaneous perturbation
+law when the tied heights also move.
+
+A complementary large-scale estimate is available. Write w_j = m_j/M,
+μ_w = Σ w_j h_j, and R_h = max h−min h. For all t > 0,
+
+```text
+0 ≤ F(h,t)−t log₂ M−μ_w ≤ L R_h²/(8t).
+```
+
+Indeed G(s) = log₂ E_w 2^{s(h−μ_w)} has G(0) = G'(0) = 0 and
+0 ≤ G''(s) ≤ L R_h²/4 by the same variance bound, and the difference
+is tG(1/t). Expanding at s = 0 gives the leading correction
+L Var_w(h)/(2t) at fixed heights. This also shows sharpness of 1/8
+in the limit for two equally weighted endpoint heights.
+
+## Geometry perturbations
+
+Keep the site labels and supports fixed, and move x_i to y_i = x_i+δ_i.
+For a placement J write Δ(J) for its half-perimeter. A projected width
+is the maximum over coordinate differences in that direction, so the
+triangle inequality for those maxima gives
+
+```text
+|width_u(y_J)−width_u(x_J)| ≤ width_u(δ_J).
+```
+
+Integrate with the planar mean-width normalization from [EG, §5.2][EG].
+Writing w(θ) for the full width in orientation θ,
+Δ = (1/2)∫₀^π w(θ)dθ, hence
+
+```text
+|Δ(y_J)−Δ(x_J)| ≤ Δ(δ_J)
+  ≤ inf_c Σ_{i∈J} ‖δ_i−c‖₂,
+Δ(δ_J) ≤ π inf_c max_{i∈J} ‖δ_i−c‖₂.
+```
+
+For the first upper bound, a list's projected range is at most the sum
+of absolute projected deviations from any c; half the integral of
+each absolute projection is its Euclidean length. For the second,
+every width is at most twice the radius of a disk around c. A common
+translation gives Δ(δ_J) = 0. The coefficient one on displacement
+half-perimeter is attained already by x_i = δ_i, y_i = 2δ_i on any
+noncollapsed placement. These are geometry estimates, independent
+of a spectral point choice; compare the more general leg-transport
+inequality [ATG, Eq. (3.1)][ATG].
+
+A diagonal of size d on support J consequently changes by at most
+Δ(δ_J) log₂ d. A product of fixed diagonals changes by at most the
+sum of those support-specific bounds. For a block sum at S the
+new term is at most Δ(δ_S) log₂ M plus the maximum of the child
+bounds. A pure trivial extension changes no logged price and adds
+no hull term, even if its own placement grows. The two endpoint
+entropy bounds and the finite variational bounds above can be applied
+instead when endpoint heights and scales are available. The bound
+depends on relative, not absolute, displacements. No binary64
+implementation has been certified to enclose these quantities.
+
+## Nested padding and flattening
+
+Consider an outer full block sum at scale a > 0. Group g has outer
+multiplicity n_g, and consists of a full block sum of heights h_g
+and counts m_g on an inner subplacement of scale b_g ≤ a. Let
+H_g = F(h_g,b_g) be the value of padding after each inner sum. Moving
+the padding before the inner full block sum instead yields H_g + d_g,
+where d_g = F(h_g,a)−F(h_g,b_g). This describes a **different**
+tensor construction. Once all scales agree, repeated full block sums
+associate by additivity before logs, multiplying the counts n_g m_g,j
+when flattening. At different scales this simplification is invalid:
+an extension from b_g to a changes an unlogged value q to q^(b_g/a).
+
+Let P_g be the outer Gibbs probability of group g, including n_g
+but computed with the original H_g. The total price increase is
+exactly
+
+```text
+a log₂ Σ_g P_g 2^(d_g/a).
+```
+
+This is between Σ_g P_g d_g and max_g d_g, by Jensen and
+monotonicity. With lower and upper estimates l_g ≤ d_g ≤ u_g,
+plugging l_g or u_g into this expression gives the corresponding
+monotone bounds, often sharper than max_g u_g. In particular
+one can use (a−b_g) log₂ M_g* and (a−b_g) log₂ M_g for each group.
+If any positive-multiplicity group has a > b_g and more than one
+inner copy, the increase is strictly positive. If all b_g = a,
+the increase is zero.
+
+A basic counterexample to flattening at different scales is two
+unit blocks on a segment of length one, then trivially extended
+to a collinear placement of span three. Summing first costs one;
+extending each unit first and then adding in full blocks costs three.
+The new site's two distinct blocks account for the difference; merely
+padding the already summed tensor does not create that label there.
+
+## Shared expression DAGs: finite errors and exact adjoints
+
+Use the nonzero expression language in [#41][circuits]. All operations
+act on stored real logged heights. A product has one input edge per
+occurrence, not per distinct child; a power with exponent n may
+represent n such occurrences by a single edge of weight n. Unit, copy
+diagonal, extension, product, power, and block sum are the only
+operations considered. Restriction, cancellation in an ordinary sum,
+and general tensor spectra are outside the DAG.
+
+**Static propagation.** Assign a magnitude e_v to the uncertainty of
+each node, nonnegative local additive arithmetic uncertainty η_v, and
+a scale error bound r_v if the node uses a scale. From the scalar
+inequalities, safe forward recurrences are
+
+| Node | Output error bound (in addition to η_v) |
+| --- | --- |
+| Unit | 0 |
+| Diagonal of size d | r_v log₂ d |
+| Trivial extension | e_child |
+| Sitewise product | Σ over edges e_child |
+| n-fold power | n e_child |
+| Full block sum | max over groups e_child + r_v log₂ M_v |
+
+A shared child is evaluated once but its error is counted once per
+relevant use by these rules. In particular, n copies as tensor
+**factors** magnify a child's error by n. The same n copies as full
+**blocks** give F(h,t) = h + t log₂ n and magnify a common child error
+by just one. The rules remain valid at zero scale with the scalar
+extension of F, and bound real arithmetic plus any independently
+justified local errors. They do not purport to supply the η_v for
+binary64.
+
+For an exact interval hull over a relaxed rectangular primitive
+domain, propagate lower endpoints through every real operation and
+add −η_v, and propagate upper endpoints and add +η_v. Count repeated
+edges as above; use each shared primitive parameter's same corner
+everywhere. Every operation is nondecreasing in its height and scale
+inputs, so these two simultaneous corner evaluations attain the lower
+and upper results over that box, even with repeated uses. This refers
+to independently bounded primitive scalars and local additive errors;
+actual site moves couple different interval coordinates, so the box
+is generally an over-approximation of geometric realizability.
+
+**Exact sensitivity.** At positive scales, a local edge from parent
+v to child w has derivative a_vw: one for an extension or one
+occurrence in a product, n for a power, and p_j for the block sum's
+group j. The local scale derivative b_v is log₂ d at a diagonal,
+E(p) at a block sum, and zero otherwise. Initialize the root adjoint
+λ_root = 1 and all others zero. Traverse edges from parents toward
+children in reverse topological order, accumulating
+
+```text
+λ_w += λ_v a_vw    for each edge occurrence.
+```
+
+Each λ_w is the sum of products of edge derivatives over paths to w;
+this follows by recurrence and does not require unrolling the DAG.
+The formula for a differentiable one-parameter path is
+
+```text
+dH_root/ds = Σ_v λ_v b_v t'_v
+            + Σ_{primitive heights and local additive inputs v} λ_v z'_v.
+```
+
+If multiple nodes read the same scale, their terms add for that one
+primitive. Repeated block groups pointing to one child add their
+probabilities to its adjoint. Integration gives the exact finite
+difference between endpoints, along paths of positive scales with
+nonnegative fixed weights. When a scale hits zero only at isolated
+parameters, continuity and the finite Lipschitz bounds extend the
+integral across them. For an affine site-motion path, the geometric
+scales are Lipschitz by the displacement bound and differentiable
+almost everywhere; a placement is either always collapsed or hits
+the fully collapsed state at most once. On a valid always-collapsed
+geometric node the price is the constant zero, and it contributes
+no adjoint source. This distinguishes exact, path-dependent
+sensitivity from a universal finite error budget and keeps the
+geometry argument independent of arithmetic implementation.
+
+As a check, let a shared leaf have height h, use it in a block node
+A = F_t((h, c); (3,1)), and also in B = 4h. Let the root be
+F_t((A,B); (2,1)) using the same scale t. If p is the probability
+of the h group in A and P that of the A group at the root, then
+
+```text
+∂H_root/∂h = Pp + 4(1−P),
+∂H_root/∂t = E_root + P E_A.
+```
+
+The multiplicity two of A is already in P. Multiplying its adjoint
+by two again would double-count the repeated blocks.
+
 [ATG]: https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf
 [EG]: https://github.com/openai/math/blob/main/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf
 [circuits]: https://github.com/uberfap/adelica/blob/0b6029a6e13a54b5ece6c4156300fa7cc251e4c9/experiments/placement-circuits/RESEARCH.md
