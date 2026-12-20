@@ -13,7 +13,7 @@ struct Case {
     group: usize,
 }
 
-const CASES: [Case; 9] = [
+const CASES: [Case; 10] = [
     Case {
         name: "small-sparse",
         sites: 16,
@@ -62,6 +62,13 @@ const CASES: [Case; 9] = [
         indices: 2_048,
         max_support: 4,
         group: 64,
+    },
+    Case {
+        name: "large-tie-tail",
+        sites: 512,
+        indices: 2_048,
+        max_support: 4,
+        group: 32,
     },
     Case {
         name: "large-few",
@@ -143,7 +150,12 @@ fn main() {
     println!("case,mode,gaps,factors,digest,median_ns");
     for c in CASES {
         let t = tensor(c);
-        for (mode, limit) in [("first", 1), ("prefix8", 8), ("all", usize::MAX)] {
+        for (mode, limit) in [
+            ("first", 1),
+            ("prefix8", 8),
+            ("prefix9", 9),
+            ("all", usize::MAX),
+        ] {
             let (gaps, factors, digest) = output(&t, direction, limit);
             let reps = if mode == "all" && c.sites > 128 {
                 6
