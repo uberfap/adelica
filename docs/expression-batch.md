@@ -42,3 +42,33 @@ package tests, clean downstream examples, and exact Linux/Windows CI.
 Production optimization needs reproducible output-equivalence and performance
 evidence. The separate Windows experiment check is not a production feature
 promotion. Leave the final release decision separate.
+
+
+## Candidate checkpoint
+
+Production: adaptive projection sweeps (#53), conservative strict two-error
+applicability (#55), and independent adversarial tests (#56). The sweep
+preserves the exact factor order and tied-group semantics; on the recorded
+large full-scan fixtures it was 8.64× and 8.89× faster. A dense prefix ending
+at the ninth gap paid setup and was 129 µs slower. See
+[the benchmark record](projection-sweep-performance.md).
+The separate hypergraph model note does not change `cut_extrema`.
+
+The [two-error applicability note](two-error-applicability.md) explains why
+the strict inequality is checked independently of the rounded estimate.
+The independent cutoff sweep tested 1,146 instances: all 470 invalid cases
+were rejected, and all 192 comfortably valid cases were accepted. Some
+valid inputs close to the cutoff are deliberately treated as unresolved.
+
+The exact production source passed 122 tests and doctests in both debug and
+release on Linux, strict Clippy and rustdoc, regenerated numerical fixtures,
+a 49-file package, and seven clean-consumer examples.
+
+Research: [#57](https://github.com/uberfap/adelica/pull/57) proves the equality
+criterion for the integrated log-rank upper bound: exactness of all children
+and proportional profiles on positive-weight cuts. [#52](https://github.com/uberfap/adelica/pull/52)
+derives weighted entropy and variance formulas and a sharp seminorm bound
+for fixed circuits on matched labeled displacements. The generalized engine
+[#51](https://github.com/uberfap/adelica/pull/51) and exact-invariant visitor
+[#58](https://github.com/uberfap/adelica/pull/58) remain an isolated experiment.
+These are restricted results and not a general tensor spectrum evaluator.
