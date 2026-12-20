@@ -21,12 +21,7 @@ fn flags<const N: usize>(mask: usize) -> [bool; N] {
 fn positive_measure_block_sum_ranks_need_not_be_log_submodular() {
     // All four cuts in the failed inequality have strictly positive angular
     // mass. The diagonal partition, which has zero mass, is not used.
-    let mut arena = Arena::new(
-        SQUARE
-            .map(|(x, y)| Point::new(x, y).unwrap())
-            .to_vec(),
-    )
-    .unwrap();
+    let mut arena = Arena::new(SQUARE.map(|(x, y)| Point::new(x, y).unwrap()).to_vec()).unwrap();
     let [a, b, c, d] = std::array::from_fn(|i| arena.site(i).unwrap());
     let ab = arena.placement(&[a, b]).unwrap();
     let cd = arena.placement(&[c, d]).unwrap();
@@ -104,12 +99,22 @@ fn analytic_square_measure_and_dense_product_controls() {
         };
         close(actual, expected, "specific square cut mass");
     }
-    close(integrated_rank(&product, &masses), 4., "independent product integral");
+    close(
+        integrated_rank(&product, &masses),
+        4.,
+        "independent product integral",
+    );
 
     let transformed = SQUARE.map(|(x, y)| (11. - 8. * y, 7. + 8. * x));
     let rescaled = angular_masses(&transformed);
-    assert_eq!(masses.keys().collect::<Vec<_>>(), rescaled.keys().collect::<Vec<_>>());
+    assert_eq!(
+        masses.keys().collect::<Vec<_>>(),
+        rescaled.keys().collect::<Vec<_>>()
+    );
     for (mask, &weight) in &masses {
         close(rescaled[mask], 8. * weight, "rigid motion and scale");
     }
 }
+
+#[path = "alpha2_verification/bounds.rs"]
+mod bounds;
