@@ -1,10 +1,15 @@
 # Changelog
 
-## Unreleased — 0.2.0-alpha.1
+## 0.2.0-alpha.1 — 2026-12-20
 
 - Compute directional costs from support widths or a sweep of projected sites.
 - Inspect tied projection groups through their gap endpoints and exact cut ranks.
 - Estimate geometric cost by midpoint quadrature and compare it with the hull calculation.
+
+The prerelease adds APIs without removing the stable 0.1.0 calls. Directional
+costs use rounded lengths and sums; angular reconstruction has discretization
+error in addition to rounding. These operations apply to products of
+independent shared indices, not arbitrary tensors.
 
 ## 0.1.0 — 2026-12-20
 
