@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.4.0 — 2026-12-20
+
+- Add checked dense and sparse explicit tensors, axis permutations, conversions
+  and flattenings, with exact rank over ℚ, F₂ and F₃. Rational overflow does
+  not fall back to another field.
+- Materialize checked structured expressions into sparse 0/1 tensors on
+  request, within exact shape, work and memory-admission limits.
+- Find the exact canonical minimum-rank proper cut for jointly laminar
+  structured expressions, including arbitrary-width ties and useful
+  crossing-support witnesses for rejected inputs.
+- Verify rational anchored placement lower bounds. The examples distinguish
+  an attained optimum from an unattained infimum; the verifier does not
+  produce a minimizing placement or prove attainment.
+- Promote the verified rc.1 Rust source unchanged. Existing structured APIs,
+  Rust 1.85 support, zero production dependencies and no unsafe Rust remain.
+
+Upgrade with `cargo add adelica@=0.4.0`. Arbitrary-tensor spectral evaluation,
+almost-laminar optimization, alternative sparse-rank kernels and automatic
+placement certificate generation are outside this release.
+
 ## 0.4.0-rc.1 — 2026-12-20
 
 - Freeze the production API at the scope of 0.4.0-alpha.2. No research

@@ -14,14 +14,14 @@ dense tensor.
 
 [Interactive example](https://uberfap.github.io/adelica/) · [API documentation](https://docs.rs/adelica) · [Examples](https://github.com/uberfap/adelica/tree/main/examples)
 
-[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.3.0) · [Release candidate](https://github.com/uberfap/adelica/releases/tag/v0.4.0-rc.1) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.4.0) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
 
 ## Install
 
-Add [adelica 0.3.0](https://crates.io/crates/adelica/0.3.0) to a Rust project.
+Add [adelica 0.4.0](https://crates.io/crates/adelica/0.4.0) to a Rust project.
 
 ```sh
-cargo add adelica@=0.3.0
+cargo add adelica@=0.4.0
 ```
 
 Requires Rust 1.85 or newer. Existing `TensorProduct` consumers can update
@@ -454,15 +454,10 @@ to see both an exact certificate and an open bracket. Equal endpoints
 certify a value, not the canonical minimizing partition. The procedure
 does not exhaust all cuts or solve general nonlinear optimization.
 
-## Explicit tensors (0.4.0 release candidate)
+## Explicit tensors
 
-The preview adds checked dense and sparse tensors, flattening across any
-bipartition, and exact rank with an explicit choice of field. The production API is frozen for this candidate; the recommended
-stable installation remains 0.3.0.
-
-```sh
-cargo add adelica@=0.4.0-rc.1
-```
+adelica provides checked dense and sparse tensors, flattening across any
+bipartition, and exact rank with an explicit choice of field.
 
 ```rust
 use adelica::explicit::{DenseTensor, Field, Limits};
@@ -489,7 +484,7 @@ for arbitrary explicit tensors.
 
 ## Canonical laminar cuts and anchored certificates
 
-The preview's `expression_minimum_rank_laminar` finds the exact minimum
+The `expression_minimum_rank_laminar` finds the exact minimum
 proper cut rank and, among ties, the first root-local mask. It applies
 only when the effective shared-index supports and counted block-sum
 placements are jointly laminar: any two overlapping supports must be
@@ -522,8 +517,7 @@ attained by a distinct-site placement.
 
 ## Try the 0.4.0 workflows
 
-With the release candidate pin above, use these runnable examples from the
-source checkout:
+Use these runnable examples from the source checkout:
 
 - `cargo run --example explicit_flattening` compares the same matrix over ℚ
   and F₂, then materializes a structured wire and checks its rank over all
@@ -535,8 +529,8 @@ source checkout:
   and keeps them separate from a feasible placement's numerical value. The
   examples distinguish an attained optimum from an unattained infimum.
 
-Existing 0.3.0 consumers can try the release candidate by changing the
-version pin; the structured APIs are still available. Exact arithmetic has
+Existing 0.3.0 consumers can update the version pin; the structured APIs
+are still available. Exact arithmetic has
 resource and overflow limits. The new APIs neither evaluate the spectrum of
 arbitrary explicit tensors nor solve placement optimization automatically.
 
