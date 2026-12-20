@@ -160,3 +160,25 @@ pub(crate) fn scaled_add_cmp(start: f64, scale: f64, k: usize, limit: f64) -> Or
     let (n, t) = parts(limit);
     total.cmp(&Wide::shifted(n, t))
 }
+
+pub(crate) fn div(numerator: f64, denominator: f64) -> Option<(f64, f64)> {
+    let (a, s) = parts(numerator);
+    let (b, t) = parts(denominator);
+    let target = Wide::shifted(a, s + 1074);
+    bracket(|candidate| {
+        let (m, q) = parts(candidate);
+        target.cmp(&Wide::shifted(m * b, q + t))
+    })
+}
+
+// Compare exact nonnegative endpoint differences in minimum-subnormal units.
+pub(crate) fn positive_difference(x: f64, y: f64) -> (f64, f64) {
+    if x <= y {
+        return (0., 0.);
+    }
+    let (a, s) = parts(x);
+    let (b, t) = parts(y);
+    let mut value = Wide::shifted(a, s);
+    value.sub_assign(&Wide::shifted(b, t));
+    round(&value, 0).expect("a clamped difference is bounded by the first endpoint")
+}

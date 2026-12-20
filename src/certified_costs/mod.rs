@@ -24,13 +24,23 @@ pub struct Enclosure {
 }
 
 impl Enclosure {
-    /// Enclose an exact, nonnegative finite binary64 input.
-    pub fn exact(value: f64) -> Result<Self, EnclosureError> {
-        if value.is_finite() && value >= 0. {
-            Ok(Self::thin(if value == 0. { 0. } else { value }))
+    /// Form an interval from caller-supplied finite, ordered, nonnegative
+    /// binary64 endpoints. This validates their shape, not any external
+    /// claim that the endpoints bound a particular quantity.
+    pub fn from_bounds(lower: f64, upper: f64) -> Result<Self, EnclosureError> {
+        if lower.is_finite() && upper.is_finite() && lower >= 0. && lower <= upper {
+            Ok(Self {
+                lower: if lower == 0. { 0. } else { lower },
+                upper: if upper == 0. { 0. } else { upper },
+            })
         } else {
             Err(EnclosureError::InvalidEndpoint)
         }
+    }
+
+    /// Enclose an exact, nonnegative finite binary64 input.
+    pub fn exact(value: f64) -> Result<Self, EnclosureError> {
+        Self::from_bounds(value, value)
     }
 
     pub(crate) fn thin(value: f64) -> Self {
@@ -40,10 +50,12 @@ impl Enclosure {
         }
     }
 
+    /// The nonnegative lower endpoint.
     pub fn lower(self) -> f64 {
         self.lower
     }
 
+    /// The finite upper endpoint.
     pub fn upper(self) -> f64 {
         self.upper
     }
@@ -57,13 +69,72 @@ impl Enclosure {
     pub fn checked_mul(self, rhs: Self) -> Result<Self, EnclosureError> {
         endpoint_bounds(self, rhs, wide::mul)
     }
+
+    /// Enclose the quotient of nonnegative inputs with a strictly positive
+    /// divisor. Compare integer products exactly rather than assuming
+    /// correct rounding of a platform calculation.
+    ///
+    /// Reports division by zero for an exact zero divisor, or
+    /// [EnclosureError::UnresolvedDenominator] when the divisor interval
+    /// contains both zero and positive numbers.
+    pub fn checked_div(self, rhs: Self) -> Result<Self, EnclosureError> {
+        if rhs.upper == 0. {
+            return Err(EnclosureError::DivisionByZero);
+        }
+        if rhs.lower == 0. {
+            return Err(EnclosureError::UnresolvedDenominator);
+        }
+        let lower = wide::div(self.lower, rhs.upper)
+            .ok_or(EnclosureError::Unrepresentable)?
+            .0;
+        let upper = wide::div(self.upper, rhs.lower)
+            .ok_or(EnclosureError::UnresolvedUpperBound)?
+            .1;
+        Ok(Self { lower, upper })
+    }
+
+    /// Enclose max(0, x - y), allowing overlapping input intervals.
+    /// This does not claim that the unclamped difference is nonnegative.
+    pub fn nonnegative_difference(self, rhs: Self) -> Self {
+        Self {
+            lower: wide::positive_difference(self.lower, rhs.upper).0,
+            upper: wide::positive_difference(self.upper, rhs.lower).1,
+        }
+    }
+
+    /// Enclose the binary logarithm on an input interval wholly at or
+    /// above one. Smaller inputs cannot be represented in this type's
+    /// nonnegative output domain.
+    pub fn checked_log2(self) -> Result<Self, EnclosureError> {
+        if self.lower < 1. {
+            return Err(EnclosureError::LogDomain);
+        }
+        let log = |endpoint| {
+            let (m, s) = wide::parts(endpoint);
+            scaled_log2(&Wide::shifted(m, s), 1074)
+        };
+        let lower = log(self.lower);
+        if self.lower == self.upper {
+            return Ok(lower);
+        }
+        Ok(Self {
+            lower: lower.lower,
+            upper: log(self.upper).upper,
+        })
+    }
 }
 
-/// A failed finite interval. Only Unrepresentable proves overflow.
+/// Why a finite enclosure could not be returned. Only
+/// [Self::Unrepresentable] proves overflow.
+#[non_exhaustive]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum EnclosureError {
     EmptyPlacement,
     InvalidEndpoint,
+    DivisionByZero,
+    UnresolvedDenominator,
+    LogDomain,
+    WorkLimitExceeded { limit: usize },
     Unrepresentable,
     UnresolvedUpperBound,
     Structure(CircuitError),
@@ -74,7 +145,15 @@ impl fmt::Display for EnclosureError {
         match self {
             Self::EmptyPlacement => f.write_str("a placement needs at least one point"),
             Self::InvalidEndpoint => {
-                f.write_str("an input endpoint must be finite and nonnegative")
+                f.write_str("interval endpoints must be finite, ordered and nonnegative")
+            }
+            Self::DivisionByZero => f.write_str("the divisor is exactly zero"),
+            Self::UnresolvedDenominator => f.write_str("the divisor interval includes zero"),
+            Self::LogDomain => {
+                f.write_str("a nonnegative log interval requires inputs at or above one")
+            }
+            Self::WorkLimitExceeded { limit } => {
+                write!(f, "enclosure work exceeds its budget of {limit}")
             }
             Self::Unrepresentable => f.write_str("the quantity is larger than f64::MAX"),
             Self::UnresolvedUpperBound => f.write_str("no finite upper endpoint was certified"),
@@ -88,6 +167,54 @@ impl std::error::Error for EnclosureError {}
 impl From<CircuitError> for EnclosureError {
     fn from(error: CircuitError) -> Self {
         Self::Structure(error)
+    }
+}
+
+/// Bounds the graph and geometry visited by an enclosure computation.
+/// The meter charges one unit per root request, reachable node, listed
+/// child edge, and input site of a required placement. A cached placement
+/// is charged once. This counts abstract work; it does not promise a wall
+/// time or allocation size for sorting and fixed-width arithmetic.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CertificationLimits {
+    pub max_work: usize,
+}
+
+impl CertificationLimits {
+    /// Set a caller-selected abstract work budget.
+    pub const fn new(max_work: usize) -> Self {
+        Self { max_work }
+    }
+
+    /// Apply no additional practical bound beyond addressable work.
+    pub const UNBOUNDED: Self = Self::new(usize::MAX);
+}
+
+impl Default for CertificationLimits {
+    fn default() -> Self {
+        Self::new(1_000_000)
+    }
+}
+
+pub(crate) struct CertificationBudget {
+    limit: usize,
+    remaining: usize,
+}
+
+impl CertificationBudget {
+    pub(crate) fn new(limits: CertificationLimits) -> Self {
+        Self {
+            limit: limits.max_work,
+            remaining: limits.max_work,
+        }
+    }
+
+    pub(crate) fn charge(&mut self, work: usize) -> Result<(), EnclosureError> {
+        self.remaining = self
+            .remaining
+            .checked_sub(work)
+            .ok_or(EnclosureError::WorkLimitExceeded { limit: self.limit })?;
+        Ok(())
     }
 }
 
@@ -141,6 +268,26 @@ pub fn distance(a: Point, b: Point) -> Result<Enclosure, EnclosureError> {
 /// Enclose half the perimeter of the exact convex hull of finite sites.
 /// Singleton hulls cost zero. A segment uses its endpoint distance.
 pub fn half_perimeter(sites: &[Point]) -> Result<Enclosure, EnclosureError> {
+    half_perimeter_with_limits(sites, CertificationLimits::default())
+}
+
+/// Enclose the half-perimeter subject to an explicit site-work budget.
+pub fn half_perimeter_with_limits(
+    sites: &[Point],
+    limits: CertificationLimits,
+) -> Result<Enclosure, EnclosureError> {
+    half_perimeter_with_budget(sites, &mut CertificationBudget::new(limits))
+}
+
+pub(crate) fn half_perimeter_with_budget(
+    sites: &[Point],
+    budget: &mut CertificationBudget,
+) -> Result<Enclosure, EnclosureError> {
+    budget.charge(sites.len())?;
+    half_perimeter_unmetered(sites)
+}
+
+fn half_perimeter_unmetered(sites: &[Point]) -> Result<Enclosure, EnclosureError> {
     let hull = convex_hull(sites);
     match hull.as_slice() {
         [] => Err(EnclosureError::EmptyPlacement),
@@ -176,13 +323,22 @@ pub fn log2_integer(count: NonZeroU128) -> Enclosure {
 
 /// Enclose the geometric cost of a single shared index.
 pub fn shared_index(sites: &[Point], count: NonZeroU128) -> Result<Enclosure, EnclosureError> {
+    shared_index_with_limits(sites, count, CertificationLimits::default())
+}
+
+/// Enclose shared-index cost subject to an explicit site-work budget.
+pub fn shared_index_with_limits(
+    sites: &[Point],
+    count: NonZeroU128,
+    limits: CertificationLimits,
+) -> Result<Enclosure, EnclosureError> {
     if sites.is_empty() {
         return Err(EnclosureError::EmptyPlacement);
     }
     if count.get() == 1 {
         return Ok(Enclosure::thin(0.));
     }
-    half_perimeter(sites)?.checked_mul(log2_integer(count))
+    half_perimeter_with_limits(sites, limits)?.checked_mul(log2_integer(count))
 }
 
 /// Evaluate finite nonnegative enclosures for the requested roots of a
@@ -191,21 +347,48 @@ pub fn shared_index(sites: &[Point], count: NonZeroU128) -> Result<Enclosure, En
 /// Mixed block sums use monotone upper and lower bounds, not a numerically
 /// tight log-sum-exp evaluator. See the derivation in the research note.
 pub fn evaluate(plan: &ExpressionPlan<'_>) -> Result<Vec<Enclosure>, EnclosureError> {
+    evaluate_with_limits(plan, CertificationLimits::default())
+}
+
+/// Enclose all requested costs, with an explicit work budget. Errors return
+/// no partial result. The supplied plan has already separately bounded or
+/// constructed the reachable graph.
+pub fn evaluate_with_limits(
+    plan: &ExpressionPlan<'_>,
+    limits: CertificationLimits,
+) -> Result<Vec<Enclosure>, EnclosureError> {
+    evaluate_with_budget(plan, &mut CertificationBudget::new(limits))
+}
+
+pub(crate) fn evaluate_with_budget(
+    plan: &ExpressionPlan<'_>,
+    budget: &mut CertificationBudget,
+) -> Result<Vec<Enclosure>, EnclosureError> {
+    budget.charge(plan.roots().len())?;
+    budget.charge(plan.node_ids().len())?;
     let mut values = HashMap::<NodeId, Enclosure>::with_capacity(plan.node_ids().len());
     let mut scales = HashMap::<PlacementId, Enclosure>::new();
     let arena = plan.arena();
     for &id in plan.node_ids() {
         let view = arena.node(id)?;
+        let edges = match view.op {
+            Op::Unit | Op::Diagonal { .. } => 0,
+            Op::Lift { .. } | Op::Power { .. } => 1,
+            Op::Product { children } => children.len(),
+            Op::BlockSum { terms } => terms.len(),
+        };
+        budget.charge(edges)?;
         let mut scale = || -> Result<Enclosure, EnclosureError> {
             if let Some(&known) = scales.get(&view.placement) {
                 return Ok(known);
             }
-            let points: Vec<_> = arena
-                .placement_sites(view.placement)?
+            let sites = arena.placement_sites(view.placement)?;
+            budget.charge(sites.len())?;
+            let points: Vec<_> = sites
                 .iter()
                 .map(|site| arena.points()[site.index()])
                 .collect();
-            let known = half_perimeter(&points)?;
+            let known = half_perimeter_unmetered(&points)?;
             scales.insert(view.placement, known);
             Ok(known)
         };

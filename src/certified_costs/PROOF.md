@@ -1,9 +1,9 @@
 # Why the bounds hold
 
-Refs #75. This standalone package demonstrates enclosure algorithms, not a
-production certification claim, an arbitrary-tensor evaluator, or a formally
-verified theorem. The mathematical interval argument is separate from tests
-of the implementation. The supported costs use the normalized compatible
+Refs #75 and the original experiment, PR #78. This opt-in module encloses
+the documented quantities under the stored-coordinate convention. It is not
+an arbitrary-tensor evaluator or a formally verified theorem. The mathematical
+interval argument is separate from tests of the implementation. The supported costs use the normalized compatible
 planar spectral laws in [Arithmetic tensor geometry][ATG] and the same
 nonzero, fixed-placement DAG grammar as the published expression API.
 
@@ -31,9 +31,11 @@ has magnitude less than 2^2099 and the sum of its two squares is less than
 2^4199. Each positive or negative subtotal is also less than 2^4199:
 there are four square terms and two doubled cross terms, each bounded
 by its term count times 2^4196. A 66-limb, 4,224-bit integer is sufficient.
-Addition uses minimum-subnormal units, multiplication squared units,
-and multiplication by a positive integer adds two exact 64-bit-chunk
-products. None of these operations comes closer to the capacity bound.
+Addition and clamped subtraction use minimum-subnormal units, multiplication
+uses squared units, and multiplication by a positive integer adds two exact
+64-bit-chunk products. To compare a positive quotient with a candidate,
+multiply the candidate by the denominator in squared units and compare
+against the shifted numerator; no rounded division is needed. None of these operations comes closer to the capacity bound.
 In a list indexed by at most 64-bit usize, endpoint sums of finite floats
 have bit length at most 2162; counted sums with 128-bit counts and 256 extra
 binary places have bit length at most 448. All are well within the bound.
@@ -67,7 +69,9 @@ ln s / ln 2, add k exactly and convert the Q60 endpoints outwards.
 Each mantissa-scale Q60 factor is at most 2^61; all intermediate products
 fit u128. The exponent is separately added in Q60 after division. A
 subtracted integer binary scaling exponent is likewise removed before
-converting to binary64. No elementary operation calls platform ln/log2.
+converting to binary64. The same integer recurrence evaluates a stored dyadic endpoint at or above
+one by accounting for the 1074-bit binary scaling before converting the
+Q60 interval. No elementary operation calls platform ln/log2.
 
 ## Expression algebra and full-block sums
 
@@ -91,14 +95,14 @@ Let C = sum_i c_i. Then
 The implementation also tightens the lower and upper bounds without
 evaluating exp2. For the upper bound let U=max_i u_i, where u_i is a child
 upper endpoint, and let A be the upper endpoint of a. For each child take the
-largest integer t_i in [0,256] for which u_i + t_i A <= U, using an exact
+largest integer t_i in `[0,256]` for which u_i + t_i A <= U, using an exact
 dyadic comparison. Then (h_i-U)/a <= -t_i. The dyadic mass
 M_up = sum_i c_i 2^(-t_i) is at least one (some child attains U) and
 
     H <= U + a log2 M_up <= U + A log2 M_up.
 
 For the lower bound let L=max_i l_i and B be the lower endpoint of a.
-Use the least integer t_i in [0,256] with l_i+t_i B >= L, or omit the term
+Use the least integer t_i in `[0,256]` with l_i+t_i B >= L, or omit the term
 if no such integer exists. Retained terms obey (h_i-L)/a >= -t_i, including
 the case B=0 (only terms at the anchor are retained). The dyadic mass
 M_low is at least one and
@@ -123,8 +127,8 @@ anchors differ, so this is not a universal bound on the reported width.
 An overflowing lower bound proves the true cost is above f64::MAX.
 An overflowing upper-only bound can occur even for a representable true
 cost. These are different outcomes. Failed internal enclosures terminate
-the query rather than implying anything about unrelated roots. Existing
-production estimates and package contents are unchanged.
+the query rather than implying anything about unrelated roots. The existing
+approximate cost entry points are unchanged.
 
 ## Independent checks
 
@@ -143,5 +147,7 @@ The work per distance is at most 65 fixed-capacity comparisons; for h
 hull edges each distance is separately enclosed before exact summation.
 The largest integer and iteration counts are fixed by the binary64 and
 u128 formats. The arena still controls graph reachability and caller
-limits; geometry work is not charged to the graph plan, and this prototype
-does not claim interval propagation narrow enough for every application.
+limits; the enclosure work budget separately charges root requests, reachable
+nodes, listed child edges, and sites of required placements, not time.
+This module does not claim interval propagation narrow enough for every
+application.
