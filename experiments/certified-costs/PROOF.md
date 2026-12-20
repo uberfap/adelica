@@ -124,14 +124,15 @@ production estimates and package contents are unchanged.
 The Python driver uses rational endpoint conditions for distance and the
 elementary arithmetic, an independent rational Jarvis hull plus integer
 square-root brackets for half-perimeter, and 145-digit directed Decimal
-operations with a one-neighbor guard around independent Decimal ln/exp
+operations with a one-neighbor guard around independently documented
+[correctly rounded Decimal ln/exp](https://docs.python.org/3/library/decimal.html#decimal.Decimal.ln)
 for integer logs and weighted block costs. Exact ties recognized by the
 reference are checked exactly. Rust controls additionally cover signed
 zero, subnormals, mixed magnitudes, wide counts, plans, and distinct
 overflow/unresolved outcomes. Test evidence is not substituted for the
 proof above.
 
-The work per distance is at most 64 fixed-capacity comparisons; for h
+The work per distance is at most 65 fixed-capacity comparisons; for h
 hull edges each distance is separately enclosed before exact summation.
 The largest integer and iteration counts are fixed by the binary64 and
 u128 formats. The arena still controls graph reachability and caller
