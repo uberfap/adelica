@@ -31,10 +31,13 @@ jobs:
       - run: cargo +stable doc --workspace --locked --no-deps
       - run: python tools/independent_numeric_oracles.py --check
       - run: python .github/scripts/verify_package.py
-      - name: Fetch the stable 0.2.0 compatibility baseline
-        run: git fetch --no-tags --depth=1 origin 3c93737e6ca7524a67ac64bdbbb6c412d710910a
+      - name: Fetch the stable and alpha.1 compatibility baselines
+        run: git fetch --no-tags --depth=1 origin 3c93737e6ca7524a67ac64bdbbb6c412d710910a 88993e1a93db284091d920d1029447f4359c6657
       - run: rustup toolchain install 1.85.0 --profile minimal
-      - name: Run current and 0.2.0 consumers on Rust 1.85
+      - name: Run current, stable and alpha.1 consumers on Rust 1.85
         env:
           RUSTUP_TOOLCHAIN: 1.85.0
-        run: python .github/scripts/verify_package.py --compat-readme-rev 3c93737e6ca7524a67ac64bdbbb6c412d710910a
+        run: >-
+          python .github/scripts/verify_package.py
+          --compat-readme-rev 3c93737e6ca7524a67ac64bdbbb6c412d710910a
+          --compat-readme-rev 88993e1a93db284091d920d1029447f4359c6657
