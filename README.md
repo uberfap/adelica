@@ -328,8 +328,9 @@ for the decomposition.
 
 Build checked expressions for the nonzero shared-index model.
 
-Only the opt-in enclosure APIs provide certified numerical bounds, and only
-for their documented inputs. Coordinate gradients are floating-point estimates.
+The opt-in enclosure APIs certify supported intervals. Separately,
+`verify_anchored_lower_bound` checks a supplied exact rational lower-bound
+witness. Ordinary cost estimates and coordinate gradients are not certificates.
 A closed pairwise rank bracket certifies the minimum value, not the canonical
 minimizing cut. Work budgets are not wall-clock or total-memory limits.
 
