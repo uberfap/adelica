@@ -310,6 +310,35 @@ so a mathematically valid input close to the cutoff can be rejected. An
 accepted evaluation reports a floating-point estimate, not a certificate
 for the decomposition.
 
+## Placement-aware expressions
+
+The 0.3.0 source introduces a checked expression DAG for the nonzero
+shared-index model. It supports units, shared diagonals, explicit trivial
+extensions, overlapping products, positive powers, and counted
+full-block sums. A sum needs the same declared placement on each term:
+lift first if a term lives on fewer sites.
+
+The expression API is under `adelica::expression`. It keeps labels separate
+from geometric points, rejects inputs with coincident coordinates rather
+than identifying their tensor factors, and does not change the original
+`TensorProduct` API. A plan for several roots shares traversal; each
+evaluation recomputes numerical estimates. Use `plan_with_limits` to
+limit roots, reachable nodes and listed edges, and `InvariantLimits` to
+cap exact limb and logical work budgets. These are not elapsed-time or
+total-memory guarantees.
+
+Run `cargo run --example expression_triangle` from the source checkout.
+Two padded binary wires in a 3–4–5 triangle have exact singleton-cut ranks
+4, 3, 3. Their spectral cost is about 9.51443; integrating the logarithmic
+cut ranks for this triangle gives about 9.92481. Two identical blocks attain
+equality instead. The example uses analytically known cut weights for this
+triangle; it is not a general cut-measure or tensor-spectrum evaluator.
+
+Local dimensions, ambient entry counts, nonzero counts, squared Frobenius
+norms in the supported 0/1 basis, and flattening ranks use exact integers
+within the supplied limits. Geometry, logarithms and spectral costs are
+floating-point estimates, not numerical certificates.
+
 ## Run locally
 
 Use stable Rust with Cargo to test the current source and open the API documentation.
