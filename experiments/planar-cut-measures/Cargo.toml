@@ -1,0 +1,11 @@
+[package]
+name = "adelica-planar-cut-measures"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+publish = false
+
+[dependencies]
+adelica = { path = "../.." }
+
+[workspace]
