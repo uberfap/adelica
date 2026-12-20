@@ -116,6 +116,57 @@ if a pair lower bound is at least the incumbent, that pair cannot be
 separated by any strictly improving cut; this does not justify
 contracting the pair when investigating tied minimizers.
 
+## Exact minimization for a jointly laminar grammar
+
+A family of site sets is **laminar** if each pair is disjoint or nested.
+For any finite such family add the full placement V and all singleton
+leaves; the sets form an inclusion tree, where the children of an
+internal node partition it. For each internal node H choose any one
+child C in advance and include the cut C | (V−C) in a candidate list.
+
+For any proper cut S, V splits. Select an inclusion-minimal split
+hierarchy node H. Its ancestors all split S; its proper descendants
+do not. The chosen child cut for H splits precisely H and its
+ancestors among the hierarchy sets: sets below or disjoint from
+C are not split, and there is no intermediate cluster between C
+and H. The child's vector of split indicators is therefore no
+larger than S's, coordinatewise. It follows that **one of these
+cuts minimizes every coordinatewise nondecreasing function of the
+original family's split indicators**. The minimizing candidate can
+depend on the objective; the list does not. There are at most n−1
+internal nodes for n singleton leaves, since internal nodes have
+at least two children.
+
+For a full-block sum of products this applies if the union of all their
+effective supports is laminar: rank on proper cuts is a nondecreasing
+function of those split indicators. In particular, a summand may have
+multiple disjoint nontrivial supports, so this is not restricted to
+inclusion chains. Conversely this sufficient class and the
+per-summand-chain theorem in #87 are not nested: different chains in
+one sum can use crossing supports.
+
+The same reduction applies to the checked diagonal, unit, lift, product,
+power and full-block sum grammar if **all diagonal supports and all
+counted block-sum placements are jointly laminar**. For a node on P,
+regard each rank as a function of the ambient cut, restricted to P.
+A diagonal rank is 1+(d−1)δ(P,S); a unit is constant. A lift preserves
+rank and products and powers are coordinatewise nondecreasing.
+For a sum let z be the sum of multiplicity-weighted child ranks. Its
+actual rank is 1+δ(P,S)(z−1), because on a trivial restricted cut the
+rank is 1, not z. As all child ranks are at least 1, this formula
+is nondecreasing both in the children and in the split indicator.
+Induction proves the claim without requiring placements of product or
+lift nodes in the laminar family. Duplicated subexpressions do not
+alter the monotonicity.
+
+The candidate list gives a polynomial number of exact rank evaluations,
+not a polynomial bit-cost guarantee for the whole DAG: compressed
+powers can have enormous output bit width. One can use the library's
+existing rank work/limb limits and report exhaustion. The list certifies
+the value when evaluated exactly but does not enumerate all tied
+minimizers. The experiment validates the list on 120 random laminar
+full-block sums and 120 nested DAGs, comparing to all proper cuts.
+
 ## Two checked examples
 
 **A strict improvement with incomparable supports.** On sites A–D take

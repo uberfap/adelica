@@ -348,6 +348,96 @@ def verify():
     print(f"intersection brackets closed: {closed}; strict gains over conditional linear: {gains}")
 
 
+def laminar_candidates(n, family):
+    """One child cut per internal node; reject crossing support pairs."""
+    if type(n) is not int or not 2 <= n <= 12:
+        raise LimitError("expected 2..12 sites")
+    full = (1 << n) - 1
+    family = set(family)
+    if any(type(s) is not int or not 1 <= s <= full for s in family):
+        raise ValueError("invalid hierarchy support")
+    if any(a & b not in (0, a, b) for a, b in combinations(family, 2)):
+        raise ValueError("supports are not jointly laminar")
+    clusters = sorted(family | {full} | {1 << i for i in range(n)})
+    children = {}
+    for cluster in clusters:
+        if cluster != full:
+            parent = min((p for p in clusters if p != cluster and p & cluster == cluster),
+                         key=int.bit_count)
+            children.setdefault(parent, cluster)
+    return list(children.values())
+
+
+def dag_rank(nodes, side):
+    """An independent evaluation of rank recurrences for small DAG fixtures."""
+    out = []
+    for support, op, args in nodes:
+        if op == "unit":
+            value = 1
+        elif op == "diagonal":
+            value = args if split(side, support) else 1
+        elif op == "lift":
+            value = out[args]
+        elif op == "product":
+            value = prod(out[i] for i in args)
+        elif op == "power":
+            index, exponent = args
+            value = out[index] ** exponent
+        elif op == "sum":
+            value = sum(m * out[i] for m, i in args) if split(side, support) else 1
+        else:
+            raise AssertionError(op)
+        out.append(value)
+    return out[-1]
+
+
+def verify_laminar():
+    rng = Random(87_099)
+    for _ in range(120):
+        n = rng.randrange(2, 9)
+        full = (1 << n) - 1
+        pool = [1 << i for i in range(n)]
+        hierarchy = list(pool)
+        while len(pool) > 1:
+            a = pool.pop(rng.randrange(len(pool)))
+            b = pool.pop(rng.randrange(len(pool)))
+            pool.append(a | b)
+            hierarchy.append(a | b)
+        terms = [(rng.randrange(1, 4), [(s, rng.randrange(2, 6))
+                                        for s in rng.sample(hierarchy, rng.randrange(len(hierarchy)))])
+                 for _ in range(rng.randrange(1, 6))]
+        candidates = laminar_candidates(n, [s for _, es in terms for s, _ in es])
+        assert len(candidates) <= n - 1
+        assert min(rank(terms, s) for s in candidates) == min(rank(terms, s) for s in masks(n))
+
+        # Build nodes bottom-up, including reusable lifted children, nested
+        # counted sums and powers. No expanded tensor or flow is required.
+        nodes = [(support, "diagonal", rng.randrange(2, 5)) for support in hierarchy]
+        for support in hierarchy:
+            eligible = [i for i, (child, _, _) in enumerate(nodes) if child & support == child]
+            choices = [rng.choice(eligible) for _ in range(2)]
+            handles = []
+            for index in choices:
+                if nodes[index][0] != support:
+                    nodes.append((support, "lift", index))
+                    index = len(nodes) - 1
+                handles.append(index)
+            nodes.append((support, "sum", [(rng.randrange(1, 4), i) for i in handles]))
+            nodes.append((support, "product", [len(nodes) - 1, *handles]))
+            nodes.append((support, "power", (len(nodes) - 1, rng.randrange(1, 4))))
+        assert nodes[-1][0] == full
+        relevant = [p for p, op, _ in nodes if op in ("diagonal", "sum")]
+        candidates = laminar_candidates(n, relevant)
+        assert min(dag_rank(nodes, s) for s in candidates) == min(dag_rank(nodes, s) for s in masks(n))
+    try:
+        laminar_candidates(3, [0b011, 0b110])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("non-laminar inputs must be rejected")
+    print("120 laminar block sums and 120 nested DAGs matched every-cut minima")
+
+
 def benchmark():
     print(python_version(), machine(), system())
     for n in (6, 8, 10, 12):
@@ -374,6 +464,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     start = perf_counter()
     verify()
+    verify_laminar()
     print(f"verification seconds: {perf_counter() - start:.3f}")
     if args.bench:
         benchmark()
