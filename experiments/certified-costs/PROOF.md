@@ -35,8 +35,8 @@ Addition uses minimum-subnormal units, multiplication squared units,
 and multiplication by a positive integer adds two exact 64-bit-chunk
 products. None of these operations comes closer to the capacity bound.
 In a list indexed by at most 64-bit usize, endpoint sums of finite floats
-have bit length at most 2162; counted sums with 128-bit counts and 64 extra
-binary places have bit length at most 256. All are well within the bound.
+have bit length at most 2162; counted sums with 128-bit counts and 256 extra
+binary places have bit length at most 448. All are well within the bound.
 
 For half-perimeter, reuse the production convex hull and its exact orientation
 predicate for finite coordinates. The ordinary geometry operations are not
@@ -91,27 +91,34 @@ Let C = sum_i c_i. Then
 The implementation also tightens the lower and upper bounds without
 evaluating exp2. For the upper bound let U=max_i u_i, where u_i is a child
 upper endpoint, and let A be the upper endpoint of a. For each child take the
-largest integer t_i in [0,64] for which u_i + t_i A <= U, using an exact
+largest integer t_i in [0,256] for which u_i + t_i A <= U, using an exact
 dyadic comparison. Then (h_i-U)/a <= -t_i. The dyadic mass
 M_up = sum_i c_i 2^(-t_i) is at least one (some child attains U) and
 
     H <= U + a log2 M_up <= U + A log2 M_up.
 
 For the lower bound let L=max_i l_i and B be the lower endpoint of a.
-Use the least integer t_i in [0,64] with l_i+t_i B >= L, or omit the term
+Use the least integer t_i in [0,256] with l_i+t_i B >= L, or omit the term
 if no such integer exists. Retained terms obey (h_i-L)/a >= -t_i, including
 the case B=0 (only terms at the anchor are retained). The dyadic mass
 M_low is at least one and
 
     H >= L + a log2 M_low >= L + B log2 M_low.
 
-Store either mass exactly as an integer times 2^-64, take the proven
+Store either mass exactly as an integer times 2^-256, take the proven
 integer logarithm, and subtract the scaling exponent in fixed point.
 Use the greatest of the valid lower bounds and the refined upper bound.
 These bounds use the full-block placement even where a child's factors are
 trivial. If all children have the same exact height, both shifted masses
 equal C. Otherwise this integer exponent reduction can give a wide
 interval; it is not an interval implementation of general log-sum-exp.
+With exact child heights and scale, the two anchors and two scales coincide.
+The two weights for each retained term then differ by at most a factor two.
+The total capped upper mass of terms omitted below is less than
+2^64 * 2^128 * 2^-256 = 2^-64. The retained lower mass is at least one.
+Consequently the two refined real bounds before endpoint rounding differ
+by at most a log2(2 + 2^-64). With inexact height or scale intervals the
+anchors differ, so this is not a universal bound on the reported width.
 
 An overflowing lower bound proves the true cost is above f64::MAX.
 An overflowing upper-only bound can occur even for a representable true

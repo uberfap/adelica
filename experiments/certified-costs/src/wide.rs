@@ -151,7 +151,7 @@ pub(crate) fn times_integer(x: f64, n: u128) -> Option<(f64, f64)> {
     round(&total, 0)
 }
 
-// Compare start + k*scale to limit exactly. k is at most 64 here, but
+// Compare start + k*scale to limit exactly. k is at most 256 here, but
 // even the full usize range fits in u128 on the supported runners.
 pub(crate) fn scaled_add_cmp(start: f64, scale: f64, k: usize, limit: f64) -> Ordering {
     let (m, s) = parts(scale);

@@ -239,3 +239,49 @@ fn plan_order_reuse_and_count_totals_exceeding_u128() {
     assert_eq!(estimates[3], estimates[0]);
     assert!(evaluate(&arena.plan(&[]).unwrap()).unwrap().is_empty());
 }
+
+#[test]
+fn distant_but_heavily_counted_term_still_has_a_small_upper_enclosure() {
+    let mut arena = Arena::new(vec![p(0., 0.), p(1., 0.)]).unwrap();
+    let at = arena
+        .placement(&[arena.site(0).unwrap(), arena.site(1).unwrap()])
+        .unwrap();
+    let bit = arena
+        .push(
+            at,
+            Op::Diagonal {
+                cardinality: NonZeroU32::new(2).unwrap(),
+            },
+        )
+        .unwrap();
+    let high = arena
+        .push(
+            at,
+            Op::Power {
+                child: bit,
+                copies: count(256),
+            },
+        )
+        .unwrap();
+    let zero = arena.push(at, Op::Unit).unwrap();
+    let root = arena
+        .push(
+            at,
+            Op::BlockSum {
+                terms: vec![
+                    BlockTerm {
+                        child: zero,
+                        copies: count(u128::MAX),
+                    },
+                    BlockTerm {
+                        child: high,
+                        copies: count(1),
+                    },
+                ],
+            },
+        )
+        .unwrap();
+    let result = evaluate(&arena.plan(&[root]).unwrap()).unwrap()[0];
+    assert!(result.lower() >= 256.);
+    assert!(result.upper() < 256. + 1e-10);
+}

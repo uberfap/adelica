@@ -258,7 +258,9 @@ pub fn evaluate(plan: &ExpressionPlan<'_>) -> Result<Vec<Enclosure>, EnclosureEr
 
 // Exact conservative bounds in real arithmetic for S=sum c_i 2^(h_i/a):
 // S>=C*2^(min h_i/a), S>=c_i*2^(h_i/a), S<=C*2^(max h_i/a).
-const MAX_SHIFT: usize = 64;
+// At most 2^64 explicitly listed terms, each with a count < 2^128.
+// The capped upper mass of all discarded lower terms is thus < 2^-64.
+const MAX_SHIFT: usize = 256;
 
 fn block_bound<I>(scale: Enclosure, terms: impl Fn() -> I) -> Result<Enclosure, EnclosureError>
 where
