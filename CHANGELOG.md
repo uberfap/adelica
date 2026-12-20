@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Add opt-in exact sparse support decomposition, degree-one peeling and
+  a bounded cycle shortcut over ℚ, F₂ and F₃. Ordinary sparse rank is unchanged.
+
 ## 0.4.0 — 2026-12-20
 
 - Add checked dense and sparse explicit tensors, axis permutations, conversions

@@ -482,6 +482,16 @@ structured expression in its canonical 0/1 basis. Run
 runnable comparison. This feature does not evaluate spectral functionals
 for arbitrary explicit tensors.
 
+## Opt-in sparse rank (0.5 development)
+
+On the development branch, [the sparse-cycle example](examples/sparse_cycle_rank.rs)
+shows how to use `sparse_rank::rank` on an explicit sparse matrix. It recognizes
+simple cycle components after field reduction and exact leaf elimination. Other
+components use the existing bounded exact backend, which may reject a block
+that exceeds its limits. The ordinary `SparseMatrix::rank` method is unchanged.
+
+This is not part of the stable 0.4.0 package.
+
 ## Canonical laminar cuts and anchored certificates
 
 The `expression_minimum_rank_laminar` finds the exact minimum
