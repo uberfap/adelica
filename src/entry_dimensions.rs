@@ -11,8 +11,9 @@ pub struct DimensionProduct {
 impl DimensionProduct {
     /// Non-unit cardinalities in index insertion order.
     ///
-    /// For an ambient entry count, each index is repeated once per site
-    /// in its support. Leaves the exact product available on overflow.
+    /// An ambient entry count repeats each index once per incident site;
+    /// a nonzero entry count includes each index only once. The factors
+    /// remain available even if [Self::checked_value] overflows.
     pub fn factors(&self) -> &[u32] {
         &self.factors
     }
@@ -29,11 +30,12 @@ impl DimensionProduct {
     ///
     /// Available even when [Self::checked_value] overflows.
     pub fn log2(&self) -> f64 {
-        self.factors
-            .iter()
-            .map(|&factor| f64::from(factor).log2())
-            .sum()
+        log2_product(self.factors.iter().copied())
     }
+}
+
+fn log2_product(factors: impl Iterator<Item = u32>) -> f64 {
+    factors.map(|factor| f64::from(factor).log2()).sum()
 }
 
 impl TensorProduct {
@@ -102,5 +104,79 @@ impl TensorProduct {
             .flat_map(|(sites, values)| std::iter::repeat_n(values, sites.len()))
             .collect();
         DimensionProduct { factors }
+    }
+
+    /// Counts the nonzero scalar entries of this unweighted copy-index product.
+    ///
+    /// Each independent index supplies one label choice; the same label occurs
+    /// at every site in the support. Because each support is nonempty, its
+    /// label can be recovered from any incident site. Thus different global
+    /// choices never collide, and every nonzero scalar entry equals one.
+    ///
+    /// This differs from [Self::ambient_entry_count], which also counts zeros
+    /// by repeating each cardinality for every incident site. The empty
+    /// product has one nonzero entry.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use adelica::{Point, TensorProduct};
+    ///
+    /// let mut tensor = TensorProduct::new([Point::new(0., 0.).unwrap(); 2]);
+    /// tensor.add_index(&[0, 1], 4).unwrap();
+    /// assert_eq!(tensor.nonzero_entry_count().checked_value(), Some(4));
+    /// assert_eq!(tensor.ambient_entry_count().checked_value(), Some(16));
+    /// assert_eq!(tensor.frobenius_norm(), Some(2.));
+    /// assert_eq!(tensor.log2_frobenius_norm(), 1.);
+    /// ```
+    pub fn nonzero_entry_count(&self) -> DimensionProduct {
+        let factors = self.nonunit_cardinalities().collect();
+        DimensionProduct { factors }
+    }
+
+    /// Estimates the base-two logarithm of the Frobenius norm.
+    ///
+    /// The sum of squared entries equals the exact nonzero entry count in
+    /// this 0/1 model. The returned estimate is half the sum of the binary
+    /// logarithms of the cardinalities. It does not allocate or require
+    /// the count or norm to fit in an integer or a floating-point value.
+    pub fn log2_frobenius_norm(&self) -> f64 {
+        log2_product(self.nonunit_cardinalities()) / 2.
+    }
+
+    /// Estimates the Frobenius norm of this 0/1 tensor.
+    ///
+    /// Takes the square root of the nonzero entry count without forming an
+    /// overflowing squared norm. Returns `None` if the floating-point
+    /// estimate is not finite. [Self::log2_frobenius_norm] remains available.
+    pub fn frobenius_norm(&self) -> Option<f64> {
+        const SQUARE_SCALE: f64 = f64::from_bits(1535 << 52); // 2^512
+        const NORM_SCALE: f64 = f64::from_bits(1279 << 52); // 2^256
+
+        let mut square = 1.;
+        let mut shifts = 0;
+        for factor in self.nonunit_cardinalities() {
+            // Before multiplication square < 2^512 and factor < 2^32.
+            square *= f64::from(factor);
+            if square >= SQUARE_SCALE {
+                square /= SQUARE_SCALE;
+                shifts += 1;
+                if shifts == 4 {
+                    // The norm is at least 2^1024.
+                    return None;
+                }
+            }
+        }
+
+        let mut norm = square.sqrt();
+        for _ in 0..shifts {
+            norm *= NORM_SCALE;
+        }
+        norm.is_finite().then_some(norm)
+    }
+
+    fn nonunit_cardinalities(&self) -> impl Iterator<Item = u32> + '_ {
+        self.supports()
+            .filter_map(|(_, values)| (values > 1).then_some(values))
     }
 }

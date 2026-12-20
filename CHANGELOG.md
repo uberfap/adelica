@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0-alpha.3 — unpublished candidate
+
+- Count nonzero entries of independent unweighted copy tensors exactly;
+  estimate Frobenius norms without materializing dense tensors.
+- Evaluate full-placement spectral sums and exact block-diagonal matrix
+  ranks with positive multiplicities without explicitly repeating blocks.
+- Derive the planar two-error expression and diagnostics from a reference
+  product and caller-supplied residual and arithmetic parameters.
+- Check rank and tensor identities against independent explicit oracles.
+
+Existing APIs remain available. Exact counts and rank comparisons are
+separate from rounded geometric and logarithmic estimates. These APIs do
+not compute arbitrary tensor spectra or certify a two-error decomposition.
+
 ## 0.2.0-alpha.2 — 2026-12-20
 
 - Evaluate the planar spectral cost of full-placement block-disjoint direct

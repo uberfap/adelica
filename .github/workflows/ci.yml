@@ -29,4 +29,5 @@ jobs:
       - run: cargo +stable test --workspace --locked
       - run: cargo +stable test --workspace --locked --release
       - run: cargo +stable doc --workspace --locked --no-deps
+      - run: python tools/independent_numeric_oracles.py --check
       - run: python .github/scripts/verify_package.py

@@ -265,6 +265,57 @@ is exact in real arithmetic; the API gives a binary64 estimate using a
 max-shifted logarithmic sum instead of constructing the unlogged values.
 See Theorem 1.1 and §3.2 of [*Arithmetic tensor geometry*](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf).
 
+## Spectral and support calculations (0.2.0-alpha.3 source candidate)
+
+This section uses the source candidate. The published alpha.2 install above
+is unchanged; when alpha.3 is published, pin it with:
+
+```sh
+cargo add adelica@=0.2.0-alpha.3
+```
+
+A positive multiplicity counts how many disjoint blocks a summand contributes.
+At positive scale Δ the counted value is
+`Δ × log₂(Σⱼ mⱼ 2^(hⱼ/Δ))`. The library does not expand the blocks.
+For a two-site placement the exact matrix rank gives a separate check:
+
+```rust
+use adelica::{BlockSumRank, FrobeniusResidual, Point, TensorProduct, TwoErrorDecomposition,
+    spectral_counted_direct_sum_cost};
+use std::num::NonZeroU128;
+
+let sites = [Point::new(0., 0.).unwrap(), Point::new(3., 0.).unwrap()];
+let mut a = TensorProduct::new(sites);
+let mut b = TensorProduct::new(sites);
+a.add_index(&[0, 1], 2).unwrap();
+b.add_index(&[0, 1], 4).unwrap();
+let three = NonZeroU128::new(3).unwrap();
+let two = NonZeroU128::new(2).unwrap();
+let ra = a.cut_rank(&[true, false]).unwrap();
+let rb = b.cut_rank(&[true, false]).unwrap();
+let rank = BlockSumRank::from_weighted_ranks([(&ra, three), (&rb, two)]);
+assert_eq!(rank.checked_value(), Some(14));
+let cost = spectral_counted_direct_sum_cost(&[(&a, three), (&b, two)]).unwrap();
+assert!((cost - 3. * 14_f64.log2()).abs() < 1e-13);
+
+assert_eq!(b.nonzero_entry_count().checked_value(), Some(4));
+assert_eq!(b.ambient_entry_count().checked_value(), Some(16));
+assert_eq!(b.frobenius_norm(), Some(2.));
+let diagnostics = b.evaluate_two_error_bound(TwoErrorDecomposition {
+    residual: FrobeniusResidual::Absolute(0.),
+    denominator_bits: 0,
+    congruence_bits: 1,
+}).unwrap();
+assert_eq!(diagnostics.log2_reference_norm, 1.);
+assert_eq!(diagnostics.log2_entry_count, 4.);
+```
+
+Exact rank comparisons and size factors are available even if a checked
+integer conversion overflows. Costs, norms, logarithms and the two-error
+expression are floating-point estimates. Two-error diagnostics derive the
+reference geometry and format from the copy tensor, but do not verify the
+caller’s decomposition, residual norm or entrywise arithmetic conditions.
+
 ## Run locally
 
 Use stable Rust with Cargo to test the current source and open the API documentation.
