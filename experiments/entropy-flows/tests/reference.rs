@@ -127,8 +127,9 @@ fn nearly_identical_policy_regret_is_not_a_rounded_height_difference() {
     let old = graph.evaluate(&[0., 0., 0.], &s).unwrap();
     let new = graph.evaluate(&[0., delta, 0.], &s).unwrap();
     let regret = old.retarget(&new).unwrap().regret.checked_value().unwrap();
-    // Mean-centered two-branch logsum, whose leading term is ln(2) δ²/8.
-    close(regret, std::f64::consts::LN_2 * delta * delta / 8., 1e-6);
+    // Independently computed at 100 decimal digits by reference_oracle.py;
+    // the leading term is ln(2) δ²/8.
+    close(regret, 7.515_116_790_152_949e-20, 1e-6);
     assert_eq!(new.root_height() - (1. + delta / 2.), 0.);
 }
 
@@ -305,4 +306,62 @@ fn rejects_bad_structure_and_ignores_unreachable_numeric_inputs() {
     let b = other.evaluate(&[2., 0., 0.], &[0., 1., 0.]).unwrap();
     assert_eq!(a.height(2), None);
     assert!(matches!(a.retarget(&b), Err(Error::IncompatibleTopology)));
+}
+
+#[test]
+fn shared_multiscale_retarget_matches_independent_decimal_oracle() {
+    // Decimal script uses unshifted exponentials and independent
+    // bottom-up frozen recursion, then subtracts 100-digit heights.
+    let g3 = [e(0, 2), e(1, 3), e(0, 5), e(2, 9)];
+    let g4 = [e(3, 4), e(1, 2)];
+    let g5 = [e(3, 3), e(4, 1), e(2, 7)];
+    let op = [
+        Node::Terminal,
+        Node::Terminal,
+        Node::Terminal,
+        Node::Block(&g3),
+        Node::Linear(&g4),
+        Node::Block(&g5),
+    ];
+    let graph = Topology::new(&op, 5).unwrap();
+    let reference = graph
+        .evaluate(&[0.125, 1.3, 2.7, 0., 0., 0.], &[0., 0., 0., 0.7, 0., 1.25])
+        .unwrap();
+    let target = graph
+        .evaluate(&[0.8, 2.1, 1.2, 0., 0., 0.], &[0., 0., 0., 1.1, 0., 1.9])
+        .unwrap();
+    let result = reference.retarget(&target).unwrap();
+    let adj = reference.scalar_adjoints().unwrap();
+    close(reference.root_height(), 22.819_968_111_422_09, 2e-13);
+    close(target.root_height(), 27.933_998_553_098_398, 2e-13);
+    close(
+        result.frozen_height.checked_value().unwrap(),
+        25.482_102_407_928_854,
+        2e-13,
+    );
+    close(
+        result.regret.checked_value().unwrap(),
+        2.451_896_145_169_544,
+        2e-13,
+    );
+    close(
+        result.reach(3).unwrap().checked_value().unwrap(),
+        3.999_126_029_167_098_4,
+        2e-13,
+    );
+    close(
+        adj.terminal_height(0).unwrap().checked_value().unwrap(),
+        0.212_327_053_999_257_1,
+        2e-13,
+    );
+    close(
+        adj.block_scale(3).unwrap().checked_value().unwrap(),
+        14.817_137_076_805_31,
+        2e-13,
+    );
+    close(
+        adj.block_scale(5).unwrap().checked_value().unwrap(),
+        0.004_227_329_829_196_925,
+        2e-13,
+    );
 }

@@ -34,8 +34,12 @@ The example is a scalar diagnostic of the same three-site planar wire
 and unit full-block sum in [the proof][flows], used seven times as a
 product factor. It verifies the regret against an independent exact-rank
 ratio formula. The tests include repeated branches, very large counts,
-small KL terms, scale-zero ties, independently bounded geometric
-inputs, and numerical range edges.
+small KL terms, scale-zero ties, closed-form rank and height inputs,
+and numerical range edges. Reproduce the separate 100-digit reference
+by running `python3 experiments/entropy-flows/reference_oracle.py`.
+It computes unshifted Decimal exponentials and directly subtracts
+target and frozen heights, independently of the Rust positive-term
+log accumulation.
 
 ## Arena integration boundary
 
