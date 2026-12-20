@@ -1,4 +1,5 @@
-use crate::Point;
+use super::PlanResource;
+use crate::{Point, TensorProduct, semiperimeter};
 use std::collections::HashMap;
 use std::fmt;
 use std::num::{NonZeroU32, NonZeroU128, NonZeroUsize};
@@ -44,7 +45,8 @@ pub struct BlockTerm {
     pub copies: NonZeroU128,
 }
 
-/// Building blocks of the nonzero structured-tensor experiment.
+/// Building blocks of the nonzero structured-tensor expression domain.
+/// Every child is an earlier node from the same arena.
 #[derive(Clone, Debug)]
 pub enum Op {
     /// A nonzero simple tensor with one-dimensional local factors.
@@ -55,7 +57,8 @@ pub enum Op {
     Lift { child: NodeId },
     /// Pad children to the declared placement and take their independent
     /// tensor product at all sites. Repeated children are independent copies.
-    /// The empty product is a unit.
+    /// The output placement is explicit. Sites absent from all children
+    /// have a trivial one-dimensional factor. The empty product is a unit.
     Product { children: Vec<NodeId> },
     /// Use separate local blocks at every site of the declared placement,
     /// including sites where a summand has a trivial factor.
@@ -93,26 +96,49 @@ pub struct NodeView<'a> {
 #[derive(Debug)]
 struct Node {
     placement: PlacementId,
-    op: Op,
+    op: NodeKind,
 }
 
-/// A validation failure or an unavailable binary64 estimate.
+// A checked node stores the declared kind unchanged, behind the read-only view.
+pub(super) type NodeKind = Op;
+
+/// A structural validation, graph limit, or numerical estimation failure.
+#[non_exhaustive]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CircuitError {
     EmptySites,
-    CoincidentSites { first: usize, second: usize },
+    CoincidentSites {
+        first: usize,
+        second: usize,
+    },
     ArenaIdExhausted,
-    UnknownSite { index: usize },
-    UnknownPlacement { index: usize },
-    UnknownNode { index: usize },
+    UnknownSite {
+        index: usize,
+    },
+    UnknownPlacement {
+        index: usize,
+    },
+    UnknownNode {
+        index: usize,
+    },
     ForeignSite,
     ForeignPlacement,
     ForeignNode,
     EmptyPlacement,
-    DuplicateSite { index: usize },
-    IncompatiblePlacement { child: usize },
+    DuplicateSite {
+        index: usize,
+    },
+    IncompatiblePlacement {
+        child: usize,
+    },
     EmptyBlockSum,
-    Unrepresentable { node: usize },
+    PlanLimitExceeded {
+        resource: PlanResource,
+        limit: usize,
+    },
+    Unrepresentable {
+        node: usize,
+    },
 }
 
 impl fmt::Display for CircuitError {
@@ -135,6 +161,12 @@ impl fmt::Display for CircuitError {
                 write!(f, "node {child} has an incompatible placement")
             }
             Self::EmptyBlockSum => f.write_str("an empty block sum is the zero tensor"),
+            Self::PlanLimitExceeded { resource, limit } => {
+                write!(
+                    f,
+                    "the expression plan exceeds its limit of {limit} {resource}"
+                )
+            }
             Self::Unrepresentable { node } => {
                 write!(f, "no finite binary64 estimate at node {node}")
             }
@@ -160,7 +192,7 @@ pub struct Arena {
 impl Arena {
     /// Number sites by their positions in the input vector. Require at least
     /// one site and reject equal coordinates, including signed-zero aliases.
-    /// This experiment does not quotient independent site IDs or assert how
+    /// This domain does not quotient independent site IDs or assert how
     /// to preserve their local bases under a collision.
     pub fn new(points: Vec<Point>) -> Result<Self, CircuitError> {
         if points.is_empty() {
@@ -205,6 +237,41 @@ impl Arena {
             placement_keys: HashMap::new(),
             nodes: Vec::new(),
         })
+    }
+
+    /// Convert a product of independent copy tensors while preserving its
+    /// site order, local factor groupings, and isolated sites.
+    ///
+    /// Each index gets its own diagonal on the index support, even when
+    /// another index has an identical support. The returned root uses the
+    /// full site placement. For a product with no indices it is a unit.
+    ///
+    /// # Errors
+    ///
+    /// The expression domain rejects an empty site list or coincident
+    /// coordinates. The original product remains usable in either case.
+    pub fn from_tensor_product(product: &TensorProduct) -> Result<(Self, NodeId), CircuitError> {
+        let mut arena = Self::new(product.points().to_vec())?;
+        let sites = (0..product.site_count())
+            .map(|index| arena.site(index))
+            .collect::<Result<Vec<_>, _>>()?;
+        let full = arena.placement(&sites)?;
+        let mut children = Vec::new();
+        let mut support = Vec::new();
+        for (indices, values) in product.supports() {
+            support.clear();
+            support.extend(indices.iter().map(|&index| sites[index]));
+            let placement = arena.placement(&support)?;
+            // TensorProduct only stores validated positive cardinalities.
+            let cardinality = NonZeroU32::new(values).expect("validated index cardinality");
+            children.push(arena.push(placement, Op::Diagonal { cardinality })?);
+        }
+        let root = if children.is_empty() {
+            arena.push(full, Op::Unit)?
+        } else {
+            arena.push(full, Op::Product { children })?
+        };
+        Ok((arena, root))
     }
 
     /// The original site table, in the order used by `SiteId::index()`.
@@ -267,6 +334,15 @@ impl Arena {
             .get(id.index)
             .map(Arc::as_ref)
             .ok_or(CircuitError::UnknownPlacement { index: id.index })
+    }
+
+    pub(super) fn placement_scale(&self, id: PlacementId) -> Result<Option<f64>, CircuitError> {
+        let points: Vec<_> = self
+            .placement_sites(id)?
+            .iter()
+            .map(|site| self.points[site.index()])
+            .collect();
+        Ok(semiperimeter(&points))
     }
 
     /// Validate and add a node without changing previously minted IDs.

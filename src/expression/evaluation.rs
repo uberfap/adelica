@@ -1,28 +1,8 @@
-use super::{Arena, BlockTerm, CircuitError, NodeId, Op, PlacementId};
-use crate::semiperimeter;
-use std::collections::{BTreeSet, HashMap};
+use super::{Arena, BlockTerm, CircuitError, ExpressionPlan, NodeId, Op, PlacementId};
+use crate::cost::sum_costs;
+use std::collections::HashMap;
 
-// Neumaier summation for nonnegative finite inputs. Overflow is a failed
-// estimate, never saturation to the largest finite output.
-fn finite_sum(values: impl IntoIterator<Item = f64>) -> Option<f64> {
-    let (mut sum, mut correction) = (0.0_f64, 0.0);
-    for value in values {
-        let next = sum + value;
-        if !next.is_finite() {
-            return None;
-        }
-        correction += if sum >= value {
-            (sum - next) + value
-        } else {
-            (value - next) + sum
-        };
-        sum = next;
-    }
-    let total = sum + correction;
-    total.is_finite().then_some(total)
-}
-
-fn counted_block_sum(scale: f64, terms: &[BlockTerm], costs: &HashMap<NodeId, f64>) -> Option<f64> {
+fn counted_block_sum(scale: f64, terms: &[BlockTerm], cost: impl Fn(NodeId) -> f64) -> Option<f64> {
     if scale == 0.0 {
         return Some(0.0);
     }
@@ -30,11 +10,11 @@ fn counted_block_sum(scale: f64, terms: &[BlockTerm], costs: &HashMap<NodeId, f6
     // cost/scale may overflow even though the final logged cost is finite.
     let base = terms
         .iter()
-        .map(|term| costs[&term.child])
+        .map(|term| cost(term.child))
         .fold(0.0_f64, f64::max);
     let shifted: Vec<_> = terms
         .iter()
-        .map(|term| ((term.copies.get() as f64).log2()) + (costs[&term.child] - base) / scale)
+        .map(|term| ((term.copies.get() as f64).log2()) + (cost(term.child) - base) / scale)
         .collect();
     // At least one offset is finite and nonnegative. Subtract the largest
     // offset so the exponential terms are all in [0,1]. Integer counts are
@@ -43,101 +23,108 @@ fn counted_block_sum(scale: f64, terms: &[BlockTerm], costs: &HashMap<NodeId, f6
         .iter()
         .enumerate()
         .max_by(|a, b| a.1.total_cmp(b.1))?;
-    let tail = finite_sum(
+    let tail = sum_costs(
         shifted
             .iter()
             .enumerate()
             .filter(|&(i, _)| i != peak)
-            .map(|(_, x)| (x - offset).exp2()),
+            .map(|(_, x)| Some((x - offset).exp2())),
     )?;
     let cost = base + scale * (offset + tail.ln_1p() * std::f64::consts::LOG2_E);
     cost.is_finite().then_some(cost)
 }
 
 impl Arena {
-    fn reachable(&self, root: NodeId) -> Result<BTreeSet<NodeId>, CircuitError> {
-        self.node(root)?;
-        let mut reached = BTreeSet::from([root]);
-        let mut pending = vec![root];
-        while let Some(id) = pending.pop() {
-            for child in self.node(id)?.op.children() {
-                if reached.insert(child) {
-                    pending.push(child);
-                }
-            }
-        }
-        Ok(reached)
-    }
-
-    fn geometry_scale(
-        &self,
-        id: PlacementId,
-        cache: &mut HashMap<PlacementId, f64>,
-    ) -> Result<Option<f64>, CircuitError> {
-        if let Some(&known) = cache.get(&id) {
-            return Ok(Some(known));
-        }
-        let points: Vec<_> = self
-            .placement_sites(id)?
-            .iter()
-            .map(|site| self.points()[site.index()])
-            .collect();
-        let scale = semiperimeter(&points);
-        if let Some(scale) = scale {
-            cache.insert(id, scale);
-        }
-        Ok(scale)
-    }
-
-    /// Estimate the planar spectral cost of a checked root.
+    /// Estimate the planar spectral cost of one checked root.
     ///
-    /// The recurrence is exact over the reals for the normalized compatible
-    /// spectral systems in the research note; distances, logarithms, sums,
-    /// and integer conversions above 2^53 are rounded to binary64. Same-site
-    /// block labels are never identified, and counted sums keep independent
-    /// blocks at every site. This is not a certified interval computation.
-    ///
-    /// Traversal is iterative and does not expand powers or counted sums.
-    /// For R reachable nodes and E explicitly listed child edges, traversal
-    /// takes O((R+E) log(R+1)) time and O(R) node storage, independent of the
-    /// number of earlier unrelated nodes. This excludes geometry work and
-    /// storage for visited placement scales and the largest explicit sum.
-    /// A reusable node is evaluated once per call.
+    /// See [ExpressionPlan::evaluate] for the numeric contract.
     ///
     /// # Errors
-    /// Rejects a root from another arena, or identifies a required node
-    /// whose cost or geometric scale has no finite estimate.
+    ///
+    /// Rejects a foreign root or a required node with no finite estimate.
     pub fn evaluate(&self, root: NodeId) -> Result<f64, CircuitError> {
-        let reachable = self.reachable(root)?;
-        let mut values = HashMap::with_capacity(reachable.len());
-        let mut scales = HashMap::new();
-        // Within one arena, increasing node IDs are a topological ordering.
-        for id in reachable {
-            let node = id.index();
-            let view = self.node(id)?;
-            let mut scale = || self.geometry_scale(view.placement, &mut scales);
+        let values = self.evaluate_roots(&[root])?;
+        Ok(values[0])
+    }
+
+    /// Build a plan and estimate the requested roots in caller order.
+    /// No reachable node is evaluated more than once.
+    ///
+    /// # Errors
+    ///
+    /// Rejects foreign roots or a required node with no finite estimate.
+    pub fn evaluate_roots(&self, roots: &[NodeId]) -> Result<Vec<f64>, CircuitError> {
+        self.plan(roots)?.evaluate()
+    }
+}
+
+impl ExpressionPlan<'_> {
+    /// Estimate the spectral costs in [Self::roots] order, including repeats.
+    ///
+    /// The recurrence is exact over the reals for the normalized compatible
+    /// planar spectral systems described in the module documentation.
+    /// Geometry, logarithms, sums, and large integer conversions are rounded
+    /// to binary64; a finite answer is not a certified interval.
+    ///
+    /// The plan can be reused, but values and geometry are recomputed on each
+    /// call. A pass uses O(R) node storage for R reachable nodes. It visits only
+    /// listed edges, not expanded powers or blocks, and computes each required
+    /// placement scale once. This excludes geometry work and storage for the
+    /// scale cache, the largest explicit sum, and the requested output vector.
+    ///
+    /// # Errors
+    ///
+    /// The first required node in topological order without a finite
+    /// estimate is identified. No partial result is returned.
+    pub fn evaluate(&self) -> Result<Vec<f64>, CircuitError> {
+        let values = self.evaluate_all()?;
+        Ok(self
+            .roots()
+            .iter()
+            .map(|&id| values[self.slot(id).expect("every root has a slot")])
+            .collect())
+    }
+
+    pub(super) fn evaluate_all(&self) -> Result<Vec<f64>, CircuitError> {
+        let mut values = Vec::with_capacity(self.node_ids().len());
+        let mut scales = HashMap::<PlacementId, f64>::new();
+        for &id in self.node_ids() {
+            let view = self.arena().node(id)?;
+            let previous = |child| values[self.slot(child).expect("every child has a slot")];
+            let mut scale = || -> Result<Option<f64>, CircuitError> {
+                if let Some(&known) = scales.get(&view.placement) {
+                    return Ok(Some(known));
+                }
+                let estimate = self.arena().placement_scale(view.placement)?;
+                if let Some(estimate) = estimate {
+                    scales.insert(view.placement, estimate);
+                }
+                Ok(estimate)
+            };
             let value = match view.op {
                 Op::Unit => Some(0.0),
                 Op::Diagonal { cardinality } if cardinality.get() == 1 => Some(0.0),
                 Op::Diagonal { cardinality } => {
                     scale()?.map(|s| s * f64::from(cardinality.get()).log2())
                 }
-                Op::Lift { child } => Some(values[child]),
-                Op::Product { children } => finite_sum(children.iter().map(|id| values[id])),
+                Op::Lift { child } => Some(previous(*child)),
+                Op::Product { children } => {
+                    sum_costs(children.iter().copied().map(|child| Some(previous(child))))
+                }
                 Op::BlockSum { terms } if terms.len() == 1 && terms[0].copies.get() == 1 => {
-                    Some(values[&terms[0].child])
+                    Some(previous(terms[0].child))
                 }
                 Op::BlockSum { terms } => {
-                    scale()?.and_then(|s| counted_block_sum(s, terms, &values))
+                    scale()?.and_then(|s| counted_block_sum(s, terms, previous))
                 }
-                Op::Power { child, copies } => Some(values[child] * (copies.get() as f64)),
+                Op::Power { child, copies } => Some(previous(*child) * (copies.get() as f64)),
             };
             let value = value
                 .filter(|x| x.is_finite())
-                .ok_or(CircuitError::Unrepresentable { node })?;
-            values.insert(id, value);
+                .ok_or(CircuitError::Unrepresentable { node: id.index() })?;
+            values.push(value);
         }
-        Ok(values[&root])
+        Ok(values)
     }
 }
 
@@ -177,7 +164,7 @@ mod tests {
             )
             .unwrap();
         assert_eq!(root.index(), 50_001);
-        assert_eq!(arena.reachable(root).unwrap(), BTreeSet::from([bit, root]));
+        assert_eq!(arena.plan(&[root]).unwrap().node_ids(), &[bit, root]);
         assert_eq!(arena.evaluate(root), Ok(3.));
     }
 }
