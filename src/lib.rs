@@ -3,14 +3,26 @@
 
 mod analysis;
 pub use analysis::{Cut, CutExtrema, CutLimit};
+mod block_sum_rank;
+pub use block_sum_rank::{BlockSumRank, block_sum_rank};
 mod cost;
 pub use cost::{product_cost, semiperimeter, site_cost};
+mod entry_dimensions;
+pub use entry_dimensions::DimensionProduct;
 mod geometry;
 pub use geometry::{Point, convex_hull};
+mod placement_scale;
+pub use placement_scale::diameter;
+mod placement_transport;
+pub use placement_transport::placement_transport_cost;
 mod projection;
 pub use projection::{Direction, ProjectionGap};
+mod spectral;
+pub use spectral::{SpectralError, spectral_direct_sum_cost};
 mod tensor;
 pub use tensor::{CutRank, TensorError, TensorProduct};
+mod two_error_bound;
+pub use two_error_bound::{TwoErrorBoundInput, two_error_lower_bound};
 
 /// Estimates the cost of sharing an index with `values` possible values.
 ///
