@@ -23,6 +23,10 @@ mod tensor;
 pub use tensor::{CutRank, TensorError, TensorProduct};
 mod two_error_bound;
 pub use two_error_bound::{TwoErrorBoundInput, two_error_lower_bound};
+mod two_error_evaluation;
+pub use two_error_evaluation::{
+    FrobeniusResidual, TwoErrorDecomposition, TwoErrorEvaluation, TwoErrorEvaluationError,
+};
 
 /// Estimates the cost of sharing an index with `values` possible values.
 ///
