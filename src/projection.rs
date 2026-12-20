@@ -1,9 +1,9 @@
 use crate::{
-    Point, TensorProduct,
+    CutRank, Point, TensorProduct,
     cost::sum_costs,
     geometry::{parts, product},
 };
-use std::cmp::Ordering;
+use std::{cmp::Ordering, collections::BTreeMap};
 
 /// A finite nonzero vector. Lengths are measured along its unit direction.
 /// The original components are retained to decide projection ties exactly.
@@ -147,12 +147,133 @@ impl ProjectionGap {
     }
 }
 
+// Keep setup off short and small sweeps. These thresholds select only an
+// execution path; neither the set of gaps nor their rank depends on them.
+const DIRECT_GAPS: usize = 8;
+const MIN_REMAINING_SITES: usize = 32;
+const MIN_SUPPORT_ENTRIES: usize = 256;
+const MIN_INDEX_COUNT: usize = 8;
+
+fn enough_future_groups(ids: &[usize], points: &[Point], direction: Direction) -> bool {
+    // Probe a bounded sample of the sorted suffix. Each detected strict
+    // increase proves a distinct later position; underestimated counts
+    // simply leave the sweep on the direct path.
+    const PROBES: usize = 16;
+    const MIN_GROUPS: usize = 8;
+    let stride = ids.len().div_ceil(PROBES);
+    let mut samples = ids.iter().step_by(stride).copied();
+    let mut previous = samples.next().expect("nonempty sorted suffix");
+    let mut groups = 1;
+    for id in samples {
+        if direction.compare(points[previous], points[id]).is_lt() {
+            groups += 1;
+            if groups >= MIN_GROUPS {
+                return true;
+            }
+        }
+        previous = id;
+    }
+    false
+}
+
+fn has_enough_support_entries(tensor: &TensorProduct) -> bool {
+    let mut remaining = MIN_SUPPORT_ENTRIES;
+    for (sites, _) in tensor.supports() {
+        if sites.len() >= 2 {
+            remaining = remaining.saturating_sub(sites.len());
+            if remaining == 0 {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+const NO_EVENT: usize = usize::MAX;
+
+struct GapEvent {
+    next: usize,
+    index: usize,
+    // A positive cardinality starts the interval; zero marks its end.
+    cardinality: u32,
+}
+
+struct GapEvents {
+    heads: Vec<usize>,
+    events: Vec<GapEvent>,
+    cursor: usize,
+    active: BTreeMap<usize, u32>,
+}
+
+impl GapEvents {
+    fn new(tensor: &TensorProduct, ids: &[usize]) -> Self {
+        let mut positions = vec![0; ids.len()];
+        for (position, &site) in ids.iter().enumerate() {
+            positions[site] = position;
+        }
+        let mut heads = vec![NO_EVENT; ids.len()];
+        let mut events = Vec::new();
+        for (index, (sites, cardinality)) in tensor.supports().enumerate() {
+            if sites.len() < 2 {
+                continue;
+            }
+
+            let first = positions[sites[0]];
+            let (mut low, mut high) = (first, first);
+            for &site in &sites[1..] {
+                let position = positions[site];
+                low = low.min(position);
+                high = high.max(position);
+            }
+            for (position, cardinality) in [(low, cardinality), (high, 0)] {
+                let next = std::mem::replace(&mut heads[position], events.len());
+                events.push(GapEvent {
+                    next,
+                    index,
+                    cardinality,
+                });
+            }
+        }
+        Self {
+            heads,
+            events,
+            cursor: 0,
+            active: BTreeMap::new(),
+        }
+    }
+
+    fn rank(&mut self, left_count: usize) -> CutRank {
+        // [0, left_count) is the lower side. At an emitted gap this
+        // includes every site from the preceding tied group. A support
+        // crosses precisely when its start, but not its end, is here.
+        for &head in &self.heads[self.cursor..left_count] {
+            let mut slot = head;
+            while slot != NO_EVENT {
+                let event = &self.events[slot];
+                if event.cardinality == 0 {
+                    self.active.remove(&event.index);
+                } else {
+                    self.active.insert(event.index, event.cardinality);
+                }
+                slot = event.next;
+            }
+        }
+        self.cursor = left_count;
+        // IDs, not cardinalities, keep repeats and preserve insertion order.
+        CutRank::from_factors(self.active.values().copied().collect())
+    }
+}
+
 impl TensorProduct {
     /// Stream the gaps in increasing projection order. Equal projections
     /// cross together. Only the cuts encountered along the line are examined.
     ///
-    /// For n sites and s total support entries, sorting costs O(n log n).
-    /// Each yielded gap scans O(s) entries. Working space is O(n + s).
+    /// For n sites, sorting costs O(n log n). Short and small sweeps scan
+    /// supports for each gap. Longer sweeps may switch to index events:
+    /// setup scans supports once and builds at most two events per index,
+    /// each update takes logarithmic time in the active set size, and each
+    /// yielded rank still needs space and time for its crossing factors.
+    /// No event or rank is exposed inside a tied group.
     pub fn projection_gaps(
         &self,
         direction: Direction,
@@ -161,17 +282,33 @@ impl TensorProduct {
         let mut ids: Vec<_> = (0..points.len()).collect();
         ids.sort_by(|&a, &b| direction.compare(points[a], points[b]));
         let mut side = vec![false; points.len()];
+        let mut scanned = 0;
+        let mut events = None;
         (1..ids.len()).filter_map(move |i| {
             let (a, b) = (ids[i - 1], ids[i]);
             side[a] = true;
             if direction.compare(points[a], points[b]).is_eq() {
                 return None;
             }
+            if scanned == DIRECT_GAPS
+                && ids.len() - i >= MIN_REMAINING_SITES
+                && self.supports().size_hint().0 >= MIN_INDEX_COUNT
+                && enough_future_groups(&ids[i..], points, direction)
+                && has_enough_support_entries(self)
+            {
+                events = Some(GapEvents::new(self, &ids));
+            }
+            scanned += 1;
+            let rank = if let Some(events) = &mut events {
+                events.rank(i)
+            } else {
+                self.cut_rank(&side).expect("one flag per site")
+            };
             Some(ProjectionGap {
                 endpoints: (a, b),
                 left_count: i,
                 width: direction.gap(points[a], points[b]),
-                rank: self.cut_rank(&side).expect("one flag per site"),
+                rank,
             })
         })
     }
