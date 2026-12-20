@@ -1,4 +1,4 @@
-use crate::{TensorProduct, semiperimeter};
+use crate::{TensorProduct, semiperimeter, two_error_domain::strict_budget};
 use std::fmt;
 
 /// The absolute Frobenius norm of the residual L in Y = Z + G + L.
@@ -34,7 +34,7 @@ pub enum TwoErrorEvaluationError {
     InvalidResidual,
     /// The scaled positive residual ratio rounded to zero.
     ResidualUnderflow,
-    /// The rounded data leave no strictly positive part of the error budget.
+    /// The budget does not have a verifiably positive margin in this evaluation.
     ErrorBudgetExhausted,
     /// The reference geometry or its ambient or support logarithm is non-finite.
     ReferenceOutOfRange,
@@ -51,7 +51,9 @@ impl fmt::Display for TwoErrorEvaluationError {
                 "residual must be a nonnegative finite norm or finite log₂ norm"
             }
             Self::ResidualUnderflow => "the scaled positive residual ratio rounded to zero",
-            Self::ErrorBudgetExhausted => "the error budget must be strictly less than one",
+            Self::ErrorBudgetExhausted => {
+                "the error budget is at, above, or too close to the strict limit"
+            }
             Self::ReferenceOutOfRange => {
                 "reference geometry or logarithmic dimension is out of range"
             }
@@ -112,7 +114,9 @@ impl TensorProduct {
     /// not evaluate P(Z) or certify the inequality. Working with rounded
     /// lengths, logarithms, exponentials and error fractions can affect the
     /// expression in either direction, especially near the error cutoff or
-    /// after cancellation.
+    /// after cancellation. A separate outward-rounded check rejects a residual
+    /// whenever its interval cannot establish a strictly admissible budget;
+    /// thus some valid inputs very close to the cutoff may be rejected.
     ///
     /// [*Arithmetic tensor geometry*, Theorem 1.1, Eq. (1.1)]: https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf
     ///
@@ -153,6 +157,14 @@ impl TensorProduct {
         }
         let log2_3 = 3.0_f64.log2();
         let alpha = log_norm_error(decomposition.residual, log2_reference_norm, log2_3)?;
+        if !strict_budget(
+            self.supports().map(|(_, dimension)| dimension),
+            decomposition.residual,
+            b,
+            q,
+        ) {
+            return Err(ErrorBudgetExhausted);
+        }
         let bit_total = (u128::from(b) + u128::from(q)) as f64;
         let beta = b as f64 / bit_total;
         let retained_fraction = q as f64 / bit_total - alpha;

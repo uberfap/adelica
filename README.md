@@ -220,8 +220,10 @@ between its extreme projections, whose lengths sum to its width. Multiply
 each gap length by log₂ of the cut rank and sum to recover the direct cost.
 The iterator retains exact rank factors even when the product exceeds u128.
 
-Direct widths scan the supports once. The sweep sorts the sites and
-recomputes one cut per gap, at most n − 1 cuts for n sites. Directions
+Direct widths scan the supports once. The sweep sorts the sites and visits
+at most n − 1 gaps. Its adaptive event path updates the active supports as
+projected sites cross; short or small scans use direct rank calculations.
+The event setup can add latency if iteration stops just after switching. Directions
 must be finite and nonzero. Projection ordering uses exact signs for the
 stored coordinates. Widths and costs are floating-point estimates. An
 unrepresentable active width can return `None` in one path even if the
@@ -315,6 +317,8 @@ integer conversion overflows. Costs, norms, logarithms and the two-error
 expression are floating-point estimates. Two-error diagnostics derive the
 reference geometry and format from the copy tensor, but do not verify the
 caller’s decomposition, residual norm or entrywise arithmetic conditions.
+The strict error-budget check can reject cases too close to the cutoff to
+resolve numerically; its reported lower-bound expression is still an estimate.
 
 ## Run locally
 

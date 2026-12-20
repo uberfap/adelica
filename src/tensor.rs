@@ -135,7 +135,7 @@ impl TensorProduct {
             })
             .map(|index| index.values)
             .collect();
-        Ok(CutRank { factors })
+        Ok(CutRank::from_factors(factors))
     }
 }
 
@@ -146,6 +146,10 @@ pub struct CutRank {
 }
 
 impl CutRank {
+    pub(crate) fn from_factors(factors: Vec<u32>) -> Self {
+        Self { factors }
+    }
+
     /// Cardinalities of crossing indices in insertion order. Empty means one.
     pub fn factors(&self) -> &[u32] {
         &self.factors
