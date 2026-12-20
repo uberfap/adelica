@@ -127,26 +127,78 @@ bound. The experiment evaluates the endpoint costs, not the integral.
   triangle, the analogous two independent unit wires instead cost
   two while the shared label costs 1.5.
 
-## Experiment plan and boundaries
+## Checked and counted expressions (alpha.3 follow-up)
 
-The standalone, non-publishable Cargo package checks a topologically
-ordered list of explicit placements and expressions, then evaluates
-only ancestors of the final node. It keeps one scalar per node and a
-cached scale per placement. Products sum logged costs with
-compensation; block sums factor out the largest logged cost before
-exponentiation. It never materializes a large rank, expanded tensor
-power, or absolute unlogged value. Binary64 estimates, including the
-cast of power exponents above 2^53, are not certified bounds.
-One-point placements and unused overflowing intermediates are handled
-without changing the nonzero domain; unsupported or unrepresentable
-operations yield structural or numeric errors.
+The earlier prototype in #41 listed raw integer nodes and evaluated the
+final node. The checked arena now gives typed, arena-scoped site,
+placement, and node IDs, and evaluates any requested root. A placement
+interns an explicit nonempty set of named sites, with canonical order and
+no duplicate identifiers. Identical coordinates from two distinct global
+site IDs, including signed-zero aliases, are rejected rather than
+quotiented: the experiment never silently merges local factors. The
+read-only node/placement view exposes structural choices, not inferred
+tensor format or geometry determined from a cost.
+
+All child references must point to already constructed nodes in the same
+arena. Lifts and grouped products can widen the placement to an explicit
+superset. Powers and full-block sums require exact placement identity;
+they never infer an implicit lift, contraction or common tensor format.
+The empty product is a unit. Empty block sums are rejected; diagonal
+cardinalities and power/block counts are positive Rust nonzero types.
+A structural visitor can inspect a child reference and its multiplicity
+without expanding it. Reuse denotes independent copies when an expression
+is used twice in one tensor construction.
+
+### Compressed multiplicity
+
+For one block sum on S with positive scale a, take q_j independent full
+blocks of every child T_j, for positive integers q_j. Additivity gives
+
+    H_S = a log₂ Σ_j q_j 2^(H(T_j)/a).
+
+This is repeated direct sum, not scalar multiplication of a summand.
+The count of all copies need not fit in u128 even though each q_j does.
+Similarly a positive tensor power repeats a tensor under sitewise
+grouping; its logged value is the child's value multiplied by the power.
+Both extend the previous induction without changing its assumptions.
+
+The padding-order bound also applies to the expanded list. For counted
+terms at scale t>0, set P_j = q_j 2^(h_j/t) / Σ_i q_i 2^(h_i/t).
+The derivative in the previous section is the entropy of individual
+blocks, equivalently
+
+    −Σ_j P_j log₂ P_j + Σ_j P_j log₂ q_j.
+
+The latter quantity is not the entropy of the aggregate terms alone.
+The same upper bound uses log₂ Σ_j q_j, an exact real-arithmetic
+statement, without needing that sum to fit in the evaluator's count
+type. At a singleton, the logarithmic value remains zero for nonzero
+tensors, including every allowed counted sum. No additive unlogged
+point is asserted at zero scale.
+
+### Validation limits
+
+The standalone, non-publishable Cargo package checks nodes before
+insertion; it evaluates only ancestors of the chosen root. Iterative
+traversal stores a scalar per node of the root's prefix and caches
+scales of visited placements. Product costs use compensated summation.
+The counted block sum first subtracts the largest child cost before
+normalizing by scale, then subtracts the largest multiplicity-adjusted
+log term before exponentiation. It never needs a dense tensor, a rank,
+an expanded power, the sum of integer counts, or an absolute unlogged
+value. Binary64 estimates, including conversion of counts above 2^53,
+are not certified bounds. Unrepresentable required scales and costs
+give numeric errors; an unused overflowing predecessor does not
+invalidate evaluation of an independent root.
 
 The independent test oracle materializes tiny integer matrices, then
 computes exact rank by integer row operations. At two sites rank is
 the unique spectral point on tensors up to restriction because
 matrices classify by rank. Separate tests check the multi-placement
 identities, padding bounds and counterexamples without using any
-production spectral evaluator.
+production spectral evaluator. Arena tests check foreign IDs, canonical
+aliases, equal-coordinate rejection, nonmutating errors and a deep
+DAG. Large-count tests do not allocate copies.
 
 Run from the root of the source checkout:
 
@@ -156,7 +208,11 @@ cargo run --manifest-path experiments/placement-circuits/Cargo.toml --locked --e
 ```
 
 This package has its own workspace, so neither the root default build
-nor the packaged production crate includes it.
+nor the packaged production crate includes it. The exact identities
+are elementary consequences of cited axioms, not a novelty claim.
+There is no support here for placing arbitrary dense tensors into the
+expression, ordinary sums, contracted networks, partially tagged
+sums, or a zero tensor.
 
 [ATG]: https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf
 [EG]: https://github.com/openai/math/blob/main/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf

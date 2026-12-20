@@ -1,17 +1,28 @@
 use adelica::Point;
-use adelica_placement_circuits_experiment::{CircuitError, Node, Op, evaluate_circuit};
-use std::num::NonZeroU64;
+use adelica_placement_circuits_experiment::{
+    Arena, BlockTerm, CircuitError, NodeId, Op, PlacementId,
+};
+use std::num::{NonZeroU32, NonZeroU128};
 
-fn node(placement: usize, op: Op<'_>) -> Node<'_> {
-    Node { placement, op }
-}
-
-fn point(x: f64, y: f64) -> Point {
+fn p(x: f64, y: f64) -> Point {
     Point::new(x, y).unwrap()
 }
 
-fn copies(n: u64) -> NonZeroU64 {
-    NonZeroU64::new(n).unwrap()
+fn count(n: u128) -> NonZeroU128 {
+    NonZeroU128::new(n).unwrap()
+}
+
+fn term(child: NodeId, copies: u128) -> BlockTerm {
+    BlockTerm {
+        child,
+        copies: count(copies),
+    }
+}
+
+fn diagonal(cardinality: u32) -> Op {
+    Op::Diagonal {
+        cardinality: NonZeroU32::new(cardinality).unwrap(),
+    }
 }
 
 fn close(got: f64, expected: f64) {
@@ -21,219 +32,329 @@ fn close(got: f64, expected: f64) {
     );
 }
 
-#[test]
-fn padding_and_direct_sum_do_not_commute() {
-    let points = [point(0., 0.), point(1., 0.), point(3., 0.)];
-    let sets: [&[usize]; 2] = [&[0, 1], &[0, 1, 2]];
-    let mut nodes = [
-        node(0, Op::Unit),
-        node(0, Op::BlockSum { children: &[0, 0] }),
-        node(1, Op::Lift { child: 1 }),
-    ];
-    close(evaluate_circuit(&points, &sets, &nodes).unwrap(), 1.);
-    nodes[1] = node(1, Op::Lift { child: 0 });
-    nodes[2] = node(1, Op::BlockSum { children: &[1, 1] });
-    close(evaluate_circuit(&points, &sets, &nodes).unwrap(), 3.);
+fn placement(arena: &mut Arena, indexes: &[usize]) -> PlacementId {
+    let sites: Vec<_> = indexes.iter().map(|&i| arena.site(i).unwrap()).collect();
+    arena.placement(&sites).unwrap()
 }
 
-#[test]
-fn overlapping_products_and_nested_block_sums() {
-    let points = [point(0., 0.), point(1., 0.), point(3., 0.)];
-    let sets: [&[usize]; 4] = [&[0, 1], &[1, 2], &[0, 1, 2], &[0, 1, 2]];
-    let nodes = [
-        node(0, Op::Unit),
-        node(0, Op::BlockSum { children: &[0, 0] }),
-        node(1, Op::Unit),
-        node(1, Op::BlockSum { children: &[2, 2] }),
-        node(2, Op::Product { children: &[1, 3] }),
-        node(3, Op::Unit),
-        node(2, Op::BlockSum { children: &[4, 5] }),
-    ];
-    close(evaluate_circuit(&points, &sets, &nodes[..5]).unwrap(), 3.);
-    close(
-        evaluate_circuit(&points, &sets, &nodes).unwrap(),
-        3. * 3_f64.log2(),
-    );
+fn unit(arena: &mut Arena, at: PlacementId) -> NodeId {
+    arena.push(at, Op::Unit).unwrap()
 }
 
-#[test]
-fn steep_overlap_is_not_a_label_contraction() {
-    let points = [point(0., 0.), point(1., 0.), point(0.5, 3_f64.sqrt() / 2.)];
-    let sets: [&[usize]; 3] = [&[0, 1], &[1, 2], &[0, 1, 2]];
-    let nodes = [
-        node(0, Op::Diagonal { cardinality: 2 }),
-        node(1, Op::Diagonal { cardinality: 2 }),
-        node(2, Op::Product { children: &[0, 1] }),
-    ];
-    close(evaluate_circuit(&points, &sets, &nodes).unwrap(), 2.);
-    close(
-        evaluate_circuit(&points, &sets, &[node(2, Op::Diagonal { cardinality: 2 })]).unwrap(),
-        1.5,
-    );
-}
-
-#[test]
-fn compressed_power_and_large_unlogged_values_stay_finite() {
-    let points = [point(0., 0.), point(3., 4.)];
-    let sets: [&[usize]; 1] = [&[0, 1]];
-    let count = 1_u64 << 40;
-    let nodes = [
-        node(0, Op::Diagonal { cardinality: 2 }),
-        node(
-            0,
-            Op::Power {
-                child: 0,
-                copies: copies(count),
+fn blocks(arena: &mut Arena, at: PlacementId, entries: &[(NodeId, u128)]) -> NodeId {
+    arena
+        .push(
+            at,
+            Op::BlockSum {
+                terms: entries.iter().map(|&(id, q)| term(id, q)).collect(),
             },
-        ),
-        node(0, Op::BlockSum { children: &[1, 1] }),
-    ];
-    let actual = evaluate_circuit(&points, &sets, &nodes).unwrap();
-    // The rank would be 2^(2^40 + 1), but the logged value is finite.
-    assert_eq!(actual, 5. * ((count + 1) as f64));
+        )
+        .unwrap()
+}
+
+fn product(arena: &mut Arena, at: PlacementId, children: &[NodeId]) -> NodeId {
+    arena
+        .push(
+            at,
+            Op::Product {
+                children: children.to_vec(),
+            },
+        )
+        .unwrap()
+}
+
+fn lift(arena: &mut Arena, at: PlacementId, child: NodeId) -> NodeId {
+    arena.push(at, Op::Lift { child }).unwrap()
 }
 
 #[test]
-fn singleton_units_and_unreachable_numeric_failures() {
-    let points = [point(-f64::MAX, 0.), point(f64::MAX, 0.)];
-    let sets: [&[usize]; 2] = [&[0], &[0, 1]];
-    let nodes = [
-        node(1, Op::Diagonal { cardinality: 2 }), // Overflow if reached.
-        node(
-            0,
-            Op::Diagonal {
-                cardinality: u32::MAX,
-            },
-        ),
-        node(0, Op::BlockSum { children: &[1, 1] }),
-        node(1, Op::Lift { child: 2 }),
-        node(1, Op::Product { children: &[3] }),
-    ];
-    assert_eq!(evaluate_circuit(&points, &sets, &nodes), Ok(0.));
+fn canonical_placement_and_earlier_only_views() {
+    let mut arena = Arena::new(vec![p(0., 0.), p(1., 0.), p(3., 0.)]).unwrap();
+    let a = arena.site(0).unwrap();
+    let b = arena.site(1).unwrap();
+    let c = arena.site(2).unwrap();
+    let canonical = arena.placement(&[c, b, a]).unwrap();
+    assert_eq!(Ok(canonical), arena.placement(&[a, c, b]));
+    assert_eq!(arena.placement_sites(canonical).unwrap(), &[a, b, c]);
+    assert_eq!(arena.points()[c.index()], p(3., 0.));
+    let local = arena.placement(&[b, a]).unwrap();
+    let x = unit(&mut arena, local);
+    let y = lift(&mut arena, canonical, x);
+    let z = blocks(&mut arena, canonical, &[(y, 3), (y, 5)]);
+    let w = product(&mut arena, canonical, &[z, y, z]);
+    assert_eq!(arena.node_ids().collect::<Vec<_>>(), vec![x, y, z, w]);
+    for id in arena.node_ids() {
+        let v = arena.node(id).unwrap();
+        assert!(v.op.children().all(|child| child.index() < id.index()));
+    }
+    let v = arena.node(z).unwrap();
+    assert_eq!(v.placement, canonical);
+    assert!(matches!(v.op, Op::BlockSum { terms } if terms == &[term(y, 3), term(y, 5)]));
+}
+
+#[test]
+fn rejects_cross_arena_identifiers_even_at_identical_coordinates() {
+    let points = vec![p(0., 0.), p(3., 0.)];
+    let mut a = Arena::new(points.clone()).unwrap();
+    let mut b = Arena::new(points).unwrap();
+    let pa = placement(&mut a, &[0, 1]);
+    let pb = placement(&mut b, &[0, 1]);
+    let na = unit(&mut a, pa);
+    let nb = unit(&mut b, pb);
+    assert_eq!(na.index(), nb.index());
+    assert_ne!(na, nb);
+    assert!(matches!(a.node(nb), Err(CircuitError::ForeignNode)));
+    assert_eq!(a.evaluate(nb), Err(CircuitError::ForeignNode));
+    assert_eq!(a.placement_sites(pb), Err(CircuitError::ForeignPlacement));
     assert_eq!(
-        evaluate_circuit(&points, &sets, &nodes[..1]),
-        Err(CircuitError::Unrepresentable { node: 0 })
+        a.placement(&[b.site(0).unwrap()]),
+        Err(CircuitError::ForeignSite)
     );
-    let unit_like = [
-        node(1, Op::Diagonal { cardinality: 1 }),
-        node(1, Op::BlockSum { children: &[0] }),
-    ];
-    assert_eq!(evaluate_circuit(&points, &sets, &unit_like), Ok(0.));
-    let huge_power = [
-        node(1, Op::Diagonal { cardinality: 2 }),
-        node(
-            1,
-            Op::Power {
-                child: 0,
-                copies: copies(4),
-            },
-        ),
-    ];
-    let finite_points = [point(0., 0.), point(f64::MAX / 2., 0.)];
     assert_eq!(
-        evaluate_circuit(&finite_points, &sets, &huge_power),
-        Err(CircuitError::Unrepresentable { node: 1 })
+        a.push(pa, Op::Lift { child: nb }),
+        Err(CircuitError::ForeignNode)
     );
+    assert_eq!(a.push(pb, Op::Unit), Err(CircuitError::ForeignPlacement));
+    assert_eq!(a.node_ids().len(), 1);
 }
 
 #[test]
-fn rejects_bad_placement_shapes_and_edges() {
+fn malformed_placements_and_operators_do_not_mutate_graph() {
     use CircuitError::*;
-    let points = [point(0., 0.), point(1., 0.)];
-    let sets: [&[usize]; 2] = [&[0], &[0, 1]];
-    assert_eq!(evaluate_circuit(&points, &sets, &[]), Err(NoNodes));
-    for malformed in [&[][..], &[1, 0], &[0, 0], &[0, 2]] {
+    assert!(matches!(Arena::new(vec![]), Err(EmptySites)));
+    assert!(matches!(
+        Arena::new(vec![p(0., -0.), p(-0., 0.)]),
+        Err(CoincidentSites {
+            first: 0,
+            second: 1
+        })
+    ));
+    let mut arena = Arena::new(vec![p(0., 0.), p(1., 0.)]).unwrap();
+    let a = arena.site(0).unwrap();
+    assert_eq!(arena.site(2), Err(UnknownSite { index: 2 }));
+    assert_eq!(arena.placement(&[]), Err(EmptyPlacement));
+    assert_eq!(arena.placement(&[a, a]), Err(DuplicateSite { index: 0 }));
+    let local = placement(&mut arena, &[0]);
+    let global = placement(&mut arena, &[0, 1]);
+    let x = unit(&mut arena, local);
+    let y = unit(&mut arena, global);
+    assert_eq!(
+        arena.push(global, Op::BlockSum { terms: vec![] }),
+        Err(EmptyBlockSum)
+    );
+    for (at, op, child) in [
+        (
+            global,
+            Op::BlockSum {
+                terms: vec![term(x, 1)],
+            },
+            x,
+        ),
+        (
+            global,
+            Op::Power {
+                child: x,
+                copies: count(1),
+            },
+            x,
+        ),
+        (local, Op::Lift { child: y }, y),
+        (local, Op::Product { children: vec![y] }, y),
+    ] {
         assert_eq!(
-            evaluate_circuit(&points, &[malformed], &[node(0, Op::Unit)]),
-            Err(InvalidPlacement { placement: 0 })
+            arena.push(at, op),
+            Err(IncompatiblePlacement {
+                child: child.index()
+            }),
         );
     }
-    assert_eq!(
-        evaluate_circuit(
-            &[point(0., 0.), point(-0., 0.)],
-            &sets,
-            &[node(1, Op::Unit)]
-        ),
-        Err(CoincidentSites)
+    assert_eq!(arena.node_ids().len(), 2);
+    let empty_product = product(&mut arena, global, &[]);
+    assert_eq!(empty_product.index(), 2);
+    assert_eq!(arena.evaluate(empty_product), Ok(0.));
+}
+
+#[test]
+fn padding_and_counted_block_sums_do_not_commute() {
+    let mut arena = Arena::new(vec![p(0., 0.), p(1., 0.), p(3., 0.)]).unwrap();
+    let near = placement(&mut arena, &[0, 1]);
+    let far = placement(&mut arena, &[0, 1, 2]);
+    let x = unit(&mut arena, near);
+    let small_sum = blocks(&mut arena, near, &[(x, 2)]);
+    let sum_then_pad = lift(&mut arena, far, small_sum);
+    let padded = lift(&mut arena, far, x);
+    let pad_then_sum = blocks(&mut arena, far, &[(padded, 2)]);
+    close(arena.evaluate(sum_then_pad).unwrap(), 1.);
+    close(arena.evaluate(pad_then_sum).unwrap(), 3.);
+}
+
+#[test]
+fn overlapping_products_and_nested_counted_block_sums() {
+    let mut arena = Arena::new(vec![p(0., 0.), p(1., 0.), p(3., 0.)]).unwrap();
+    let left = placement(&mut arena, &[0, 1]);
+    let right = placement(&mut arena, &[1, 2]);
+    let full = placement(&mut arena, &[0, 1, 2]);
+    let x = unit(&mut arena, left);
+    let l = blocks(&mut arena, left, &[(x, 2)]);
+    let y = unit(&mut arena, right);
+    let r = blocks(&mut arena, right, &[(y, 2)]);
+    let both = product(&mut arena, full, &[l, r]);
+    let z = unit(&mut arena, full);
+    let outer = blocks(&mut arena, full, &[(both, 2), (z, 1)]);
+    close(arena.evaluate(both).unwrap(), 3.);
+    close(arena.evaluate(outer).unwrap(), 3. * 5_f64.log2());
+}
+
+#[test]
+fn overlap_does_not_contract_labels() {
+    let mut arena = Arena::new(vec![p(0., 0.), p(1., 0.), p(0.5, 3_f64.sqrt() / 2.)]).unwrap();
+    let left = placement(&mut arena, &[0, 1]);
+    let right = placement(&mut arena, &[1, 2]);
+    let all = placement(&mut arena, &[0, 1, 2]);
+    let x = arena.push(left, diagonal(2)).unwrap();
+    let y = arena.push(right, diagonal(2)).unwrap();
+    let both = product(&mut arena, all, &[x, y]);
+    let one = arena.push(all, diagonal(2)).unwrap();
+    close(arena.evaluate(both).unwrap(), 2.);
+    close(arena.evaluate(one).unwrap(), 1.5);
+}
+
+#[test]
+fn multiplicities_beyond_u128_total_stay_compressed() {
+    let mut arena = Arena::new(vec![p(0., 0.), p(3., 4.)]).unwrap();
+    let at = placement(&mut arena, &[0, 1]);
+    let bit = arena.push(at, diagonal(2)).unwrap();
+    let repeated = blocks(&mut arena, at, &[(bit, u128::MAX), (bit, u128::MAX)]);
+    // The total block count exceeds u128, but log2 is close to 129.
+    close(arena.evaluate(repeated).unwrap(), 5. * 130.);
+    let powered = arena
+        .push(
+            at,
+            Op::Power {
+                child: bit,
+                copies: count(u128::MAX),
+            },
+        )
+        .unwrap();
+    close(arena.evaluate(powered).unwrap(), 5. * (u128::MAX as f64));
+    let with_small_prefix = blocks(&mut arena, at, &[(bit, 2), (powered, u128::MAX)]);
+    close(
+        arena.evaluate(with_small_prefix).unwrap(),
+        5. * (u128::MAX as f64),
     );
+    let counted = blocks(&mut arena, at, &[(bit, 3)]);
+    let explicit = blocks(&mut arena, at, &[(bit, 1), (bit, 1), (bit, 1)]);
+    close(
+        arena.evaluate(counted).unwrap(),
+        arena.evaluate(explicit).unwrap(),
+    );
+}
+
+#[test]
+fn singleton_support_and_unreachable_overflow() {
+    let mut arena = Arena::new(vec![p(-f64::MAX, 0.), p(f64::MAX, 0.)]).unwrap();
+    let local = placement(&mut arena, &[0]);
+    let full = placement(&mut arena, &[0, 1]);
+    let overflow = arena.push(full, diagonal(2)).unwrap();
+    let local_diagonal = arena.push(local, diagonal(u32::MAX)).unwrap();
+    let repeated = blocks(&mut arena, local, &[(local_diagonal, u128::MAX)]);
+    let leaf = lift(&mut arena, full, repeated);
+    let global_unit = arena.push(full, diagonal(1)).unwrap();
+    let one_copy = blocks(&mut arena, full, &[(global_unit, 1)]);
+    let genuine_sum = blocks(&mut arena, full, &[(global_unit, 2)]);
+    assert_eq!(arena.evaluate(leaf), Ok(0.));
+    assert_eq!(arena.evaluate(one_copy), Ok(0.));
+    for id in [overflow, genuine_sum] {
+        assert_eq!(
+            arena.evaluate(id),
+            Err(CircuitError::Unrepresentable { node: id.index() })
+        );
+    }
+    let mut finite = Arena::new(vec![p(0., 0.), p(f64::MAX / 2., 0.)]).unwrap();
+    let at = placement(&mut finite, &[0, 1]);
+    let binary = finite.push(at, diagonal(2)).unwrap();
+    let large = finite
+        .push(
+            at,
+            Op::Power {
+                child: binary,
+                copies: count(4),
+            },
+        )
+        .unwrap();
     assert_eq!(
-        evaluate_circuit(&points, &sets, &[node(2, Op::Unit)]),
-        Err(UnknownPlacement {
-            node: 0,
-            placement: 2
+        finite.evaluate(large),
+        Err(CircuitError::Unrepresentable {
+            node: large.index()
         })
     );
-    assert_eq!(
-        evaluate_circuit(&points, &sets, &[node(0, Op::Lift { child: 0 })]),
-        Err(NotEarlierChild { node: 0, child: 0 })
-    );
-    assert_eq!(
-        evaluate_circuit(&points, &sets, &[node(0, Op::Diagonal { cardinality: 0 })]),
-        Err(ZeroCardinality { node: 0 })
-    );
-    assert_eq!(
-        evaluate_circuit(&points, &sets, &[node(0, Op::BlockSum { children: &[] })]),
-        Err(EmptyBlockSum { node: 0 })
-    );
-    assert_eq!(
-        evaluate_circuit(&points, &sets, &[node(0, Op::Product { children: &[] })]),
-        Ok(0.)
-    );
-    let invalid = [
-        [node(0, Op::Unit), node(1, Op::BlockSum { children: &[0] })],
-        [node(1, Op::Unit), node(0, Op::Lift { child: 0 })],
-        [node(1, Op::Unit), node(0, Op::Product { children: &[0] })],
-        [
-            node(0, Op::Unit),
-            node(
-                1,
-                Op::Power {
-                    child: 0,
-                    copies: copies(1),
-                },
-            ),
-        ],
-    ];
-    for case in invalid {
-        assert_eq!(
-            evaluate_circuit(&points, &sets, &case),
-            Err(IncompatiblePlacement { node: 1, child: 0 })
-        );
-    }
 }
 
 #[test]
-fn entropy_padding_bound_distinguishes_unequal_and_equal_costs() {
-    let points = [point(0., 0.), point(1., 0.), point(3., 0.)];
-    let sets: [&[usize]; 3] = [&[0, 1], &[0, 1, 2], &[0, 2]];
-    let mut nodes = [
-        node(0, Op::Unit),
-        node(0, Op::Diagonal { cardinality: 2 }),
-        node(0, Op::BlockSum { children: &[0, 1] }),
-        node(1, Op::Lift { child: 2 }),
-        node(1, Op::Lift { child: 0 }),
-        node(1, Op::Lift { child: 1 }),
-        node(1, Op::BlockSum { children: &[4, 5] }),
-    ];
-    let before = evaluate_circuit(&points, &sets, &nodes[..4]).unwrap();
-    let after = evaluate_circuit(&points, &sets, &nodes).unwrap();
+fn unequal_and_equal_cost_padding_responds_to_scale() {
+    let mut arena = Arena::new(vec![p(0., 0.), p(1., 0.), p(3., 0.)]).unwrap();
+    let near = placement(&mut arena, &[0, 1]);
+    let far_edge = placement(&mut arena, &[0, 2]);
+    let all = placement(&mut arena, &[0, 1, 2]);
+    let local_unit = unit(&mut arena, near);
+    let local_bit = arena.push(near, diagonal(2)).unwrap();
+    let small_sum = blocks(&mut arena, near, &[(local_unit, 1), (local_bit, 1)]);
+    let a = lift(&mut arena, all, local_unit);
+    let b = lift(&mut arena, all, local_bit);
+    let large_sum = blocks(&mut arena, all, &[(a, 1), (b, 1)]);
+    let before = arena.evaluate(small_sum).unwrap();
+    let after = arena.evaluate(large_sum).unwrap();
     close(before, 3_f64.log2());
     close(after, 3. * (1. + 2_f64.powf(1.0 / 3.0)).log2());
     assert!(0. < after - before && after - before < 2.);
-
-    nodes[1] = node(0, Op::Unit);
+    let unit_twice_small = blocks(&mut arena, near, &[(local_unit, 2)]);
+    let unit_twice_large = blocks(&mut arena, all, &[(a, 2)]);
     close(
-        evaluate_circuit(&points, &sets, &nodes).unwrap()
-            - evaluate_circuit(&points, &sets, &nodes[..4]).unwrap(),
+        arena.evaluate(unit_twice_large).unwrap() - arena.evaluate(unit_twice_small).unwrap(),
         2.,
     );
-
-    // Inserting an interior site does not increase half-perimeter.
-    nodes[0].placement = 2;
-    nodes[1].placement = 2;
-    nodes[2].placement = 2;
+    // The intermediate site does not increase the scale of the long edge.
+    let edge_unit = unit(&mut arena, far_edge);
+    let edge_sum = blocks(&mut arena, far_edge, &[(edge_unit, 2)]);
     close(
-        evaluate_circuit(&points, &sets, &nodes).unwrap(),
-        evaluate_circuit(&points, &sets, &nodes[..4]).unwrap(),
+        arena.evaluate(edge_sum).unwrap(),
+        arena.evaluate(unit_twice_large).unwrap(),
     );
+}
+
+#[test]
+fn deep_circuit_evaluates_iteratively_without_expanding_paths() {
+    let mut arena = Arena::new(vec![p(0., 0.), p(1., 0.)]).unwrap();
+    let at = placement(&mut arena, &[0, 1]);
+    let zero = unit(&mut arena, at);
+    let mut root = arena.push(at, diagonal(2)).unwrap();
+    for _ in 0..50_000 {
+        root = product(&mut arena, at, &[root, zero, zero]);
+    }
+    assert_eq!(arena.evaluate(root), Ok(1.));
+}
+
+#[test]
+fn shift_before_normalization_when_absolute_log_value_overflows() {
+    let tiny = f64::MIN_POSITIVE;
+    let mut arena = Arena::new(vec![p(0., 0.), p(tiny, 0.)]).unwrap();
+    let at = placement(&mut arena, &[0, 1]);
+    let small = arena.push(at, diagonal(2)).unwrap();
+    let mut high = small;
+    for _ in 0..20 {
+        high = arena
+            .push(
+                at,
+                Op::Power {
+                    child: high,
+                    copies: count(1_u128 << 64),
+                },
+            )
+            .unwrap();
+    }
+    let h = arena.evaluate(high).unwrap();
+    assert_eq!(h, 2_f64.powi(258));
+    assert!((h / tiny).is_infinite());
+    let sum = blocks(&mut arena, at, &[(high, u128::MAX), (small, u128::MAX)]);
+    assert_eq!(arena.evaluate(sum), Ok(h));
 }
