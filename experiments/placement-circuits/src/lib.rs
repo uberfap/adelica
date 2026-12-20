@@ -3,6 +3,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod arena;
+
 use adelica::{Point, semiperimeter};
 use std::fmt;
 use std::num::NonZeroU64;
