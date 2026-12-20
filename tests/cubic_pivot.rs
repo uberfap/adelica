@@ -161,3 +161,53 @@ fn exhaustive_signed_target_blocks_match_independent_minors() {
         }
     }
 }
+
+#[test]
+fn same_support_sign_flip_controls_the_leaf_cascade() {
+    use adelica::sparse_rank::{LimitsForAnalysis, Strategy, rank};
+
+    const LAYERS: usize = 8;
+    const DIM: usize = 2 * LAYERS + 9;
+    let x = |t, j| 6 + 2 * t + j;
+    let mut positive = [[0_i64; DIM]; DIM];
+    positive[0][..3].fill(1);
+    for j in 0..2 {
+        positive[1 + j][..3].fill(1);
+        positive[1 + j][x(0, j)] = 1;
+    }
+    positive[3][1] = 1;
+    positive[4][2] = 1;
+    for row in &mut positive[3..6] {
+        row[3..6].fill(1);
+    }
+    for t in 1..=LAYERS {
+        for j in 0..2 {
+            let row = &mut positive[6 + 2 * (t - 1) + j];
+            row[x(t - 1, 0)] = 1;
+            row[x(t - 1, 1)] = 1;
+            row[x(t, j)] = 1;
+        }
+    }
+    for row in &mut positive[DIM - 3..] {
+        row[DIM - 3..].fill(1);
+    }
+    let mut negative = positive;
+    negative[0][0] = -1;
+    let choices = [(sparse(positive), 4, 2 * LAYERS + 6), (sparse(negative), 0, 0)];
+    let options = LimitsForAnalysis::default();
+    let strategy = Strategy::PeelCyclesAndComponents;
+    for field in [Field::Rational, Field::F3] {
+        for (input, cancellations, leaves) in &choices {
+            let baseline = rank(input, field, strategy, options).unwrap();
+            assert_eq!(baseline.rank, 2 * LAYERS + 7);
+            assert_eq!(baseline.leaf_pivots, 0);
+
+            let pivot = cubic_pivot(input, [0, 0], field, options.backend).unwrap();
+            assert_eq!((pivot.overlaps, pivot.cancellations), (4, *cancellations));
+            let after = rank(&pivot.residual, field, strategy, options).unwrap();
+            assert_eq!(1 + after.rank, baseline.rank);
+            assert_eq!(after.leaf_pivots, *leaves);
+            assert_eq!(after.total_block_cells == 0, *leaves > 0);
+        }
+    }
+}
