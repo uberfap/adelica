@@ -18,7 +18,7 @@ Add [adelica 0.2.0](https://crates.io/crates/adelica/0.2.0) to a Rust project.
 cargo add adelica@=0.2.0
 ```
 
-All examples below use this stable release. If you already use
+The first sections use this stable release. If you already use
 0.2.0-rc.1, update the version pin; the library source is unchanged.
 The library builds with Rust 1.85 or newer.
 
@@ -310,10 +310,16 @@ so a mathematically valid input close to the cutoff can be rejected. An
 accepted evaluation reports a floating-point estimate, not a certificate
 for the decomposition.
 
-## Placement-aware expressions
+## Placement-aware expressions (0.3.0-alpha.1)
 
-The 0.3.0 source introduces a checked expression DAG for the nonzero
-shared-index model. It supports units, shared diagonals, explicit trivial
+The preview adds a checked expression DAG for the nonzero shared-index model.
+The stable release and existing API remain available.
+
+```sh
+cargo add adelica@=0.3.0-alpha.1
+```
+
+The expression engine supports units, shared diagonals, explicit trivial
 extensions, overlapping products, positive powers, and counted
 full-block sums. A sum needs the same declared placement on each term:
 lift first if a term lives on fewer sites.
@@ -326,6 +332,21 @@ evaluation recomputes numerical estimates. Use `plan_with_limits` to
 limit roots, reachable nodes and listed edges, and `InvariantLimits` to
 cap exact limb and logical work budgets. These are not elapsed-time or
 total-memory guarantees.
+
+A two-site binary wire has spectral cost 1 and exact flattening rank 2:
+
+```rust
+use adelica::{Point, expression::{Arena, InvariantLimits, Op, expression_cut_rank}};
+use std::num::NonZeroU32;
+
+let mut arena = Arena::new(vec![Point::new(0., 0.).unwrap(), Point::new(1., 0.).unwrap()]).unwrap();
+let sites = [arena.site(0).unwrap(), arena.site(1).unwrap()];
+let placement = arena.placement(&sites).unwrap();
+let wire = arena.push(placement, Op::Diagonal { cardinality: NonZeroU32::new(2).unwrap() }).unwrap();
+assert_eq!(arena.evaluate(wire).unwrap(), 1.);
+let rank = expression_cut_rank(&arena, wire, &[true, false], InvariantLimits::default()).unwrap();
+assert_eq!(rank.checked_value(), Some(2));
+```
 
 Run `cargo run --example expression_triangle` from the source checkout.
 Two padded binary wires in a 3–4–5 triangle have exact singleton-cut ranks
