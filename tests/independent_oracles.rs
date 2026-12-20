@@ -301,3 +301,92 @@ fn high_precision_geometry_and_spectral_fixtures() {
         );
     }
 }
+
+#[test]
+fn directional_sweep_agrees_with_integer_projections_and_dense_ranks() {
+    let arrangements = [
+        [(0, 0), (3, 0), (0, 4), (0, 0)],
+        [(-4, 3), (0, 0), (4, -3), (2, 1)],
+        [(0, 0), (2, 1), (-2, -1), (12, -9)],
+        [(1, 1), (1, 2), (1, 3), (1, 4)],
+        [(0, 0), (0, 0), (0, 0), (0, 0)],
+    ];
+    let directions = [(1, 0), (0, -1), (3, 4), (-3, -4), (2, -1)];
+    for coordinates in arrangements {
+        let positions = coordinates.map(|(x, y)| point(x.into(), y.into()));
+        for (u, v) in directions {
+            let raw =
+                coordinates.map(|(x, y)| i64::from(u) * i64::from(x) + i64::from(v) * i64::from(y));
+            let norm = (f64::from(u).powi(2) + f64::from(v).powi(2)).sqrt();
+            let direction = adelica::Direction::new(u.into(), v.into()).unwrap();
+            let mut sorted = [0, 1, 2, 3];
+            sorted.sort_unstable_by_key(|&i| (raw[i], i));
+            for (a, b) in [(0b0011, 0b1100), (0b1111, 0b0111), (0b0101, 0b1001)] {
+                let indices = [index(a, 4, 2), index(b, 4, 3)];
+                let model = tensor(&positions, &indices);
+                let mut expected = Vec::new();
+                let mut total = 0.0;
+                for (i, pair) in sorted.windows(2).enumerate() {
+                    let [low, high] = *pair else { unreachable!() };
+                    if raw[low] != raw[high] {
+                        let cut: Vec<_> = raw.iter().map(|&x| x <= raw[low]).collect();
+                        let rank = exact_rank(flatten(&cut, &indices));
+                        let width = (raw[high] - raw[low]) as f64 / norm;
+                        expected.push(((low, high), i + 1, rank, width));
+                        total += width * (rank as f64).log2();
+                    }
+                }
+                let actual: Vec<_> = model.projection_gaps(direction).collect();
+                assert_eq!(actual.len(), expected.len());
+                for (gap, (ends, left, rank, width)) in actual.iter().zip(expected) {
+                    assert_eq!(gap.endpoints, ends);
+                    assert_eq!(gap.left_count, left);
+                    assert_eq!(gap.rank.checked_value(), Some(rank as u128));
+                    assert!((gap.width.unwrap() - width).abs() <= 2e-14);
+                }
+                assert!((model.directional_cost(direction).unwrap() - total).abs() <= 8e-14);
+                assert!((model.swept_cost(direction).unwrap() - total).abs() <= 8e-14);
+            }
+        }
+    }
+}
+
+#[test]
+fn planar_cost_is_invariant_under_site_relabeling_and_rigid_motion() {
+    let p = [point(0., 0.), point(3., 0.), point(0., 4.), point(0., 0.)];
+    let original_indices = [index(0b0111, 4, 2), index(0b1110, 4, 3)];
+    let original = tensor(&p, &original_indices);
+    let permutation = [3, 2, 0, 1]; // old ID -> new ID
+    let mut moved = p;
+    for (old, new) in permutation.into_iter().enumerate() {
+        let (x, y) = p[old].coordinates();
+        moved[new] = point(64. - y, -32. + x);
+    }
+    let indices = original_indices.map(|f| Index {
+        sites: f.sites.into_iter().map(|i| permutation[i]).collect(),
+        radices: f.radices,
+    });
+    let transformed = tensor(&moved, &indices);
+    assert_eq!(original.geometric_cost(), transformed.geometric_cost());
+    assert_eq!(
+        original.placement_diameter(),
+        transformed.placement_diameter()
+    );
+    for m in 0..16 {
+        let original_cut = partition(4, m);
+        let mut moved_cut = vec![false; 4];
+        for (old, new) in permutation.into_iter().enumerate() {
+            moved_cut[new] = original_cut[old];
+        }
+        assert_eq!(
+            original.cut_rank(&original_cut).unwrap().checked_value(),
+            transformed.cut_rank(&moved_cut).unwrap().checked_value(),
+        );
+    }
+    let original_direction = adelica::Direction::new(3., 4.).unwrap();
+    let transformed_direction = adelica::Direction::new(-4., 3.).unwrap();
+    assert_eq!(
+        original.swept_cost(original_direction),
+        transformed.swept_cost(transformed_direction),
+    );
+}
