@@ -304,6 +304,24 @@ fn analyze_cuts(
     let explained_gap = log_total.and_then(linear_from_log);
     let refinement = partition
         .map(|partition| {
+            if partition.len() == 1 {
+                // Relabeling every cut with one label reveals nothing.
+                // Reuse the spectral evaluation even if a cut mass is
+                // unavailable or rounded cell weights drift from the hull.
+                let (label, cut_indices) = partition.into_iter().next().expect("one cell");
+                let score = coarse.as_ref().map(|h| h[root_slot]);
+                return Ok(SpectralGapRefinement {
+                    cells: vec![SpectralGapCell {
+                        label,
+                        cut_indices,
+                        score,
+                        gain_from_coarse: Some(0.),
+                        equality_to_cut_integral: equality,
+                    }],
+                    score,
+                    gain_from_coarse: Some(0.),
+                });
+            }
             let mut cells = Vec::with_capacity(partition.len());
             let mut log_total = Some(ZERO_LOG);
             for (label, cut_indices) in partition {
@@ -909,6 +927,62 @@ mod tests {
         let cells = report.refinement.unwrap().cells;
         assert_eq!(cells[0].score, None);
         assert!(cells[1].score.is_some());
+    }
+
+    #[test]
+    fn one_label_reveals_no_cut_information_even_if_mass_is_missing() {
+        let (a, root) = triangle(false);
+        let plan = a.plan(&[root]).unwrap();
+        let report = analyze_cuts(
+            &plan,
+            root,
+            triangle_cuts([None, Some(2.), Some(1.)]),
+            SpectralGapLimits::default(),
+            Some(&[52; 3]),
+        )
+        .unwrap();
+        let partition = report.refinement.unwrap();
+        assert_eq!(partition.score, report.spectral_cost);
+        assert_eq!(partition.gain_from_coarse, Some(0.));
+        assert_eq!(partition.cells[0].equality_to_cut_integral, report.equality);
+    }
+
+    #[test]
+    fn highly_unbalanced_group_keeps_the_small_positive_gap() {
+        let (mut a, _) = triangle(false);
+        let place = full(&mut a);
+        let wire_x = diagonal(&mut a, &[0, 1]);
+        let wire_y = diagonal(&mut a, &[0, 2]);
+        let x = a.push(place, Op::Lift { child: wire_x }).unwrap();
+        let y = a.push(place, Op::Lift { child: wire_y }).unwrap();
+        let root = a
+            .push(
+                place,
+                Op::BlockSum {
+                    terms: vec![
+                        BlockTerm {
+                            child: x,
+                            copies: NonZeroU128::MAX,
+                        },
+                        BlockTerm {
+                            child: y,
+                            copies: ONE,
+                        },
+                    ],
+                },
+            )
+            .unwrap();
+        let result =
+            spectral_gap_diagnostics(&a, root, SpectralGapLimits::default(), None).unwrap();
+        assert!(matches!(result.equality, SpectralGapEquality::Strict(_)));
+        // Independent 130-digit Decimal computation from the two spectral
+        // terms and three exact root ranks, without the local KL identity.
+        let expected = 5.364_185_513_155_917e-39;
+        let found = result.explained_gap.unwrap();
+        assert!(
+            (found / expected - 1.).abs() < 5e-13,
+            "{found:e} vs {expected:e}"
+        );
     }
 
     #[test]
