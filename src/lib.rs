@@ -1,0 +1,50 @@
+#![doc = include_str!("../README.md")]
+#![forbid(unsafe_code)]
+
+/// Estimates the cost of sharing an index with `values` possible values.
+///
+/// Supply half the perimeter of the convex hull of the sites. For two sites
+/// this is their distance. Returns `None` for zero cardinality, negative or
+/// non-finite lengths, or a non-finite result. The estimate uses binary64.
+///
+/// # Examples
+///
+/// A shared bit at the vertices of a unit equilateral triangle costs 1.5.
+///
+/// ```
+/// assert_eq!(adelica::shared_index_cost(1.5, 2), Some(1.5));
+/// ```
+pub fn shared_index_cost(semiperimeter: f64, values: u32) -> Option<f64> {
+    if values == 0 || !semiperimeter.is_finite() || semiperimeter < 0.0 {
+        return None;
+    }
+    let cost = semiperimeter * f64::from(values).log2();
+    cost.is_finite().then_some(cost)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wire_cost_scales_with_bits() {
+        assert_eq!(shared_index_cost(5.0, 8), Some(15.0));
+        let cost = shared_index_cost(2.0, 3).unwrap();
+        assert!((cost - 3.169925001442312).abs() < 1e-14);
+    }
+
+    #[test]
+    fn constant_or_colocated_indices_cost_zero() {
+        assert_eq!(shared_index_cost(7.0, 1), Some(0.0));
+        assert_eq!(shared_index_cost(0.0, u32::MAX), Some(0.0));
+    }
+
+    #[test]
+    fn rejects_invalid_inputs_and_overflow() {
+        for length in [-1.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert_eq!(shared_index_cost(length, 2), None);
+        }
+        assert_eq!(shared_index_cost(1.0, 0), None);
+        assert_eq!(shared_index_cost(f64::MAX, 4), None);
+    }
+}
