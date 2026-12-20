@@ -12,9 +12,9 @@ Theorem 1.1 and §§3.1–3.2][ATG] and [Euclidean geometry in the
 asymptotic spectrum of tensors, Theorems 1.1 and 5.3][EG]. The
 conditional-entropy perspective and Bellman-style telescoping are
 related to the occupancy-measure and regularized-control constructions
-of [Neu, Jonsson and Gómez][NJG] and [Geist, Scherrer and Pietquin][GSP].
-In particular, the elementary regularization principles are not
-claimed as new. Here they are derived for a shared expression DAG
+of [Neu, Jonsson and Gómez, Proposition 1 and §§3.2, 4][NJG] and
+[Geist, Scherrer and Pietquin, §§2.2, 3.1][GSP]. In particular, the
+elementary regularization principles are not claimed as new. Here they are derived for a shared expression DAG
 with deterministic product/power branching, variable node scales,
 and the geometric interpretation of each resource.
 
@@ -253,6 +253,10 @@ Z is at most that direction's width of Z_J, and application to X
 equals that width. The planar perimeter formula proves both g ∈ B_J
 and g·X = Δ(X_J). This argument permits coincident labels and uses
 the continuous scalar geometry from [the previous note][previous].
+Coincident labels and displacement vectors belong to this scalar
+extension even when the [isolated expression engine][engine] rejects
+duplicate input points. A supporting force is a real-arithmetic
+certificate, not a numerically certified binary64 output.
 
 Each feasible flow specifies **nonnegative** geometric coefficients:
 c_v = λ_v log₂ d at a diagonal, c_v = Φ_v(λ_v,x_v) at a
@@ -334,8 +338,26 @@ collapsed support with at least two labels; a singleton is constant
 zero. Zero-temperature block nodes require the separate full
 optimal-flow description above, not the uniqueness argument.
 
+## Reproduce the numerical spot checks
+
+From the repository root:
+
+```sh
+python3 experiments/placement-entropy-flows/check.py -v
+```
+
+The standard-library script runs eight 100-digit checks. A bottom-up
+expression oracle is compared with the forward perspective objective
+over 169 deterministic policies; additional checks test feasible flow
+mixing, true-child KL regret and its bounds, zero-flow and zero-scale
+cases, explicit occurrence-path divergence, geometric support slack,
+a fixed-winner counterexample, and the directional cusp from
+duplicating an extreme label. They are numerical spot checks, not a
+proof, a floating-point certificate, or a new release gate.
+
 [ATG]: https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf
 [EG]: https://github.com/openai/math/blob/main/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf
 [NJG]: https://arxiv.org/abs/1705.07798
 [GSP]: https://proceedings.mlr.press/v97/geist19a.html
 [previous]: https://github.com/uberfap/adelica/blob/39e909529a89e2736984c8ccb830f36c940e3ba3/docs/research/placement-entropy.md
+[engine]: https://github.com/uberfap/adelica/pull/51
