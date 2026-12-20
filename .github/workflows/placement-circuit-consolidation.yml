@@ -1,0 +1,38 @@
+name: Isolated placement-circuit consolidation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/placement-circuit-consolidation.yml'
+      - 'experiments/placement-circuits/**'
+permissions:
+  contents: read
+
+jobs:
+  experiment:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'experiment/placement-circuit-consolidation-0.3.0'
+    name: placement circuit consolidation (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      CARGO_TERM_COLOR: always
+      RUSTDOCFLAGS: -D warnings
+    defaults:
+      run:
+        working-directory: experiments/placement-circuits
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - run: cargo +stable fmt --all --check
+      - run: cargo +stable clippy --locked --all-targets -- -D warnings
+      - run: cargo +stable test --locked
+      - run: cargo +stable test --locked --release
+      - run: cargo +stable doc --locked --no-deps
+      - run: cargo +stable run --locked --example two_scales
