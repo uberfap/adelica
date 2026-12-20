@@ -76,6 +76,37 @@ coordinates have already lost precision.
 Empty site sets have no cost estimate. A single distinct site costs zero.
 Product costs add across factors, and the empty product costs zero.
 
+## Comparing cuts (development version 0.1.0-alpha.3)
+
+The following example uses the source checkout. It combines a binary index
+shared by three sites with a four-valued wire between the first two.
+
+```rust
+use adelica::{Point, TensorProduct};
+
+let sites = [(0., 0.), (3., 0.), (0., 4.)].map(|(x, y)| Point::new(x, y).unwrap());
+let mut tensor = TensorProduct::new(sites);
+tensor.add_index(&[0, 1, 2], 2).unwrap();
+tensor.add_index(&[0, 1], 4).unwrap();
+
+assert_eq!(tensor.geometric_cost(), Some(12.0));
+let isolate_first = tensor.cut_rank(&[true, false, false]).unwrap();
+assert_eq!(isolate_first.factors(), &[2, 4]);
+assert_eq!(isolate_first.checked_value(), Some(8));
+let isolate_last = tensor.cut_rank(&[false, false, true]).unwrap();
+assert_eq!(isolate_last.checked_value(), Some(2));
+```
+
+The triangle contributes 6 to the geometric cost and the wire contributes
+another 6. Isolating the first site cuts both indices. Isolating the last
+site cuts only the triangle. Site IDs refer to positions in the input array,
+so two sites can occupy the same point without becoming the same tensor factor.
+
+For products of independent shared indices, the flattening rank is the
+product of the cardinalities crossing the cut. The exact factors remain
+available when the rank exceeds `u128`. This calculation does not determine
+the rank of an arbitrary tensor.
+
 ## Run locally
 
 Use stable Rust with Cargo to test the current source and open the API documentation.

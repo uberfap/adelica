@@ -5,6 +5,8 @@ mod cost;
 pub use cost::{product_cost, semiperimeter, site_cost};
 mod geometry;
 pub use geometry::{Point, convex_hull};
+mod tensor;
+pub use tensor::{CutRank, TensorError, TensorProduct};
 
 /// Estimates the cost of sharing an index with `values` possible values.
 ///

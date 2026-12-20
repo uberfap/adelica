@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 0.1.0-alpha.3
+
+- Represent products of independent shared indices with validated site IDs.
+- Compare geometric costs and exact flattening ranks for user-selected cuts.
+- Retain rank factors and a logarithmic estimate when integer conversion overflows.
+
 ## 0.1.0-alpha.2 — 2026-12-20
 
 - Construct convex hulls of finite planar sites with exact orientation tests.
