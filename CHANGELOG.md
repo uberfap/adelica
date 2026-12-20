@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0-rc.1 — 2026-12-20
+
+- Freeze the alpha.3 public API for stabilization. The Rust source, tests
+  and executable examples are unchanged.
+- Clarify the contracts for certified numerical enclosures, estimated
+  coordinate gradients, and exact minimum-rank brackets. A resolved rank
+  bracket certifies the minimum value, not a canonical minimizing cut.
+- Keep general nested gap certification, gradients at coincident sites,
+  and broader nonlinear minimum-rank optimization outside this release.
+- Preserve Rust 1.85 support, zero production dependencies, and the
+  stable 0.2.0 installation instructions.
+
 ## 0.3.0-alpha.3 — 2026-12-20
 
 - Add opt-in outward enclosures for planar distances, half-perimeters,
