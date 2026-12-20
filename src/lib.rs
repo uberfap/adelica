@@ -1,6 +1,8 @@
 #![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 
+mod cost;
+pub use cost::{product_cost, semiperimeter, site_cost};
 mod geometry;
 pub use geometry::{Point, convex_hull};
 
