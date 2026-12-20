@@ -1,5 +1,8 @@
 #![forbid(unsafe_code)]
 
+mod gap;
+pub use gap::{ContrastSample, GapEstimateError, TwoChildGapEstimates, two_child_gap_estimates};
+
 use adelica::{Point, convex_hull};
 use std::cmp::Ordering;
 

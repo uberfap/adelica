@@ -206,3 +206,26 @@ fn both_budgets_are_hard_and_complements_are_not_repeated() {
         MeasureError::TrivialPartition
     );
 }
+
+#[test]
+fn determinant_one_is_not_rounded_into_a_contact() {
+    let n = 2.0_f64.powi(51);
+    // det((n,n−1), (n+1,n)) = 1 exactly, even though its two
+    // products are indistinguishable as binary64 values.
+    let sites = [p(0.0, 0.0), p(2.0 * n, 2.0 * (n - 1.0)), p(n + 1.0, n)];
+    let cut = cut_measure(&sites, &[false, false, true], 2).unwrap();
+    assert_eq!(cut.separation, CutSeparation::Strict);
+    let half_len = n.hypot(n - 1.0);
+    // The projected foot is within two units of the midpoint. The
+    // perpendicular height is 1/half_len. Rationalizing each radial
+    // difference gives mass within binary64 precision of this value.
+    let expected = 0.5 / half_len / half_len / half_len;
+    close(cut.estimated_mass.unwrap() / expected, 1.0, 8e-15);
+
+    let touching = [sites[0], sites[1], p(n, n - 1.0)];
+    let cut = cut_measure(&touching, &[false, false, true], 2).unwrap();
+    assert_eq!(
+        (cut.separation, cut.estimated_mass),
+        (CutSeparation::ZeroBoundary, Some(0.0))
+    );
+}
