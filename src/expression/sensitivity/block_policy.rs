@@ -173,3 +173,44 @@ fn relative_component_log(q: f64, p: f64, t: f64) -> f64 {
         scale + q + 2. * (bits.abs().log2() + LN_2.log2()) + sum.log2()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn large_counts_preserve_tiny_dominant_log_probability() {
+        let terms = [(0., NonZeroU128::MAX), (0., NonZeroU128::MIN)];
+        let scores = block_policy(&terms, 1.).unwrap();
+        assert!(scores.log_probabilities[0] < 0.);
+        let expected = -2_f64.powi(-128) * LOG2_E;
+        assert!(((scores.log_probabilities[0] / expected) - 1.).abs() < 5e-15);
+    }
+
+    #[test]
+    fn scale_weighting_recovers_regret_from_a_normalized_gap_overflow() {
+        let reference_terms = [(0., NonZeroU128::MIN); 2];
+        let target_terms = [(10., NonZeroU128::MIN), (0., NonZeroU128::MIN)];
+        let source = block_policy(&reference_terms, 1.).unwrap();
+        let target = block_policy(&target_terms, f64::MIN_POSITIVE).unwrap();
+        assert_eq!(target.log_probabilities[1], ZERO_LOG);
+        let slack = relative_slack(&source, &target, &target_terms)
+            .unwrap()
+            .exp2();
+        assert!((slack - 5.).abs() < 2e-14);
+    }
+
+    #[test]
+    fn extreme_scale_restores_a_regret_small_probability_would_underflow() {
+        let m = NonZeroU128::MIN;
+        let old = [(0., m), (1200., m)];
+        let new = [(0., m), (1201. * 2_f64.powi(500), m)];
+        let source = block_policy(&old, 1.).unwrap();
+        let target = block_policy(&new, 2_f64.powi(500)).unwrap();
+        assert_eq!(source.log_probabilities[0].exp2(), 0.);
+        assert_eq!(target.log_probabilities[0].exp2(), 0.);
+        let loss = relative_slack(&source, &target, &new).unwrap().exp2();
+        let expected = 1. - 0.5 * LOG2_E;
+        assert!((loss / 2_f64.powi(-700) - expected).abs() < 2e-13);
+    }
+}
