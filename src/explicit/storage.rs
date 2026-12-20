@@ -2,6 +2,10 @@
 
 use std::{fmt, mem::size_of};
 
+#[path = "cubic.rs"]
+mod cubic;
+pub use cubic::{CubicPivot, CubicPivotError, cubic_pivot};
+
 /// Per-call admission limits for explicit tensor operations.
 ///
 /// The byte and work totals are cumulative within one call, not bounds on
