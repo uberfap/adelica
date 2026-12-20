@@ -3,6 +3,8 @@
 
 mod analysis;
 pub use analysis::{Cut, CutExtrema, CutLimit};
+mod block_sum_rank;
+pub use block_sum_rank::{BlockSumRank, block_sum_rank};
 mod cost;
 pub use cost::{product_cost, semiperimeter, site_cost};
 mod geometry;
