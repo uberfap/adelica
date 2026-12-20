@@ -68,3 +68,9 @@ pub use gap::{
     SpectralGapDiagnostics, SpectralGapEquality, SpectralGapError, SpectralGapLimits,
     SpectralGapRefinement, spectral_gap_diagnostics,
 };
+
+mod minimum_rank;
+pub use minimum_rank::{
+    MinRankBounds, MinRankBoundsError, MinRankBoundsLimits, MinRankTreeEdge, MinRankWitness,
+    expression_minimum_rank_bounds,
+};

@@ -199,12 +199,12 @@ impl Work {
         Ok(value)
     }
 
-    fn clone_value(&mut self, value: &ExactInvariant) -> Query<ExactInvariant> {
+    pub(super) fn clone_value(&mut self, value: &ExactInvariant) -> Query<ExactInvariant> {
         self.charge(value.0.len())?;
         Ok(value.clone())
     }
 
-    fn number(&mut self, value: u128) -> Query<ExactInvariant> {
+    pub(super) fn number(&mut self, value: u128) -> Query<ExactInvariant> {
         let len = (u128::BITS - value.leading_zeros()).div_ceil(32) as usize;
         if len > self.max_limbs {
             return Err(InvariantError::LimbLimit);
@@ -534,7 +534,7 @@ fn scalar_invariant(
 }
 
 // Share exactly the released scalar recurrence with the batched DAG analysis.
-fn scalar_op<'a>(
+pub(super) fn scalar_op<'a>(
     op: &Op,
     work: &mut Work,
     child_rank: impl Fn(NodeId) -> &'a ExactInvariant,
