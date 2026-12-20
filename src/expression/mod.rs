@@ -70,6 +70,11 @@ pub use gap::{
     SpectralGapRefinement, spectral_gap_diagnostics,
 };
 
+mod laminar_rank;
+pub use laminar_rank::{
+    LaminarMinRank, LaminarMinRankError, LaminarMinRankLimits, expression_minimum_rank_laminar,
+};
+
 mod minimum_rank;
 pub use minimum_rank::{
     MinRankBounds, MinRankBoundsError, MinRankBoundsLimits, MinRankTreeEdge, MinRankWitness,
