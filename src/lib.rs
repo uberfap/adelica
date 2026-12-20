@@ -1,6 +1,9 @@
 #![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 
+mod geometry;
+pub use geometry::{Point, convex_hull};
+
 /// Estimates the cost of sharing an index with `values` possible values.
 ///
 /// Supply half the perimeter of the convex hull of the sites. For two sites
