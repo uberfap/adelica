@@ -11,6 +11,8 @@ mod projection;
 pub use projection::{Direction, ProjectionGap};
 mod tensor;
 pub use tensor::{CutRank, TensorError, TensorProduct};
+mod two_error_bound;
+pub use two_error_bound::{TwoErrorBoundInput, two_error_lower_bound};
 
 /// Estimates the cost of sharing an index with `values` possible values.
 ///
