@@ -5,7 +5,7 @@
 //! every copy on its own local basis block at every site; they do not scale
 //! its coefficients. These conventions are essential to the recurrences.
 
-use super::{Arena, CircuitError, NodeId, Op, SiteId};
+use super::{Arena, CircuitError, ExpressionPlan, NodeId, Op, SiteId};
 use std::{cmp::Ordering, collections::BTreeMap, fmt, num::NonZeroUsize};
 
 /// Logical resource limits for one exact expression query.
@@ -171,20 +171,20 @@ impl ExpressionInvariants {
     }
 }
 
-struct Work {
+pub(super) struct Work {
     max_limbs: usize,
     remaining: usize,
 }
 
 impl Work {
-    fn new(limits: InvariantLimits) -> Self {
+    pub(super) fn new(limits: InvariantLimits) -> Self {
         Self {
             max_limbs: limits.max_limbs.get(),
             remaining: limits.max_work,
         }
     }
 
-    fn charge(&mut self, amount: usize) -> Result<(), InvariantError> {
+    pub(super) fn charge(&mut self, amount: usize) -> Result<(), InvariantError> {
         self.remaining = self
             .remaining
             .checked_sub(amount)
@@ -522,32 +522,112 @@ fn scalar_invariant(
     let mut values = BTreeMap::<usize, ExactInvariant>::new();
     for (id, proper) in order.into_values() {
         let value = if proper {
-            match arena.node(id)?.op {
-                Op::Unit => work.number(1)?,
-                Op::Diagonal { cardinality } => work.number(u128::from(cardinality.get()))?,
-                Op::Lift { child } => work.clone_value(&values[&child.index()])?,
-                Op::Product { children } => {
-                    let mut rank = work.number(1)?;
-                    for child in children {
-                        rank = work.mul(&rank, &values[&child.index()])?;
-                    }
-                    rank
-                }
-                Op::BlockSum { terms } => {
-                    let mut rank = ExactInvariant::default();
-                    for term in terms {
-                        let copies = work.number(term.copies.get())?;
-                        let scaled = work.mul(&values[&term.child.index()], &copies)?;
-                        rank = work.add(&rank, &scaled)?;
-                    }
-                    rank
-                }
-                Op::Power { child, copies } => work.pow(&values[&child.index()], copies.get())?,
-            }
+            scalar_op(arena.node(id)?.op, &mut work, |child| {
+                &values[&child.index()]
+            })?
         } else {
             work.number(1)?
         };
         values.insert(id.index(), value);
     }
     Ok(values.remove(&root.index()).expect("validated root"))
+}
+
+// Share exactly the released scalar recurrence with the batched DAG analysis.
+fn scalar_op<'a>(
+    op: &Op,
+    work: &mut Work,
+    child_rank: impl Fn(NodeId) -> &'a ExactInvariant,
+) -> Query<ExactInvariant> {
+    match op {
+        Op::Unit => work.number(1),
+        Op::Diagonal { cardinality } => work.number(u128::from(cardinality.get())),
+        Op::Lift { child } => work.clone_value(child_rank(*child)),
+        Op::Product { children } => {
+            let mut rank = work.number(1)?;
+            for &child in children {
+                rank = work.mul(&rank, child_rank(child))?;
+            }
+            Ok(rank)
+        }
+        Op::BlockSum { terms } => {
+            let mut rank = ExactInvariant::default();
+            for term in terms {
+                let copies = work.number(term.copies.get())?;
+                let scaled = work.mul(child_rank(term.child), &copies)?;
+                rank = work.add(&rank, &scaled)?;
+            }
+            Ok(rank)
+        }
+        Op::Power { child, copies } => work.pow(child_rank(*child), copies.get()),
+    }
+}
+
+pub(super) struct ExactCutProfile {
+    pub(super) active: Vec<bool>,
+    pub(super) ranks: Vec<ExactInvariant>,
+}
+
+/// One root, one cut, one value per node in the existing plan. The caller
+/// preflights its node / cut table size and shares Work across calls.
+pub(super) fn cut_profile(
+    plan: &ExpressionPlan<'_>,
+    root_sites: &[SiteId],
+    side: &[bool],
+    work: &mut Work,
+) -> Query<ExactCutProfile> {
+    if side.len() != root_sites.len() {
+        return Err(InvariantError::CutLength {
+            expected: root_sites.len(),
+            actual: side.len(),
+        });
+    }
+    work.charge(plan.node_ids().len())?;
+    let mut active = Vec::with_capacity(plan.node_ids().len());
+    let mut ranks = Vec::with_capacity(plan.node_ids().len());
+    let arena = plan.arena();
+    for &id in plan.node_ids() {
+        let view = arena.node(id)?;
+        let split = proper_cut(
+            arena.placement_sites(view.placement)?,
+            root_sites,
+            side,
+            work,
+        )?;
+        let rank = if split {
+            work.charge(view.op.children().count())?;
+            scalar_op(view.op, work, |child| {
+                &ranks[plan.slot(child).expect("plan has child")]
+            })?
+        } else {
+            // The induced trivial cut has rank one, independently of the
+            // operation. A descendant cannot be active on this cut.
+            work.number(1)?
+        };
+        active.push(split);
+        ranks.push(rank);
+    }
+    Ok(ExactCutProfile { active, ranks })
+}
+
+/// Positive anchored ratios. Both cross-products share the query's limb
+/// and work limits; equality is never inferred from logarithms.
+pub(super) fn ranks_proportional(
+    work: &mut Work,
+    first: &ExactInvariant,
+    first_anchor: &ExactInvariant,
+    second: &ExactInvariant,
+    second_anchor: &ExactInvariant,
+) -> Query<bool> {
+    work.charge(first.0.len().saturating_add(first_anchor.0.len()))?;
+    work.charge(second.0.len().saturating_add(second_anchor.0.len()))?;
+    if (first == second && first_anchor == second_anchor)
+        || (first == first_anchor && second == second_anchor)
+    {
+        return Ok(true);
+    }
+    let lhs = work.mul(first, second_anchor)?;
+    let rhs = work.mul(second, first_anchor)?;
+    work.charge(lhs.0.len().min(rhs.0.len()))?;
+    Ok(lhs == rhs)
 }
