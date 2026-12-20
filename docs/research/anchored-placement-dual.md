@@ -196,6 +196,50 @@ a threefold independent factor. The block has incoming reach 5
 and the exact certificate scales to 110 without expanding block
 copies or expression paths.
 
+
+### Closed-form family and finite lower-bound generator
+
+More generally let the fixed anchor separation be L>0, the
+two wire log-cardinalities a,b>0, and the block multiplicities
+m₀,m₁ positive. Orthogonal projection onto segment AC weakly
+decreases the two distances and the scale. The full-block
+perspective is strictly increasing in each child height for
+positive scale, and strictly increasing in scale for two
+positive multiplicities. Thus an off-segment point cannot be
+optimal (in particular its scale is strictly greater than L).
+On the segment let x be the fraction of the distance from A
+to C. The unique optimum is at
+
+    x* = clamp₍₀,₁₎ [(b + log₂(b m₁/(a m₀)))/(a+b)].
+
+In fact the derivative along the segment, divided by L, is
+q a − (1−q)b, strictly increasing with x, where the Gibbs
+left weight has log₂-odds
+
+    log₂(q/(1−q)) = log₂(m₀/m₁) + (a+b)x − b.
+
+An interior optimum therefore uses the force-balancing policy
+q*=b/(a+b); the two coordinate-axis wire forces cancel on B.
+At an endpoint optimum, use the actual endpoint Gibbs policy.
+At A the temporarily unbalanced AB force is reduced by the
+factor (1−q)b/(q a) ≤ 1; at C reduce BC by q a/((1−q)b) ≤ 1.
+The collapsing wire's norm has the full unit ball as its
+subgradient in the scalar model, so this is a valid exact
+certificate. It does not create an arena placement.
+
+For power-of-two cardinalities a,b are integral, and each
+selected policy is rational. The checker generates exact
+balance over this entire fixture family with rational forces;
+it bounds the logarithms below at steps of 1/64 using only
+integer tests. The certified lower value then differs by less
+than L/64 from the exact optimum (∑q=1, and the only rounded
+terms are the entropy logarithms). It does not need the
+numerically evaluated x*. The tests compare 144 combinations
+over a,b∈{1,2,3}, m₀,m₁∈{1,2,3,4} against the separate closed
+formula, exercising both endpoint branches and interior
+optima. The asymmetry and collision fixtures above have exact
+rational bounds without any log approximation.
+
 ## Reproduce
 
     python3 experiments/anchored-placement-dual/check.py -v
@@ -206,7 +250,7 @@ and entropy witnesses plus exact force balance; it includes
 rejection tests and a separate numerical off-axis grid sanity
 check. Its limits deliberately reject overlarge exact log
 proof steps. It is not a custom optimizer or a change to the
-Rust crate. On one Linux Python 3 host, the small fixtures took roughly 160–170 µs
+Rust crate. On one Linux Python 3 host, the small fixtures took roughly 160–180 µs
 per check (best of three batches of 300). These are fixture-verification
 times, not optimizer runtimes. A next implementation would need
 a practical finite witness generator, input/budget schema, and

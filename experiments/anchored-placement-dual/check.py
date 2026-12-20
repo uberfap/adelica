@@ -267,6 +267,67 @@ def numerical_control(x, y, collision=False):
     return half * math.log2(3*math.exp2(a/half) + math.exp2(3*b/half))
 
 
+def rounded_log_below(argument, denominator=64):
+    """Exact downward dyadic log bound used by the fixture generator."""
+    a = bounded(argument, MAX_OPERAND_BITS)
+    if a < 1:
+        fail("log fixture expects argument >= 1")
+    if not 1 <= denominator <= MAX_EXPONENT:
+        fail("unsupported grid resolution")
+    lhs = pow(a.numerator, denominator)
+    rhs = pow(a.denominator, denominator)
+    lo, hi = 0, MAX_EXPONENT + 1
+    if lhs >= rhs << hi:
+        fail("log fixture exponent budget exceeded")
+    while lo + 1 < hi:
+        mid = (lo + hi) // 2
+        if lhs >= rhs << mid:
+            lo = mid
+        else:
+            hi = mid
+    return log_lower(a, Q(lo,denominator))
+
+
+def two_wire_witness(a, b, m0, m1):
+    """Rational lower witness for all small power-of-two two-wire fixtures."""
+    if not (1 <= a <= 8 and 1 <= b <= 8 and 1 <= m0 <= 8 and 1 <= m1 <= 8):
+        fail("outside controlled two-wire fixture family")
+    qa = Q(m0, m0 + m1 * (1 << b))
+    qc = Q(m0 * (1 << a), m0 * (1 << a) + m1)
+    target = Q(b, a + b)
+    if target <= qa:
+        location, q = "A", qa
+    elif target >= qc:
+        location, q = "C", qc
+    else:
+        location, q = "interior", target
+    edges = (
+        Node("block", ALL, ((1,m0),(2,m1))),
+        Node("det", ALL, ((3,1),)), Node("det", ALL, ((4,1),)),
+        Node("diag", tuple("AB"), d=1<<a), Node("diag", tuple("BC"), d=1<<b),
+    )
+    cert = (
+        Local((q,1-q), (rounded_log_below(m0/q),rounded_log_below(m1/(1-q))), *axis_witness("A","C")),
+        Local(), Local(),
+        Local(lower=(Q(a),), endpoints=axis_witness("A","B")[0], labels=axis_witness("A","B")[1]),
+        Local(lower=(Q(b),), endpoints=axis_witness("B","C")[0], labels=axis_witness("B","C")[1]),
+    )
+    force, _ = exact_force(edges, cert)
+    if location != "interior":
+        # At a collapsed wire, the scaled unit direction is valid anywhere
+        # inside the subgradient unit ball, including a rational fraction.
+        shrinking = 3 if location == "A" else 4
+        if location == "A":
+            factor = (1-q)*b/(q*a)
+        else:
+            factor = q*a/((1-q)*b)
+        short = list(cert)
+        short[shrinking] = replace(short[shrinking], endpoints=(), labels=())
+        zeroed, _ = exact_force(edges, short)
+        force = mixture((factor,1-factor), (force,zeroed))
+    return location, q, lower(force, ANCHORS)
+
+
 class CertificateTests(unittest.TestCase):
     def test_asymmetric_global_optimum(self):
         g, reach = exact_force(*fixture())
@@ -335,6 +396,22 @@ class CertificateTests(unittest.TestCase):
                     self.assertGreater(numerical_control(x,y), 22)
                 if (x,y) != (8,0):
                     self.assertGreater(numerical_control(x,y,collision=True), 16)
+
+
+    def test_two_wire_parametric_certificates(self):
+        tested = set()
+        for a in range(1,4):
+            for b in range(1,4):
+                for m0 in range(1,5):
+                    for m1 in range(1,5):
+                        loc, _, bound = two_wire_witness(a,b,m0,m1)
+                        tested.add(loc)
+                        projected = (b + math.log2(b*m1/(a*m0))) / (a+b)
+                        x = max(0, min(1, projected))
+                        value = 8 * math.log2(m0 * math.exp2(a*x) + m1 * math.exp2(b*(1-x)))
+                        self.assertLessEqual(float(bound), value + 1e-12)
+                        self.assertLess(value - float(bound), Q(1,8) + 1e-12)
+        self.assertEqual(tested, {"A","C","interior"})
 
 
 def benchmark():
