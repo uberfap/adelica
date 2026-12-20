@@ -59,7 +59,8 @@ pub use exact::{
 
 mod sensitivity;
 pub use sensitivity::{
-    ExpressionSensitivity, FrozenPolicyTransfer, LogMagnitude, ScalarAdjoints, SensitivityError,
+    CoordinateGradient, CoordinateSensitivityError, ExpressionSensitivity, FrozenPolicyTransfer,
+    LogMagnitude, ScalarAdjoints, SensitivityError,
 };
 
 mod gap;
