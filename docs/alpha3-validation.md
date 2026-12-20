@@ -41,3 +41,20 @@ verify the resulting main commit. Run format, strict Clippy, debug and release
 tests, rustdoc, package listing/build, clean package consumer, independent
 oracles, executable examples, and relevant reproducible benchmarks. The
 release decision remains separate.
+
+## Candidate checkpoint
+
+The production candidate incorporates #36–#40. Research #41 remains an
+isolated experiment. The locally validated code snapshot had 109 passing
+tests and doctests in both debug and release, regenerated the Decimal
+oracle fixtures, built a 43-file package and ran seven packaged examples.
+The baseline had 74 tests and doctests. No version was published.
+
+For reproducible performance checks, run the following from the repository
+root. The benchmark figures compare identical outputs on the stated
+repeated-block fixtures, not arbitrary tensor workloads.
+
+```sh
+cargo run --locked --release --example spectral_counted_bench
+cargo test --release --locked --test independent_oracles weighted_rank_vs_expansion_timing -- --ignored --nocapture
+```
