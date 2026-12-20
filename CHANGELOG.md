@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.0 — 2026-12-20
+
+Promote 0.2.0-rc.1 without library source changes. The stable release adds:
+
+- Directional projection sweeps and angular cost estimates for independent
+  shared-index products, with exact rank factors at each gap.
+- Spectral cost and exact matrix rank for supported full-block direct sums,
+  including repeated blocks without expanding them.
+- Exact dimensions and nonzero counts, plus Frobenius norm estimates, placement
+  measurements, transport estimates and a checked two-error evaluator.
+
+The two-error evaluator rejects an uncertain strict boundary, even when the
+input could be admissible, and does not certify a decomposition. Adaptive
+sweeps speed up large full scans but can be slower when stopped just after
+setup. The library remains dependency-free and builds on Rust 1.85. The
+experimental expression engine and arbitrary tensor spectra are outside scope.
+
 ## 0.2.0-rc.1 — 2026-12-20
 
 - Reject two-error evaluations at the strict applicability cutoff. Also
