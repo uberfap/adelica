@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0-alpha.1 — 2026-12-21
+
+- Add opt-in exact sparse support decomposition, degree-one peeling and
+  a bounded cycle shortcut over ℚ, F₂ and F₃. Ordinary sparse rank is unchanged.
+- Include an executable signed-cycle example. Unrecognized residual components
+  use the existing bounded exact backend.
+
+This prerelease does not include cubic pivots. Stable users can stay on 0.4.0.
+
 ## 0.4.0 — 2026-12-20
 
 - Add checked dense and sparse explicit tensors, axis permutations, conversions

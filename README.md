@@ -24,6 +24,12 @@ Add [adelica 0.4.0](https://crates.io/crates/adelica/0.4.0) to a Rust project.
 cargo add adelica@=0.4.0
 ```
 
+To try the [0.5.0-alpha.1 prerelease](https://crates.io/crates/adelica/0.5.0-alpha.1), pin it explicitly:
+
+```sh
+cargo add adelica@=0.5.0-alpha.1
+```
+
 Requires Rust 1.85 or newer. Existing `TensorProduct` consumers can update
 the version pin without migrating to the expression API.
 
@@ -481,6 +487,16 @@ structured expression in its canonical 0/1 basis. Run
 `cargo run --example explicit_flattening` from the source checkout for a
 runnable comparison. This feature does not evaluate spectral functionals
 for arbitrary explicit tensors.
+
+## Opt-in sparse rank (0.5.0-alpha.1)
+
+[The sparse-cycle example](examples/sparse_cycle_rank.rs)
+shows how to use `sparse_rank::rank` on an explicit sparse matrix. It recognizes
+simple cycle components after field reduction and exact leaf elimination. Other
+components use the existing bounded exact backend, which may reject a block
+that exceeds its limits. The ordinary `SparseMatrix::rank` method is unchanged.
+
+This API is available in 0.5.0-alpha.1, not the stable 0.4.0 package.
 
 ## Canonical laminar cuts and anchored certificates
 

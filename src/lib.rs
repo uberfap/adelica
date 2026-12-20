@@ -23,6 +23,7 @@ mod placement_transport;
 pub use placement_transport::placement_transport_cost;
 mod projection;
 pub use projection::{Direction, ProjectionGap};
+pub mod sparse_rank;
 mod spectral;
 pub use spectral::{SpectralError, spectral_counted_direct_sum_cost, spectral_direct_sum_cost};
 mod tensor;
