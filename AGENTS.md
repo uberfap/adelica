@@ -77,6 +77,8 @@ Verify the actual diff and remote commit SHA after pushing. Never claim an unpus
 
 ### Pull requests
 
+**Label every GitHub pull request.** Add at least one accurate existing type label when opening a PR, including drafts. For example, use `bug`, `enhancement`, `documentation`, `research`, or `release` as appropriate. Preserve relevant labels from maintainers, recheck them when the scope or state changes, and verify the saved labels on GitHub. Include open and closed PRs in periodic `is:pr no:label` audits and backfill omissions. If permissions prevent labeling, record the PR link and intended label.
+
 Open a draft PR early for a significant implementation branch. Its title and body should describe the intended outcome, linked issues, architecture/safety implications, test plan, known limitations and release scope. Keep it current as work evolves. Use a single coherent PR per related batch/milestone where practical; split unrelated or risky work.
 
 A PR is also an engineering journal. Post substantive checkpoint comments after meaningful batches, regressions, benchmark results, architecture decisions, CI corrections and release-gate reviews. Reference exact commits and direct CI links. Record measured evidence and limitations, not generic status updates. Do not spam comments for every trivial command.
