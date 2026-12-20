@@ -12,6 +12,7 @@ pub use entry_dimensions::DimensionProduct;
 pub mod expression;
 mod geometry;
 pub use geometry::{Point, convex_hull};
+pub mod planar_cuts;
 mod placement_scale;
 pub use placement_scale::diameter;
 mod placement_transport;
