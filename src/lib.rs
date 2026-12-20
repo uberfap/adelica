@@ -9,6 +9,7 @@ mod cost;
 pub use cost::{product_cost, semiperimeter, site_cost};
 mod entry_dimensions;
 pub use entry_dimensions::DimensionProduct;
+pub mod expression;
 mod geometry;
 pub use geometry::{Point, convex_hull};
 mod placement_scale;
