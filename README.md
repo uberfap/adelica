@@ -109,6 +109,33 @@ product of the cardinalities crossing the cut. The exact factors remain
 available when the rank exceeds `u128`. This calculation does not determine
 the rank of an arbitrary tensor.
 
+## Finding extreme cuts (development version 0.1.0-alpha.4)
+
+In the source checkout, ask for the lowest and highest ranks together.
+The argument limits how many cuts may be examined. For three sites there
+are three distinct nontrivial cuts, since swapping sides preserves rank.
+
+```rust
+use adelica::{Point, TensorProduct};
+
+let sites = [(0., 0.), (3., 0.), (0., 4.)].map(|(x, y)| Point::new(x, y).unwrap());
+let mut tensor = TensorProduct::new(sites);
+tensor.add_index(&[0, 1, 2], 2).unwrap();
+tensor.add_index(&[0, 1], 4).unwrap();
+
+assert_eq!(tensor.cut_count(), Some(3));
+assert!(tensor.cut_extrema(2).is_err());
+let cuts = tensor.cut_extrema(3).unwrap().unwrap();
+assert_eq!(cuts.minimum.rank.checked_value(), Some(2));
+assert_eq!(cuts.minimum.side, [false, false, true]);
+assert_eq!(cuts.maximum.rank.checked_value(), Some(8));
+```
+
+For n ≥ 1 sites, the scan examines 2^(n − 1) − 1 cuts. At 20 sites that
+means 524,287 cuts. Use `cuts(limit)` for a lazy iterator or `cut_rank`
+for one specific partition. Both exhaustive APIs reject an insufficient
+limit up front. Rank comparisons use exact integers even beyond `u128`.
+
 ## Run locally
 
 Use stable Rust with Cargo to test the current source and open the API documentation.

@@ -44,3 +44,79 @@ fn triangle_and_wire_have_deterministic_witnesses() {
     assert_eq!(result.maximum.rank.checked_value(), Some(8));
     assert_eq!(result.maximum.side, [false, true, false]);
 }
+
+#[test]
+fn near_equal_ranks_above_u128_keep_their_order() {
+    // All nontrivial cuts have a common factor of 2^128. The two
+    // single-wire cuts differ by one before scaling, below f64 resolution.
+    let mut t = product(3);
+    for _ in 0..128 {
+        t.add_index(&[0, 1, 2], 2).unwrap();
+    }
+    let n = 1u32 << 30;
+    for d in [n, n] {
+        t.add_index(&[0, 1], d).unwrap();
+    }
+    for d in [n - 1, n + 1] {
+        t.add_index(&[0, 2], d).unwrap();
+    }
+    let result = t.cut_extrema(3).unwrap().unwrap();
+    assert!(result.minimum.rank.checked_value().is_none());
+    assert_eq!(result.minimum.side, [false, false, true]);
+    assert_eq!(result.maximum.side, [false, true, true]);
+    let first = t.cut_rank(&[false, true, false]).unwrap();
+    assert!(first.cmp_value(&result.minimum.rank).is_gt());
+    assert!(first.cmp_value(&result.maximum.rank).is_lt());
+}
+
+#[test]
+fn equal_products_with_different_factorizations() {
+    let mut t = product(3);
+    for _ in 0..10 {
+        t.add_index(&[0, 1], u32::MAX).unwrap();
+        t.add_index(&[0, 2], 65535).unwrap();
+        t.add_index(&[0, 2], 65537).unwrap();
+    }
+    let a = t.cut_rank(&[false, true, false]).unwrap();
+    let b = t.cut_rank(&[false, false, true]).unwrap();
+    assert!(a.cmp_value(&b).is_eq());
+    assert_eq!(
+        t.cut_extrema(3).unwrap().unwrap().minimum.side,
+        [false, true, false]
+    );
+}
+
+#[test]
+fn complete_scan_matches_full_partitions_including_complements() {
+    use std::collections::BTreeMap;
+    for n in 2..=10 {
+        let mut t = product(n);
+        for i in 1..n {
+            t.add_index(&[i - 1, i], i as u32 + 1).unwrap();
+        }
+        let mut expected = BTreeMap::new();
+        for mask in 1..(1usize << n) - 1 {
+            let mut side: Vec<_> = (0..n).map(|i| mask & (1 << i) != 0).collect();
+            let rank = t.cut_rank(&side).unwrap().checked_value().unwrap();
+            if side[0] {
+                side.iter_mut().for_each(|f| *f = !*f);
+            }
+            expected.insert(side, rank);
+        }
+        let mut cuts = t.cuts(expected.len()).unwrap();
+        assert_eq!(cuts.len(), expected.len());
+        let result = t.cut_extrema(expected.len()).unwrap().unwrap();
+        assert_eq!(
+            result.minimum.rank.checked_value(),
+            expected.values().min().copied()
+        );
+        assert_eq!(
+            result.maximum.rank.checked_value(),
+            expected.values().max().copied()
+        );
+        for cut in &mut cuts {
+            assert_eq!(expected.remove(&cut.side), cut.rank.checked_value());
+        }
+        assert!(expected.is_empty());
+    }
+}
