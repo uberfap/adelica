@@ -1,13 +1,25 @@
 # Certified planar cost experiment
 
-Refs #75 and #66. This is a standalone dependency-free research package, not a production feature or release gate.
+Refs #75 and #66. This standalone research package is excluded from the
+production crate, unpublished, and dependency-free beyond the existing
+local `adelica` library. It does not change ordinary binary64 estimates.
 
-## Scope
+It supplies tight finite dyadic intervals for distances, outward bounds for
+convex-hull half-perimeters, rigorous positive integer logarithms, and
+enclosures for checked planar expression plans. Arithmetic does not depend
+on the rounding of platform transcendental functions. Mixed full-block
+sums can give wide enclosures rather than falsely tight estimates.
+It distinguishes proved overflow from failure to certify a finite upper
+bound. See [the derivation and limitations](PROOF.md).
 
-- Treat each finite input coordinate and output endpoint as the exact dyadic value represented by its binary64 bits.
-- Enclose Euclidean distances through exact squared comparisons, and convex-hull semiperimeters through exact sums of outward dyadic endpoints. Do not rely on ordinary `hypot`, `sqrt` or platform libm accuracy.
-- Enclose positive integer binary logarithms via fixed-point rational arithmetic with a proved series remainder. Use these and monotone real inequalities to bound checked planar expression costs. General mixed-cost block sums can yield wide bounds; a tight transcendental evaluator is not claimed.
-- Distinguish invalid inputs, proved overflow beyond the greatest finite binary64 value and a bound that cannot resolve a finite upper endpoint.
-- Verify adversarial cases against an independent reference, on both Linux and Windows and at the Rust 1.85 baseline. Keep changes outside the production package unless separately reviewed.
+From the repository root:
 
-Algorithm proofs, test evidence, and measured limitations will follow on this branch. Existing `adelica` cost functions remain unchanged.
+```sh
+cd experiments/certified-costs
+cargo test --workspace --locked
+cargo build --locked --release --example probe
+python tools/independent_probe.py target/release/examples/probe
+```
+
+Append `.exe` to the probe path on Windows when needed. The standalone
+workspace does not alter root manifests, features, or release metadata.
