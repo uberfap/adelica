@@ -1,7 +1,7 @@
 [package]
 name = "adelica"
 # Keep this version synchronized with Cargo.lock and the release changelog.
-version = "0.3.0"
+version = "0.4.0-alpha.1"
 edition = "2024"
 description = "Arithmetic tensor geometry for shared-index tensors in Rust, with exact cut ranks and planar spectral costs"
 license = "MIT"
@@ -11,7 +11,7 @@ documentation = "https://docs.rs/adelica"
 readme = "README.md"
 keywords = ["tensor", "geometry", "tensor-networks", "linear-algebra", "cut-rank"]
 categories = ["mathematics"]
-include = ["src/**", "tests/**", "examples/**", "README.md", "LICENSE", "CHANGELOG.md"]
+include = ["/src/**", "/tests/**", "/examples/**", "/README.md", "/LICENSE", "/CHANGELOG.md"]
 
 [workspace]
 resolver = "3"

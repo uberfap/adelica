@@ -4,7 +4,7 @@ The 0.4.0-alpha.1 integration promotes the bounded ordinary-linear-algebra proto
 
 ## Storage contract
 
-- Axis order is explicit. Dense tensors are row-major (the last axis changes fastest). Sparse tensors use sorted, unique nonzero flat offsets in the same order, with absent entries implicitly zero. Duplicate supplied coordinates are rejected rather than accumulated.
+- Axis order is explicit. Dense tensors are row-major (the last axis changes fastest). Sparse tensors use sorted, unique nonzero flat offsets in the same order, with absent entries implicitly zero. Duplicate supplied coordinates and explicit zero entries are rejected rather than accumulated or silently removed.
 - Extents are positive and their checked product must fit `usize`, even for sparse tensors. A scalar has no axes and has one entry. A permutation lists the old axis for each new axis. A flattening preserves ascending original axis order within its row and column groups; an empty group has dimension one.
 - Consumers can choose dense or sparse storage and convert within a per-operation budget. The limits govern order, entry buffers, charged bytes and logical work; they do not promise a wall-clock deadline or account for all process memory.
 

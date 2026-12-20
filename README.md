@@ -14,7 +14,7 @@ dense tensor.
 
 [Interactive example](https://uberfap.github.io/adelica/) · [API documentation](https://docs.rs/adelica) · [Examples](https://github.com/uberfap/adelica/tree/main/examples)
 
-[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.3.0) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.3.0) · [Latest preview](https://github.com/uberfap/adelica/releases/tag/v0.4.0-alpha.1) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
 
 ## Install
 
@@ -452,6 +452,39 @@ of maximum-tree cuts. Run `cargo run --example minimum_rank_certificate`
 to see both an exact certificate and an open bracket. Equal endpoints
 certify a value, not the canonical minimizing partition. The procedure
 does not exhaust all cuts or solve general nonlinear optimization.
+
+## Explicit tensors (0.4.0-alpha.1)
+
+The preview adds checked dense and sparse tensors, flattening across any
+bipartition, and exact rank with an explicit choice of field. The recommended
+stable installation remains 0.3.0.
+
+```sh
+cargo add adelica@=0.4.0-alpha.1
+```
+
+```rust
+use adelica::explicit::{DenseTensor, Field, Limits};
+
+let limits = Limits::default();
+let tensor = DenseTensor::new(&[3, 3], &[1, 1, 0, 1, 0, 1, 0, 1, 1], limits).unwrap();
+let matrix = tensor.flatten(&[true, false], limits).unwrap();
+assert_eq!(matrix.rank(Field::Rational, limits).unwrap(), 3);
+assert_eq!(matrix.rank(Field::F2, limits).unwrap(), 2);
+```
+
+Dense entries are row-major. Sparse coordinates are unique with implicit
+zeros; duplicate coordinates and explicit zero entries are rejected. Matrix
+flattenings preserve the original axis order within each side.
+Rational rank can return an arithmetic overflow error; it never falls
+back to modular rank. The limits bound logical work and owned buffers,
+not wall-clock time or total process memory.
+
+Use `explicit::materialize` to opt in to bounded expansion of a supported
+structured expression in its canonical 0/1 basis. Run
+`cargo run --example explicit_flattening` from the source checkout for a
+runnable comparison. This feature does not evaluate spectral functionals
+for arbitrary explicit tensors.
 
 ## Run locally
 

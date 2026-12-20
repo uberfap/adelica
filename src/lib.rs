@@ -10,6 +10,7 @@ mod cost;
 pub use cost::{product_cost, semiperimeter, site_cost};
 mod entry_dimensions;
 pub use entry_dimensions::DimensionProduct;
+pub mod explicit;
 pub mod expression;
 mod geometry;
 pub mod planar_cuts;

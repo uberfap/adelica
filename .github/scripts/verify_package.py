@@ -14,6 +14,28 @@ def metadata(root, *options):
     return json.loads(result)
 
 
+def check_payload(directory, package):
+    if any(d["kind"] != "dev" for d in package["dependencies"]):
+        raise SystemExit("Packaged adelica has a production dependency")
+    roots = {"src", "tests", "examples"}
+    top_files = {
+        "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", "README.md", "LICENSE",
+        "CHANGELOG.md", ".cargo_vcs_info.json", ".cargo-ok", ".cargo-checksum.json",
+    }
+    for file in directory.rglob("*"):
+        if not file.is_file():
+            continue
+        parts = file.relative_to(directory).parts
+        if (
+            (len(parts) == 1 and parts[0] in top_files)
+            or (len(parts) > 1 and parts[0] in roots and not any(
+                p.startswith(".") or p == "__pycache__" for p in parts[1:]
+            ) and not file.name.endswith(".pyc"))
+        ):
+            continue
+        raise SystemExit(f"Unexpected packaged file: {file.relative_to(directory)}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--registry-sha", help="Require a registry crate from this Git commit")
@@ -47,6 +69,7 @@ def main():
         main_rs.write_text("fn main() {}", encoding="utf-8")
         package = next(p for p in metadata(consumer)["packages"] if p["name"] == "adelica")
         directory = Path(package["manifest_path"]).parent
+        check_payload(directory, package)
         if args.registry_sha:
             vcs = json.loads((directory / ".cargo_vcs_info.json").read_text(encoding="utf-8"))
             if not (package["source"] or "").startswith("registry+") or (
