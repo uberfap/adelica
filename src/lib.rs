@@ -9,6 +9,8 @@ mod geometry;
 pub use geometry::{Point, convex_hull};
 mod projection;
 pub use projection::{Direction, ProjectionGap};
+mod spectral;
+pub use spectral::{SpectralError, spectral_direct_sum_cost};
 mod tensor;
 pub use tensor::{CutRank, TensorError, TensorProduct};
 

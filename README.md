@@ -234,6 +234,36 @@ times the angular change. Integrating that bound on either side of each
 midpoint gives the estimate. Rounding error is additional. Zero steps
 return `None`.
 
+## Spectral direct sums (development source)
+
+The geometric cost is the planar spectral functional on a product of
+independent shared indices. For a **block-disjoint direct sum** of such
+products, let Δ be the half-perimeter of the common placement and hⱼ the
+geometric cost of summand j. The spectral functional is
+`Δ × log₂(Σⱼ 2^(hⱼ/Δ))` when Δ > 0, and zero when all sites coincide.
+This uses spectral additivity before taking the logarithm; it is not a
+flattening-rank estimate.
+
+```rust
+use adelica::{Point, TensorProduct, spectral_direct_sum_cost};
+
+let sites = [Point::new(0., 0.).unwrap(), Point::new(1., 0.).unwrap()];
+let mut first = TensorProduct::new(sites);
+let mut second = TensorProduct::new(sites);
+first.add_index(&[0, 1], 2).unwrap();
+second.add_index(&[0, 1], 8).unwrap();
+assert!((spectral_direct_sum_cost(&[first, second]).unwrap() - 10_f64.log2()).abs() < 1e-14);
+```
+
+On these two sites the corresponding block-diagonal matrix has rank
+2 + 8 = 10. Every summand must use the same nonempty ordered site list.
+Blocks are separate at every placed point, including where a summand
+has a trivial local factor. An empty sum (the zero tensor), ordinary
+untagged sums, and arbitrary tensors are outside this API. The formula
+is exact in real arithmetic; the API gives a binary64 estimate using a
+max-shifted logarithmic sum instead of constructing the unlogged values.
+See Theorem 1.1 and §3.2 of [*Arithmetic tensor geometry*](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf).
+
 ## Run locally
 
 Use stable Rust with Cargo to test the current source and open the API documentation.
