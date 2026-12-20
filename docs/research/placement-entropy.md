@@ -265,7 +265,9 @@ where d_g = F(h_g,a)−F(h_g,b_g). This describes a **different**
 tensor construction. Once all scales agree, repeated full block sums
 associate by additivity before logs, multiplying the counts n_g m_g,j
 when flattening. At different scales this simplification is invalid:
-an extension from b_g to a changes an unlogged value q to q^(b_g/a).
+for b_g > 0, an extension to a changes an unlogged value q to
+q^(b_g/a). At b_g = 0 there is no unlogged scale-zero value; the
+logged extension still preserves the child price.
 
 Let P_g be the outer Gibbs probability of group g, including n_g
 but computed with the original H_g. The total price increase is
@@ -325,7 +327,7 @@ give subadditivity, so on the entire circuit
 This bound uses the **same circuit on the displacement coordinates**,
 not the separately bounded errors of its nodes. Its coefficient one is
 sharp for every nonzero such seminorm by taking X = D and Y = 2D with
-H(D) > 0. For a wire and a unit in separate full blocks on a unit
+H(D) > 0. For a binary wire and a unit in separate full blocks on a unit
 displacement segment, the displacement circuit costs log₂ 3 while
 the per-node max-plus bound is 1 + log₂ 2 = 2. The known geometric
 joint-convexity laws [ATG, Lemma 3.2][ATG] and [EG, §2.3][EG]
