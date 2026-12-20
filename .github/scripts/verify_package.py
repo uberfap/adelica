@@ -2,8 +2,9 @@
 
 import argparse
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import subprocess
+import tarfile
 import tempfile
 
 
@@ -14,7 +15,7 @@ def metadata(root, *options):
     return json.loads(result)
 
 
-def check_payload(directory, package):
+def check_payload(files, package):
     if any(d["kind"] != "dev" for d in package["dependencies"]):
         raise SystemExit("Packaged adelica has a production dependency")
     roots = {"src", "tests", "examples"}
@@ -22,10 +23,8 @@ def check_payload(directory, package):
         "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", "README.md", "LICENSE",
         "CHANGELOG.md", ".cargo_vcs_info.json", ".cargo-ok", ".cargo-checksum.json",
     }
-    for file in directory.rglob("*"):
-        if not file.is_file():
-            continue
-        parts = file.relative_to(directory).parts
+    for file in files:
+        parts = file.parts
         if (
             (len(parts) == 1 and parts[0] in top_files)
             or (len(parts) > 1 and parts[0] in roots and not any(
@@ -33,7 +32,18 @@ def check_payload(directory, package):
             ) and not file.name.endswith(".pyc"))
         ):
             continue
-        raise SystemExit(f"Unexpected packaged file: {file.relative_to(directory)}")
+        raise SystemExit(f"Unexpected packaged file: {file}")
+
+
+def archived_files(archive, prefix):
+    with tarfile.open(archive, "r:gz") as crate:
+        for member in crate:
+            if member.isdir():
+                continue
+            path = PurePosixPath(member.name)
+            if not member.isfile() or path.parts[:1] != (prefix,) or ".." in path.parts:
+                raise SystemExit(f"Unexpected crate archive entry: {member.name}")
+            yield PurePosixPath(*path.parts[1:])
 
 
 def main():
@@ -52,10 +62,12 @@ def main():
     root = Path(__file__).resolve().parents[2]
     workspace = metadata(root, "--locked", "--no-deps")
     version = next(p["version"] for p in workspace["packages"] if p["name"] == "adelica")
+    prefix = f"adelica-{version}"
+    package_dir = Path(workspace["target_directory"]) / "package"
     dependency = {"version": f"={version}"}
     if not args.registry_sha:
         subprocess.run(["cargo", "package", "--locked"], cwd=root, check=True)
-        dependency["path"] = str(Path(workspace["target_directory"]) / "package" / f"adelica-{version}")
+        dependency["path"] = str(package_dir / prefix)
 
     with tempfile.TemporaryDirectory() as tmp:
         consumer = Path(tmp)
@@ -69,15 +81,19 @@ def main():
         main_rs.write_text("fn main() {}", encoding="utf-8")
         package = next(p for p in metadata(consumer)["packages"] if p["name"] == "adelica")
         directory = Path(package["manifest_path"]).parent
-        check_payload(directory, package)
         if args.registry_sha:
+            check_payload((file.relative_to(directory) for file in directory.rglob("*") if file.is_file()), package)
             vcs = json.loads((directory / ".cargo_vcs_info.json").read_text(encoding="utf-8"))
             if not (package["source"] or "").startswith("registry+") or (
                 vcs["git"]["sha1"] != args.registry_sha or vcs["git"].get("dirty")
             ):
                 raise SystemExit("Unexpected crate source or Git revision")
-        elif directory.resolve() != Path(dependency["path"]).resolve():
-            raise SystemExit("Expected the unpacked crate")
+        else:
+            if directory.resolve() != Path(dependency["path"]).resolve():
+                raise SystemExit("Expected the unpacked crate")
+            # Cargo's local verification creates build files in the extracted
+            # directory. Check the distributable archive, not that scratch tree.
+            check_payload(archived_files(package_dir / f"{prefix}.crate", prefix), package)
         readme = (directory / "README.md").read_text(encoding="utf-8")
         if readme != (root / "README.md").read_text(encoding="utf-8"):
             raise SystemExit("Packaged README differs from the checkout")
