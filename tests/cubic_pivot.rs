@@ -193,7 +193,10 @@ fn same_support_sign_flip_controls_the_leaf_cascade() {
     }
     let mut negative = positive;
     negative[0][0] = -1;
-    let choices = [(sparse(positive), 4, 2 * LAYERS + 6), (sparse(negative), 0, 0)];
+    let choices = [
+        (sparse(positive), 4, 2 * LAYERS + 6),
+        (sparse(negative), 0, 0),
+    ];
     let options = LimitsForAnalysis::default();
     let strategy = Strategy::PeelCyclesAndComponents;
     for field in [Field::Rational, Field::F3] {
