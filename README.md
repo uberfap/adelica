@@ -5,8 +5,7 @@
 [![License MIT](https://img.shields.io/badge/license-MIT-black)](https://github.com/uberfap/adelica/blob/main/LICENSE)
 
 Adelica is a dependency-free Rust library for arithmetic tensor geometry.
-It computes the geometric cost of sharing an index across planar sites
-when you supply half the perimeter of their convex hull.
+It estimates the geometric cost of sharing an index across planar sites.
 
 [Release notes](https://github.com/uberfap/adelica/releases/tag/v0.1.0-alpha.1) · [Roadmap](https://github.com/uberfap/adelica/issues/1) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
 
@@ -40,7 +39,7 @@ $$w(P,d) = \frac{1}{2}\operatorname{Per}(\operatorname{conv} P)\log_2 d.$$
 The first argument is **half the convex hull perimeter**. For a wire joining
 two sites, supply their distance. For a single site, supply zero.
 
-The current API accepts a precomputed length and a positive `u32` cardinality.
+The scalar API accepts a precomputed length and a positive `u32` cardinality.
 It returns a floating-point estimate or `None` on invalid input or overflow.
 The cost alone does not establish that a particular network can realize the sharing.
 
@@ -50,8 +49,33 @@ The cost alone does not establish that a particular network can realize the shar
 | Wire of length 5 | 5 | 8 | 15 |
 | Unit equilateral triangle | 1.5 | 2 | 1.5 |
 
-[The next milestone](https://github.com/uberfap/adelica/issues/1) covers computing
-the hull and cost directly from coordinates.
+## From coordinates (development version 0.1.0-alpha.2)
+
+Run this example against the source checkout below. The published alpha.1
+provides only the scalar function above.
+
+```rust
+use adelica::{Point, convex_hull, product_cost, semiperimeter, site_cost};
+
+let rectangle = [(0., 0.), (3., 0.), (3., 4.), (0., 4.), (1., 1.)]
+    .map(|(x, y)| Point::new(x, y).unwrap());
+let wire = &rectangle[..2];
+
+assert_eq!(convex_hull(&rectangle).len(), 4);
+assert_eq!(semiperimeter(&rectangle), Some(7.0));
+assert_eq!(site_cost(&rectangle, 4), Some(14.0));
+assert_eq!(product_cost([(&rectangle[..], 4), (wire, 2)]), Some(17.0));
+```
+
+The hull excludes duplicate sites, interior points and points between edge
+endpoints. Its orientation tests are exact for the stored finite binary64
+coordinates. Sorting and constructing the hull take O(n log n) time and
+O(n) space. Distances, logarithms and sums are floating-point estimates.
+Rounding can be significant for very small distances or when the input
+coordinates have already lost precision.
+
+Empty site sets have no cost estimate. A single distinct site costs zero.
+Product costs add across factors, and the empty product costs zero.
 
 ## Run locally
 
