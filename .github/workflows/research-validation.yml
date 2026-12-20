@@ -22,8 +22,8 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          # Exact #41 experiment source, deliberately not the production tree.
-          ref: 0b6029a6e13a54b5ece6c4156300fa7cc251e4c9
+          # Exact combined #48/#44 experiment source, not the production tree.
+          ref: 62fc1e971e4029d2aff4e35794d9f993f91cb065
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
       - run: cargo +stable fmt --manifest-path experiments/placement-circuits/Cargo.toml --all --check
