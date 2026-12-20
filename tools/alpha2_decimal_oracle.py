@@ -99,13 +99,14 @@ def rank_profile(angular, rows, counts):
     integral = D(0)
     reverse_kl = D(0)
     entropy = -sum(p * log2(p) for p in ratios)
+    per_copy_entropy = -sum(p * log2(p / m) for p, m in zip(ratios, counts, strict=True))
     for mask, w in pairs:
         parts = tuple(m * r[mask] for m, r in zip(counts, rows, strict=True))
         cut_rank = sum(parts)
         integral += w * log2(cut_rank)
         reverse_kl += w * sum(p * log2(p / (q / cut_rank))
                               for p, q in zip(ratios, parts, strict=True))
-    return spectral, integral, reverse_kl, entropy, ratios[0]
+    return spectral, integral, reverse_kl, entropy, per_copy_entropy, ratios[0]
 
 
 def controls():
@@ -150,15 +151,15 @@ def controls():
         ("triangle_huge", (ab, ac), (1, 1 << 127)),
         ("triangle_weighted", (ab, ac), (3, 7)),
     ):
-        spectral, integral, kl, entropy, probability = rank_profile(angular, rows, counts)
+        spectral, integral, kl, entropy, per_copy_entropy, probability = rank_profile(angular, rows, counts)
         assert abs(integral - spectral - kl) < D("1e-140")
         if label == "triangle_equal":
             assert abs(kl) < D("1e-140")
             spectral, integral, kl = D(9), D(9), D(0)
         else:
             assert integral > spectral
-        for key, value in zip(("spectral", "integral", "gap", "entropy", "prob_first"),
-                              (spectral, integral, kl, entropy, probability), strict=True):
+        for key, value in zip(("spectral", "integral", "gap", "entropy", "per_copy_entropy", "prob_first"),
+                              (spectral, integral, kl, entropy, per_copy_entropy, probability), strict=True):
             data["profile." + label + "." + key] = value
     return data
 

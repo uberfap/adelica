@@ -98,6 +98,13 @@ fn analytic_square_measure_and_dense_product_controls() {
             opposite_edge
         };
         close(actual, expected, "specific square cut mass");
+        if actual > 0. {
+            close(
+                actual,
+                decimal(&format!("mass.square.{canonical}")),
+                "150-digit square mass",
+            );
+        }
     }
     close(
         integrated_rank(&product, &masses),
@@ -118,3 +125,20 @@ fn analytic_square_measure_and_dense_product_controls() {
 
 #[path = "alpha2_verification/bounds.rs"]
 mod bounds;
+
+fn decimal(key: &str) -> f64 {
+    include_str!("alpha2_verification/decimal.tsv")
+        .lines()
+        .find_map(|line| {
+            let (name, value) = line.split_once('\t').unwrap();
+            (name == key).then(|| value.parse().unwrap())
+        })
+        .unwrap()
+}
+
+#[path = "alpha2_verification/geometry.rs"]
+mod geometry;
+#[path = "alpha2_verification/minimum.rs"]
+mod minimum;
+#[path = "alpha2_verification/spectral.rs"]
+mod spectral;

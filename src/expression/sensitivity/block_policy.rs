@@ -11,6 +11,7 @@ pub(crate) struct BlockPolicy {
     pub(crate) scale: f64,
     peak: f64,
     largest_score: f64,
+    common_count_log: f64,
     log_tail: f64,
     pub(crate) log_probabilities: Vec<f64>,
     pub(crate) entropy_log: f64,
@@ -28,6 +29,7 @@ struct Normalization {
     height: f64,
     peak: f64,
     largest_score: f64,
+    common_count_log: f64,
     log_tail: f64,
     scores: Vec<f64>,
 }
@@ -42,10 +44,24 @@ fn normalize(terms: &[(f64, NonZeroU128)], scale: f64) -> Option<Normalization> 
         return None;
     }
     let peak = terms.iter().map(|t| t.0).fold(0., f64::max);
+    let common = terms.first()?.1;
+    let equal_counts = terms.iter().all(|&(_, m)| m == common);
+    // Identical counts are an exact common factor of the partition sum.
+    // Keep that factor outside the probabilities: adding up to 128 bits to
+    // every score first could erase a small, still representable height gap.
+    let common_count_log = if equal_counts {
+        (common.get() as f64).log2()
+    } else {
+        0.
+    };
     let scores: Vec<_> = terms
         .iter()
         .map(|&(h, m)| {
-            let count = (m.get() as f64).log2();
+            let count = if equal_counts {
+                0.
+            } else {
+                (m.get() as f64).log2()
+            };
             let delta = h - peak;
             if scale == 0. {
                 if delta == 0. { count } else { ZERO_LOG }
@@ -66,11 +82,12 @@ fn normalize(terms: &[(f64, NonZeroU128)], scale: f64) -> Option<Normalization> 
             .map(|(_, x)| Some((x - largest_score).exp2())),
     )?;
     let log_tail = tail.ln_1p() * LOG2_E;
-    let height = peak + scale * (largest_score + log_tail);
+    let height = peak + scale * ((common_count_log + largest_score) + log_tail);
     height.is_finite().then_some(Normalization {
         height,
         peak,
         largest_score,
+        common_count_log,
         log_tail,
         scores,
     })
@@ -81,6 +98,7 @@ pub(crate) fn block_policy(terms: &[(f64, NonZeroU128)], scale: f64) -> Option<B
         height,
         peak,
         largest_score,
+        common_count_log,
         log_tail,
         mut scores,
     } = normalize(terms, scale)?;
@@ -99,6 +117,7 @@ pub(crate) fn block_policy(terms: &[(f64, NonZeroU128)], scale: f64) -> Option<B
         scale,
         peak,
         largest_score,
+        common_count_log,
         log_tail,
         log_probabilities: scores,
         entropy_log: entropy,
@@ -130,8 +149,11 @@ pub(crate) fn relative_slack(
         } else if p == ZERO_LOG {
             // Recover target scale times (log2(q/p) - log2(e)) before
             // weighting. The unscaled gap may exceed the binary64 range.
-            let offset =
-                q - (m.get() as f64).log2() + target.largest_score + target.log_tail - LOG2_E;
+            let offset = q
+                + (target.common_count_log - (m.get() as f64).log2())
+                + target.largest_score
+                + target.log_tail
+                - LOG2_E;
             let scaled = target.scale.mul_add(offset, delta);
             if !scaled.is_finite() || scaled < 0. {
                 return None;
