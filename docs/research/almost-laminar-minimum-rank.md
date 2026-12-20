@@ -117,7 +117,7 @@ every candidate is itself a proper oriented cut. Therefore the minimum
 over candidates is precisely the canonical exhaustive answer. The
 2^k branches without an all-one state yield at most n − 1 candidates
 each. Other branches yield at most one apiece. Inconsistent branches
-only reduce the bound. If a exceptional sets contain the anchor, their
+only reduce the bound. If a of the exceptional sets contain the anchor, their
 all-one branches can be omitted: replace 3^k in the bound by
 2^a · 3^(k−a). Duplicate pins and candidate masks can also be deduplicated.
 
@@ -189,5 +189,14 @@ counterexample and 175 generic plateau controls check the need for
 either normalization or prefix pinning. This is verification for the
 specified structured recurrences; it is not machine-checked proof, a
 novelty claim, or a release gate.
+
+The optional `--bench` compares the canonical result with exhaustive
+cuts on three synthetic products of independent binary diagonals,
+using a given three-support deletion set and the same exact score for
+both paths. In a Linux Python 3 run (three-repeat medians, model
+construction excluded, no deletion-set search), n=12,16,18 used
+62,94,110 candidate evaluations versus 2,047,32,767,131,071 masks;
+times were 0.16,0.27,0.32 ms versus 3.32,78.72,296.94 ms. These
+are prototype fixture timings, not production rank or memory results.
 
 [laminar]: https://github.com/uberfap/adelica/blob/077fc287581d0ba3458e1e59d278a310579b1f55/docs/research/laminar-minimum-rank.md

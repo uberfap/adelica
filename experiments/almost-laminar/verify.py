@@ -7,6 +7,8 @@ production implementation, and arbitrary explicit tensors are out of scope.
 from functools import lru_cache
 from itertools import combinations, product
 from random import Random
+from statistics import median
+from sys import argv
 from time import perf_counter
 
 
@@ -331,9 +333,39 @@ def neutral_regression():
     print("Neutral counterexample, normalization, and 175 monotone plateau controls")
 
 
+def benchmark():
+    print("Toy exact oracle: product of independent binary diagonals, "
+          "given deletion set, median of three repeats")
+    for n in (12, 16, 18):
+        universe = (1 << n) - 1
+        hierarchy = random_hierarchy(tuple(sites(universe)), Random(777 + n))
+        exceptions = ((1 << (n - 1)) | 3, 0b110110, (1 << (n - 2)) | 0b110000)
+        assert not hierarchy.intersection(exceptions)
+        full = tuple(sorted(hierarchy | set(exceptions)))
+
+        def score(cut):
+            return 1 << sum(split(s, cut) for s in full)
+
+        def sample(f):
+            t = perf_counter()
+            result = f()
+            return result, perf_counter() - t
+
+        candidate = [sample(lambda: first_minimum(universe, full, exceptions, score))
+                     for _ in range(3)]
+        exhaustive = [sample(lambda: min((score(s), s) for s in proper_cuts(universe)))
+                      for _ in range(3)]
+        assert all(found[0] == exhaustive[0][0] for found, _ in candidate)
+        print(f"n={n}: {candidate[0][0][1]} vs {(1 << (n - 1)) - 1:,} evaluations; "
+              f"{median(t for _, t in candidate) * 1e3:.2f} vs "
+              f"{median(t for _, t in exhaustive) * 1e3:.2f} ms")
+
+
 if __name__ == '__main__':
     start = perf_counter()
     families()
     dag_checks()
     neutral_regression()
     print(f"All checks passed in {perf_counter() - start:.2f} s")
+    if '--bench' in argv:
+        benchmark()
