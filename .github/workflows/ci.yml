@@ -30,10 +30,16 @@ jobs:
       - run: cargo +stable test --workspace --locked --release
       - run: cargo +stable doc --workspace --locked --no-deps
       - run: python tools/independent_numeric_oracles.py --check
+      - run: python tools/alpha2_decimal_oracle.py --check
       - run: python .github/scripts/verify_package.py
       - name: Fetch the stable and alpha.1 compatibility baselines
         run: git fetch --no-tags --depth=1 origin 3c93737e6ca7524a67ac64bdbbb6c412d710910a 88993e1a93db284091d920d1029447f4359c6657
       - run: rustup toolchain install 1.85.0 --profile minimal
+      - name: Run alpha.2 verification and executable research examples on Rust 1.85
+        run: |
+          cargo +1.85.0 test --locked --release --test alpha2_verification --test min_cut --test planar_cuts --test expression_sensitivity
+          cargo +1.85.0 run --locked --release --example explain_spectral_gap
+          cargo +1.85.0 run --locked --release --example expression_movement
       - name: Run current, stable and alpha.1 consumers on Rust 1.85
         env:
           RUSTUP_TOOLCHAIN: 1.85.0

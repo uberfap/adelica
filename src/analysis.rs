@@ -170,27 +170,37 @@ impl CutRank {
             (None, None) => {
                 let a = digits(self.factors());
                 let b = digits(other.factors());
-                a.len()
-                    .cmp(&b.len())
-                    .then_with(|| a.iter().rev().cmp(b.iter().rev()))
+                compare_rank_digits(&a, &b)
             }
         }
     }
 }
 
-// Positive integers in base 2^32, least significant digit first. A digit
-// times a u32 plus a one-digit carry always fits in u64.
+// Positive integers in base 2^32, least significant digit first.
+pub(crate) fn compare_rank_digits(a: &[u32], b: &[u32]) -> Ordering {
+    a.len()
+        .cmp(&b.len())
+        .then_with(|| a.iter().rev().cmp(b.iter().rev()))
+}
+
+// A digit times a u32 plus a one-digit carry always fits in u64.
+// The caller appends the nonzero carry, after any resource checks.
+pub(crate) fn multiply_rank_digits(digits: &mut [u32], factor: u32) -> u32 {
+    let mut carry = 0u64;
+    for digit in digits {
+        let value = u64::from(*digit) * u64::from(factor) + carry;
+        *digit = value as u32;
+        carry = value >> 32;
+    }
+    carry as u32
+}
+
 fn digits(factors: &[u32]) -> Vec<u32> {
     let mut result = vec![1u32];
     for &factor in factors {
-        let mut carry = 0u64;
-        for digit in &mut result {
-            let value = u64::from(*digit) * u64::from(factor) + carry;
-            *digit = value as u32;
-            carry = value >> 32;
-        }
+        let carry = multiply_rank_digits(&mut result, factor);
         if carry != 0 {
-            result.push(carry as u32);
+            result.push(carry);
         }
     }
     result
