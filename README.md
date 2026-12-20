@@ -1,11 +1,24 @@
 # adelica
 
+[![crates.io](https://img.shields.io/crates/v/adelica?include_prereleases&color=black)](https://crates.io/crates/adelica)
 [![CI](https://github.com/uberfap/adelica/actions/workflows/ci.yml/badge.svg)](https://github.com/uberfap/adelica/actions/workflows/ci.yml)
 [![License MIT](https://img.shields.io/badge/license-MIT-black)](https://github.com/uberfap/adelica/blob/main/LICENSE)
 
-A Rust library for computational arithmetic tensor geometry.
+Adelica is a dependency-free Rust library for arithmetic tensor geometry.
+It computes the geometric cost of sharing an index across planar sites
+when you supply half the perimeter of their convex hull.
 
-**0.1.0-alpha.1** · [Roadmap](https://github.com/uberfap/adelica/issues/1) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+[Release notes](https://github.com/uberfap/adelica/releases/tag/v0.1.0-alpha.1) · [Roadmap](https://github.com/uberfap/adelica/issues/1) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+
+## Install
+
+Add the [first prerelease](https://crates.io/crates/adelica/0.1.0-alpha.1) to a Rust project.
+
+```sh
+cargo add adelica@=0.1.0-alpha.1
+```
+
+The exact version keeps the example reproducible as the API evolves.
 
 ## What does a shared bit cost?
 
@@ -29,12 +42,20 @@ two sites, supply their distance. For a single site, supply zero.
 
 The current API accepts a precomputed length and a positive `u32` cardinality.
 It returns a floating-point estimate or `None` on invalid input or overflow.
-Computing the hull from coordinates is planned. The cost alone does not
-establish that a particular network can realize the sharing.
+The cost alone does not establish that a particular network can realize the sharing.
+
+| Configuration | First argument | Index values | Cost |
+| --- | ---: | ---: | ---: |
+| Single site | 0 | 8 | 0 |
+| Wire of length 5 | 5 | 8 | 15 |
+| Unit equilateral triangle | 1.5 | 2 | 1.5 |
+
+[The next milestone](https://github.com/uberfap/adelica/issues/1) covers computing
+the hull and cost directly from coordinates.
 
 ## Run locally
 
-Use stable Rust with Cargo. The library has no external dependencies.
+Use stable Rust with Cargo to test the current source and open the API documentation.
 
 ```sh
 git clone https://github.com/uberfap/adelica.git

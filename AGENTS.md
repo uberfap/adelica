@@ -26,7 +26,11 @@ Use GitHub from the first implementation batch, not as an afterthought. The code
 
 ### Issues
 
-Create a meaningful issue before each substantial feature, defect, research effort, or release milestone. First search for existing issues to avoid duplicates. Use an appropriate title, scope, motivation, acceptance checklist, constraints, relevant dependencies and links to previous work. Include measurable criteria when possible. Use milestone/labels/assignees when helpful and available; do not invent administrative conventions or assign people without reason.
+Create a meaningful issue before each substantial feature, defect, research effort, or release milestone. First search for existing issues to avoid duplicates. Use an appropriate title, scope, motivation, acceptance checklist, constraints, relevant dependencies and links to previous work. Include measurable criteria when possible. Use milestones and assignees when relevant.
+
+**Label every GitHub issue.** Apply at least one accurate type label at creation or first triage, including tracking issues and issues opened by contributors. Use `bug` for defects, `enhancement` for features, `documentation` for docs, `release` for publishing work and `question` for requests for clarification. Reuse existing labels and add area or priority labels only when applicable. Preserve relevant labels from other contributors.
+
+Recheck labels whenever scope changes and before closing or reopening an issue. Verify the saved labels on GitHub. Include open and closed issues in periodic `is:issue no:label` searches and backfill omissions. If permissions prevent labeling, report the issue link and intended labels.
 
 Distinguish a release gate from a future enhancement, a reproducible bug from an unverified observation, and research from production implementation. Record findings even when an experiment is rejected. Break large milestones into coherent issues with their own acceptance criteria. Avoid creating noise for every minor edit: small fixes may belong in an existing issue or PR.
 
