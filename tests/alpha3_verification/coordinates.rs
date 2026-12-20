@@ -231,3 +231,83 @@ fn singleton_zero_coordinate_derivative_and_invalid_root() {
     let same = Point::new(0., 0.).unwrap();
     assert!(Arena::new(vec![same, same]).is_err());
 }
+
+#[test]
+fn amplified_subnormal_directions_do_not_erase_normal_derivatives() {
+    let q = f64::from_bits(1);
+    let count = NonZeroU128::new(1 << 127).unwrap();
+    // The true y derivative is q*count/sqrt(10^2+q^2). At binary64
+    // precision the exact denominator is indistinguishable from 10.
+    let expected = q * (2_f64.powi(127) / 10.);
+    assert!(expected.is_normal());
+    for (pos, expected_y) in [
+        (vec![(0., 0.), (10., q)], vec![-expected, expected]),
+        (
+            vec![(0., 0.), (10., q), (20., 0.)],
+            vec![-expected / 2., expected, -expected / 2.],
+        ),
+    ] {
+        let mut a = geometry(&pos);
+        let ids: Vec<_> = (0..pos.len()).map(|i| a.site(i).unwrap()).collect();
+        let place = a.placement(&ids).unwrap();
+        let wire = a.push(place, binary()).unwrap();
+        let amplified = a
+            .push(
+                place,
+                Op::Power {
+                    child: wire,
+                    copies: count,
+                },
+            )
+            .unwrap();
+        let plan = a.plan(&[wire, amplified]).unwrap();
+        let s = plan.sensitivity().unwrap();
+        let ordinary = s.coordinate_gradient(wire).unwrap();
+        // Without amplification the true derivatives round to zero; not an
+        // indication of an exact zero or an instruction to force positivity.
+        assert_eq!(
+            ordinary
+                .components()
+                .iter()
+                .map(|g| g.1)
+                .collect::<Vec<_>>(),
+            vec![0.; pos.len()]
+        );
+        let checked = s.coordinate_gradient(amplified).unwrap();
+        for (u, y) in checked.components().iter().zip(expected_y) {
+            near(u.1, y, 3e-12 * y.abs());
+        }
+        if pos.len() == 3 {
+            assert_eq!(checked.components()[1].0, 0.);
+        }
+    }
+}
+
+#[test]
+fn truly_unrepresentable_coordinate_derivative_is_typed() {
+    // Nine compact powers give slope 2^(9*127), while the tiny wire length
+    // keeps the scalar height 2^(1143-1074) finite and exact.
+    let mut a = geometry(&[(0., 0.), (f64::from_bits(1), 0.)]);
+    let place = a
+        .placement(&[a.site(0).unwrap(), a.site(1).unwrap()])
+        .unwrap();
+    let mut root = a.push(place, binary()).unwrap();
+    for _ in 0..9 {
+        root = a
+            .push(
+                place,
+                Op::Power {
+                    child: root,
+                    copies: NonZeroU128::new(1 << 127).unwrap(),
+                },
+            )
+            .unwrap();
+    }
+    let plan = a.plan(&[root]).unwrap();
+    let s = plan.sensitivity().unwrap();
+    assert_eq!(s.height(root), Some(2_f64.powi(69)));
+    assert!(matches!(
+        s.coordinate_gradient(root),
+        Err(CoordinateSensitivityError::Unrepresentable { .. })
+    ));
+}
