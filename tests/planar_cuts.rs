@@ -1,8 +1,8 @@
-use adelica::Point;
 use adelica::planar_cuts::{
     PlanarCut, PlanarCutBudget, PlanarCutError, PlanarCutMeasure, PlanarCutSeparation,
     planar_cut_measure, planar_cuts,
 };
+use adelica::{Point, semiperimeter};
 
 const BIG: PlanarCutBudget = PlanarCutBudget {
     max_pairs: 1024,
@@ -276,6 +276,13 @@ fn independently_exhaustive_realizable_masks_and_different_mass_formulations() {
         expected.sort_unstable_by(|a, b| a.side.cmp(&b.side));
         let swept = planar_cuts(&points, BIG).unwrap();
         assert_eq!(swept.len(), expected.len(), "{sites:?}");
+        if !swept.is_empty() {
+            let mass_sum = swept
+                .iter()
+                .map(|cut| cut.measure.estimated_mass.unwrap())
+                .sum();
+            close(mass_sum, semiperimeter(&points).unwrap());
+        }
         for (got, want) in swept.into_iter().zip(expected) {
             assert_eq!(got.side, want.side, "{sites:?}");
             assert_eq!(got.measure.separation, PlanarCutSeparation::Strict);
@@ -285,4 +292,55 @@ fn independently_exhaustive_realizable_masks_and_different_mass_formulations() {
             );
         }
     }
+}
+
+#[test]
+fn binary_similarities_and_rotation_preserve_masks_and_scale_masses() {
+    let source = [
+        (1., 1.),
+        (1., 3.),
+        (0., -3.),
+        (-3., 1.),
+        (5., -4.),
+        (1., 1.),
+        (3., 2.),
+    ];
+    let base: Vec<_> = source.iter().map(|&(x, y)| p(x, y)).collect();
+    let expected = planar_cuts(&base, BIG).unwrap();
+    for power in [-1022, -500, 500, 1018] {
+        let scale = 2.0_f64.powi(power);
+        let points: Vec<_> = source
+            .iter()
+            .map(|&(x, y)| p((-y + 2.) * scale, (x - 1.) * scale))
+            .collect();
+        let got = planar_cuts(&points, BIG).unwrap();
+        assert_eq!(got.len(), expected.len());
+        for (a, b) in got.iter().zip(&expected) {
+            assert_eq!(a.side, b.side);
+            close(
+                a.measure.estimated_mass.unwrap() / scale,
+                b.measure.estimated_mass.unwrap(),
+            );
+        }
+    }
+}
+
+#[test]
+fn prescribed_cut_rejects_malformed_partitions_and_pair_budget() {
+    let points = [p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0)];
+    assert_eq!(
+        planar_cut_measure(&points, &[false, true], 3),
+        Err(PlanarCutError::PartitionLength {
+            expected: 3,
+            actual: 2
+        })
+    );
+    assert_eq!(
+        planar_cut_measure(&points, &[false; 3], 3),
+        Err(PlanarCutError::TrivialPartition)
+    );
+    assert_eq!(
+        planar_cut_measure(&points, &[false, true, true], 1),
+        Err(PlanarCutError::DifferenceBudget)
+    );
 }

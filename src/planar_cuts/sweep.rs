@@ -2,9 +2,11 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 
 use super::{
-    PlanarCutError, PlanarCutMeasure, PlanarCutSeparation, Scale, Vector, component, support_arc,
+    PlanarCutError, PlanarCutMeasure, PlanarCutSeparation, Scale, Vector, component, signed_sum,
+    support_arc,
 };
 use crate::Point;
+use crate::geometry::product;
 
 /// Independent limits on pair work and retained cut-mask memory.
 ///
@@ -177,7 +179,7 @@ fn reserved<T>(capacity: usize) -> Result<Vec<T>, PlanarCutError> {
 
 fn choose_two(n: usize) -> Option<usize> {
     let m = n.saturating_sub(1);
-    if n % 2 == 0 {
+    if n & 1 == 0 {
         (n / 2).checked_mul(m)
     } else {
         n.checked_mul(m / 2)
@@ -203,10 +205,25 @@ impl Pair {
         // Both normal Y-components are strictly positive. On that open
         // semicircle, the cross-product sign is exactly the reverse of
         // angle order; no atan2 or rounded coordinate difference is used.
-        self.normal(points)
-            .cross(other.normal(points))
-            .sign
-            .reverse()
+        // Rotating both pair vectors by pi/2 preserves their cross
+        // product. The specialized eight-term expansion skips absent
+        // components during the O(p log p) event sort.
+        let (ax, ay) = points[self.left].coordinates();
+        let (bx, by) = points[self.right].coordinates();
+        let (cx, cy) = points[other.left].coordinates();
+        let (dx, dy) = points[other.right].coordinates();
+        signed_sum([
+            product(bx, dy),
+            product(-bx, cy),
+            product(-ax, dy),
+            product(ax, cy),
+            product(-by, dx),
+            product(by, cx),
+            product(ay, dx),
+            product(-ay, cx),
+        ])
+        .sign
+        .reverse()
     }
 }
 
