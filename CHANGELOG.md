@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.4.0-rc.1 — 2026-12-20
+
+- Freeze the production API at the scope of 0.4.0-alpha.2. No research
+  algorithms are included.
+- Provide dense and sparse explicit tensors with checked coordinates,
+  axis permutations, conversions and flattenings, exact matrix ranks over
+  ℚ, F₂ and F₃, and bounded materialization of the checked structured grammar.
+- Find exact canonical minimum-rank proper cuts for jointly laminar
+  expressions, including arbitrary-width ties and crossing witnesses
+  for unsupported inputs.
+- Verify rational anchored lower-bound certificates without treating them
+  as witnesses of a feasible placement or attainment. The examples
+  demonstrate an attained optimum and an unattained infimum.
+- Document the end-to-end workflows and keep the 0.3.0 stable pin, existing
+  structured APIs, Rust 1.85 support and zero production dependencies.
+  Almost-laminar optimization, alternative sparse-rank kernels and automatic
+  certificate search are not part of this candidate.
+
 ## 0.4.0-alpha.2 — 2026-12-20
 
 - Find the exact canonical minimum-rank cut for jointly laminar structured
