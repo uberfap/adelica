@@ -1,6 +1,8 @@
 #![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 
+mod analysis;
+pub use analysis::{Cut, CutExtrema, CutLimit};
 mod cost;
 pub use cost::{product_cost, semiperimeter, site_cost};
 mod geometry;

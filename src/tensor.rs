@@ -55,6 +55,11 @@ pub struct TensorProduct {
 }
 
 impl TensorProduct {
+    /// Number of sites, including isolated sites and coincident locations.
+    pub fn site_count(&self) -> usize {
+        self.points.len()
+    }
+
     /// Site IDs are zero-based positions. Coincident sites retain distinct IDs.
     /// The product with no indices has cost zero and flattening rank one.
     pub fn new(points: impl Into<Vec<Point>>) -> Self {

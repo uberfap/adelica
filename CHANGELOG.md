@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 0.1.0-alpha.4
+
+- Stream nontrivial cuts up to complement with an explicit caller limit.
+- Find minimum and maximum ranks with deterministic witness partitions.
+- Compare factorized ranks exactly beyond the range of u128.
+
 ## 0.1.0-alpha.3 — 2026-12-20
 
 - Use plain Markdown and Unicode for the cost formula on mobile and package pages.
