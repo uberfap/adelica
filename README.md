@@ -24,10 +24,10 @@ Add [adelica 0.4.0](https://crates.io/crates/adelica/0.4.0) to a Rust project.
 cargo add adelica@=0.4.0
 ```
 
-To try the [0.5.0-alpha.1 prerelease](https://crates.io/crates/adelica/0.5.0-alpha.1), pin it explicitly:
+To try the [0.5.0-alpha.2 prerelease](https://crates.io/crates/adelica/0.5.0-alpha.2), pin it explicitly:
 
 ```sh
-cargo add adelica@=0.5.0-alpha.1
+cargo add adelica@=0.5.0-alpha.2
 ```
 
 Requires Rust 1.85 or newer. Existing `TensorProduct` consumers can update
@@ -497,6 +497,16 @@ components use the existing bounded exact backend, which may reject a block
 that exceeds its limits. The ordinary `SparseMatrix::rank` method is unchanged.
 
 This API is available in 0.5.0-alpha.1, not the stable 0.4.0 package.
+
+## Caller-selected cubic pivot (0.5.0-alpha.2)
+
+`explicit::cubic_pivot` performs one exact sparse pivot over ℚ, F₂ or F₃.
+Both pivot axes must have three live entries, and at least one of the
+four Schur targets must already be live. The returned residual keeps
+the input shape with the pivot row and column zeroed; its rank plus
+one is the input rank over the selected field. The operation has
+explicit limits, and does not change default rank or choose a pivot
+automatically.
 
 ## Canonical laminar cuts and anchored certificates
 

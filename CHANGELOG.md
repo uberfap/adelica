@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0-alpha.2 — 2026-12-21
+
+- Add a caller-selected bounded exact cubic pivot over ℚ, F₂ and F₃.
+  Return an exact sparse residual and count overlaps and cancellations.
+- Verify with same-support sign-flip controls that a chosen pivot can
+  expose leaf elimination without changing exact rank.
+- Keep default rank, automatic pivot selection, and stable 0.4.0 unchanged.
+
 ## 0.5.0-alpha.1 — 2026-12-21
 
 - Add opt-in exact sparse support decomposition, degree-one peeling and
