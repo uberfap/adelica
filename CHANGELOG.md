@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 0.2.0-alpha.1
+
+- Compute directional costs from support widths or a sweep of projected sites.
+- Inspect tied projection groups through their gap endpoints and exact cut ranks.
+- Estimate geometric cost by midpoint quadrature and compare it with the hull calculation.
+
 ## 0.1.0 — 2026-12-20
 
 The first non-prerelease of adelica provides a dependency-free Rust API for
