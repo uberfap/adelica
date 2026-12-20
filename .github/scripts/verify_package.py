@@ -17,13 +17,16 @@ def metadata(root, *options):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--registry-sha", help="Require a registry crate from this Git commit")
-    parser.add_argument("--compat-readme-rev", help="Also run examples from a pinned Git commit")
+    parser.add_argument(
+        "--compat-readme-rev",
+        action="append",
+        default=[],
+        help="Also run examples from a pinned Git commit; accepts multiple revisions",
+    )
     args = parser.parse_args()
-    if args.compat_readme_rev and (
-        len(args.compat_readme_rev) != 40
-        or any(c not in "0123456789abcdef" for c in args.compat_readme_rev)
-    ):
-        parser.error("--compat-readme-rev requires a full lowercase Git SHA")
+    for rev in args.compat_readme_rev:
+        if len(rev) != 40 or any(c not in "0123456789abcdef" for c in rev):
+            parser.error("--compat-readme-rev requires a full lowercase Git SHA")
     root = Path(__file__).resolve().parents[2]
     workspace = metadata(root, "--locked", "--no-deps")
     version = next(p["version"] for p in workspace["packages"] if p["name"] == "adelica")
@@ -59,15 +62,17 @@ def main():
         if not examples:
             raise SystemExit("No Rust examples found")
         current_count = len(examples)
-        if args.compat_readme_rev:
+        compatibility_counts = []
+        for rev in args.compat_readme_rev:
             baseline = subprocess.check_output(
-                ["git", "show", f"{args.compat_readme_rev}:README.md"], cwd=root
+                ["git", "show", f"{rev}:README.md"], cwd=root
             ).decode("utf-8")
             old_examples = [
                 block.split("```", 1)[0] for block in baseline.split("```rust\n")[1:]
             ]
             if not old_examples:
                 raise SystemExit("No Rust examples found in the compatibility README")
+            compatibility_counts.append((rev, len(old_examples)))
             examples.extend(old_examples)
         main_rs.write_text(
             "fn main() {\n" + "\n".join("{" + body + "}" for body in examples) + "\n}",
@@ -75,8 +80,8 @@ def main():
         )
         subprocess.run(["cargo", "run", "--release", "--locked", "--offline"], cwd=consumer, check=True)
         print(f"Verified adelica {version} and {current_count} packaged examples")
-        if args.compat_readme_rev:
-            print(f"Verified {len(examples) - current_count} compatibility examples at {args.compat_readme_rev}")
+        for rev, count in compatibility_counts:
+            print(f"Verified {count} compatibility examples at {rev}")
 
 
 if __name__ == "__main__":

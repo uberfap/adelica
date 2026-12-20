@@ -43,6 +43,8 @@
 //! ```
 
 mod arena;
+#[path = "sensitivity/block_policy.rs"]
+pub(crate) mod block_policy;
 mod evaluation;
 mod plan;
 
@@ -53,4 +55,16 @@ mod exact;
 pub use exact::{
     ExactInvariant, ExpressionInvariants, InvariantError, InvariantLimits, expression_cut_rank,
     expression_invariants, expression_support_count,
+};
+
+mod sensitivity;
+pub use sensitivity::{
+    ExpressionSensitivity, FrozenPolicyTransfer, LogMagnitude, ScalarAdjoints, SensitivityError,
+};
+
+mod gap;
+pub use gap::{
+    RankProfileMismatch, SpectralGapCell, SpectralGapContribution, SpectralGapCut,
+    SpectralGapDiagnostics, SpectralGapEquality, SpectralGapError, SpectralGapLimits,
+    SpectralGapRefinement, spectral_gap_diagnostics,
 };

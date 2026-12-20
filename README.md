@@ -8,7 +8,7 @@ adelica is a dependency-free Rust library for arithmetic tensor geometry.
 It estimates sharing costs across planar sites and computes exact cut ranks
 for products of independent shared indices.
 
-[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.2.0) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.2.0) · [Latest preview](https://github.com/uberfap/adelica/releases/tag/v0.3.0-alpha.2) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
 
 ## Install
 
@@ -310,13 +310,13 @@ so a mathematically valid input close to the cutoff can be rejected. An
 accepted evaluation reports a floating-point estimate, not a certificate
 for the decomposition.
 
-## Placement-aware expressions (0.3.0-alpha.1)
+## Placement-aware expressions (0.3.0-alpha.2)
 
 The preview adds a checked expression DAG for the nonzero shared-index model.
 The stable release and existing API remain available.
 
 ```sh
-cargo add adelica@=0.3.0-alpha.1
+cargo add adelica@=0.3.0-alpha.2
 ```
 
 The expression engine supports units, shared diagonals, explicit trivial
@@ -359,6 +359,49 @@ Local dimensions, ambient entry counts, nonzero counts, squared Frobenius
 norms in the supported 0/1 basis, and flattening ranks use exact integers
 within the supplied limits. Geometry, logarithms and spectral costs are
 floating-point estimates, not numerical certificates.
+
+## Explain a spectral gap
+
+Run `cargo run --example explain_spectral_gap` from the source checkout.
+For the 3–4–5 triangle, the full-block sum of padded binary AB and AC
+has exact singleton cut ranks 4, 3, 3 and estimated cut masses 1, 2, 3.
+The spectral cost is about 9.51443; integrating the logarithmic ranks
+gives about 9.92481. The diagnostic reports an exact mismatch of child
+rank ratios and breaks the roughly 0.41038 gap into local contributions.
+Two identical AB blocks attain equality at 9.
+
+`spectral_gap_diagnostics` keeps an exact positive cut and rank even
+when its mass estimate is unavailable. Use the equality or strictness
+witness, not a threshold on the estimated gap. Optional cut labels let
+you inspect how revealing more cut information changes the score.
+
+For a supported expression `root` in `arena`, inspect an exact witness and
+the estimated costs separately:
+
+```rust
+use adelica::{Point, expression::{Arena, Op, SpectralGapEquality, SpectralGapLimits, spectral_gap_diagnostics}};
+use std::num::NonZeroU32;
+
+let mut arena = Arena::new(vec![Point::new(0., 0.).unwrap(), Point::new(1., 0.).unwrap()]).unwrap();
+let sites = [arena.site(0).unwrap(), arena.site(1).unwrap()];
+let placement = arena.placement(&sites).unwrap();
+let wire = arena.push(placement, Op::Diagonal { cardinality: NonZeroU32::new(2).unwrap() }).unwrap();
+let report = spectral_gap_diagnostics(&arena, wire, SpectralGapLimits::default(), None).unwrap();
+assert!(matches!(report.equality, SpectralGapEquality::Equal));
+assert_eq!(report.cuts[0].rank.checked_value(), Some(2));
+```
+
+`ExpressionPlan::sensitivity` reports grouped block probabilities and
+scalar sensitivities, and checks reuse of a policy on another placement
+with matching labeled expression topology. See `expression_movement`
+for a runnable example. Its estimate of policy regret is not a
+site-coordinate gradient or an interval certificate.
+
+For independent shared-index products, `TensorProduct::minimum_cut`
+finds the exact nontrivial minimum with a polynomial number of oracle
+scores and explicit limits. It preserves the legacy first-mask tie
+rule. It does not find the maximum or apply to general expression
+DAGs; their logarithmic cut rank need not be submodular.
 
 ## Run locally
 

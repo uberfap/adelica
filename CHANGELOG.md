@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.0-alpha.2 — 2026-12-20
+
+- Explain spectral gaps on checked planar expression DAGs: enumerate
+  realizable cuts, report exact ranks and equality or mismatch witnesses,
+  estimate the integrated log rank, and attribute the gap to local
+  reverse-KL terms. Optional cut labels expose gains from refining a
+  cut observation.
+- Enumerate positive-support planar cuts by sweeping exact projection
+  events rather than scanning all abstract bipartitions. Unavailable
+  floating-point masses do not erase positive cuts.
+- Analyze grouped block policies, scalar sensitivities, and the loss
+  from reusing a policy on a compatible new placement.
+- Find exact minimum nontrivial cuts of independent shared-index products
+  with a bounded polynomial-oracle routine. Legacy exhaustive methods
+  and their first-mask tie semantics remain intact.
+
+The stable installation is still 0.2.0. Rust 1.85 remains supported.
+Floating-point diagnostics are not certified enclosures; geometric
+site-coordinate gradients and general-expression minimum-cut search
+are not provided. Certified numerics and stronger direct-sum minimum
+bounds remain separate research.
+
 ## 0.3.0-alpha.1 — 2026-12-20
 
 - Build checked, placement-aware expression DAGs with shared diagonals,
