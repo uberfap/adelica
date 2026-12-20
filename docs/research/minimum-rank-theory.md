@@ -29,6 +29,11 @@ $$
 
 This is the rank law for graph/shared-index tensors in ATG §2; the
 weighted hypergraph cut representation for $\log r_j$ follows. For a
+nonempty support $E$, its split indicator is the sum of the two
+coverage indicators for $S$ and $V\setminus S$, minus 1. Each
+coverage indicator is submodular (also after complementing its
+argument), so nonnegative weighted combinations are submodular.
+For a
 positive counted full-block sum of products on $V$ (explicitly padding
 each child first), any proper cut splits the copy labels on both sides.
 The flattening matrix is block diagonal, so
@@ -96,6 +101,11 @@ minimum of (3) when every grouped support is its own chain. Merging
 chains only when their union is still a chain weakly strengthens that
 pointwise surrogate because the exact chain product retains additional
 nonnegative terms. No effort to optimize the chain partition is assumed.
+For a small strict example, on three sites take three products, each
+consisting of a full binary diagonal and one of the three binary
+pair wires, and sum them in full blocks. For every proper cut its
+three ranks are $4,4,2$ in some order; (2) gives the exact sum 10,
+whereas singleton chains in (3) give 8.
 
 ## 2. The recursive pair certificate $L_3$
 
@@ -260,5 +270,5 @@ assert reproducibility outside the bounded fixtures.
 [egt]: https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf
 [gh]: https://epubs.siam.org/doi/10.1137/0109047
 [lawler]: https://doi.org/10.1002/net.3230030306
-[queyranne]: https://www.iaorifors.com/paper/27034
+[queyranne]: https://doi.org/10.1007/BF01585863
 [i76]: https://github.com/uberfap/adelica/issues/76
