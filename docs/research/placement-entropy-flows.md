@@ -158,6 +158,182 @@ positive deterministic coefficients from the root. When a scale
 is zero the same linear description allows ties and inaccessible
 branches without imposing a particular choice there.
 
+## What is lost by reusing a reference policy?
+
+Take a reference placement X and a policy q chosen from its local
+maximizers. At a new placement Y, reuse q without changing any
+weights λ(q). Then G_q(X) = H(X), and
+
+```text
+H(Y)−H(X) = [G_q(Y)−G_q(X)] + Σ_{v∈B} λ_v(q) r_v(Y).
+```
+
+The first bracket is a weighted geometric calculation with no new
+softmaxes; the second is an exact nonnegative loss. A feasible
+placement with a fully collapsed block has all its child heights
+zero, so its target residual is zero regardless of the frozen
+distribution there. At positive scales on both placements the
+loss vanishes exactly when the two local Gibbs vectors agree at
+each block of positive frozen reach. Equivalently, the vectors of
+normalized child heights h_j/t differ by one common additive
+constant at each such block. Matching only the maximizing index
+is insufficient.
+
+There are explicit local bounds on the loss. For a block with
+positive endpoint scales put z_j = h_j(Y)/t_v(Y)−h_j(X)/t_v(X).
+Since p(Y) is the exponential tilt of q=p(X),
+
+```text
+D₂(q || p(Y)) = log₂ E_q 2^z − E_q z
+              ≤ (ln 2) (max z−min z)²/8.
+```
+
+For the bound, the centered log moment has value and first
+derivative zero at 0 and second derivative ln(2) times the
+variance under its tilted measure. The variance is at most one
+quarter of the square of the range, so integrate from 0 to 1.
+The constant is sharp locally in the scalar model at equal
+two-group heights with infinitesimal opposite changes. Also, for
+any frozen distribution q and positive target scale,
+
+```text
+D₂(q || p(Y)) ≥ [2/ln(2)] TV(q,p(Y))².
+```
+
+To see this, coarsen to the event {j:q_j≥p_j(Y)} by the log-sum
+inequality; its probability difference is TV. The binary
+divergence, as a function of its first probability, has second
+derivative at least 4/ln(2) and is stationary at equality. These
+inequalities give a weighted quadratic upper bound from normalized
+height shifts, and a reach-and-scale-weighted lower bound from policy
+changes. Use the exact zero-scale residual rather than dividing by
+a zero scale. A small global loss need not control a barely reached
+node's policy or a node with a tiny target scale.
+
+For pure block branching (allowing only single-edge coefficient-one
+deterministic steps), each λ_v is the probability of visiting v
+under q. On complete occurrence paths the chain rule gives
+D₂(Q || P) = Σ_v λ_v(q)D₂(q_v || p_v); a path can visit a vertex
+at most once even when distinct paths merge there. Thus if all
+block scales equal t>0 the loss is t times that path divergence.
+For different positive scales it is between the smallest and
+largest scale times the path divergence, but generally is not
+the root scale times it. In a fork with two reachable positive-scale
+block nodes at different scales, alter only one block's policy
+while keeping all others optimal. The loss-to-path-divergence
+ratio is that block's scale; choosing the other block changes it.
+
+Products and powers invalidate the single-path probability
+interpretation even if all scales agree. An explicit planar
+example uses three collinear sites (0,a,1) and a full block
+sum of a unit and a 16-valued wire on the first two sites.
+On moving a=1/2 to a=3/4, the group probabilities change from
+(1/5,4/5) to (1/9,8/9); the wire is larger at both. The full
+scale remains one. Frozen-policy loss is log₂(9/5)−4/5>0.
+A root n-fold product of this same stored node has exactly n
+times the loss, since its incoming reach weight is n.
+
+## Dual geometric force bodies
+
+For each placement support J write B_J for the compact symmetric
+convex force body whose support function is Δ_J. Explicitly it is
+the set of covectors g such that g·Z ≤ Δ(Z_J) for every labeled
+placement vector Z. It is closed, convex, symmetric and bounded,
+since Δ is a finite seminorm in a finite-dimensional space.
+For a witness attaining Δ(X_J), in every direction u(θ) for
+0 ≤ θ ≤ π choose maximizing/minimizing labels i_+(θ), i_−(θ)
+of the projections of X_J, breaking ties measurably. Then set
+
+```text
+g = (1/2) ∫₀^π (e_{i_+(θ)}−e_{i_−(θ)}) ⊗ u(θ) dθ.
+```
+
+The integrand is bounded and measurable. Its application to any
+Z is at most that direction's width of Z_J, and application to X
+equals that width. The planar perimeter formula proves both g ∈ B_J
+and g·X = Δ(X_J). This argument permits coincident labels and uses
+the continuous scalar geometry from [the previous note][previous].
+
+Each feasible flow specifies **nonnegative** geometric coefficients:
+c_v = λ_v log₂ d at a diagonal, c_v = Φ_v(λ_v,x_v) at a
+block, and no coefficient at other nodes. Attach J_v to each such
+occurrence. Its frozen geometric value and a corresponding force
+body are
+
+```text
+G_q(X) = Σ_v c_v Δ(X_{J_v}),
+C(q) = Σ_v c_v B_{J_v}.
+```
+
+The sums are over nodes, not over expanded paths. The sum of bodies
+is a Minkowski sum, and C(q) has support G_q. The **union** of
+C(q) over feasible flows is already compact and convex, with no
+extra convex hull needed. Compactness follows from the continuity
+of Φ and the compactness of the flow polytope and of the B_J.
+For convexity, mix any two feasible flows. At a diagonal the
+coefficient is linear in the flow; at a block it is concave, so
+the mixed coefficient is at least the mix of the old coefficients.
+Since every B_J is convex and contains zero, the mix of two
+points from the old scaled bodies belongs to the mixed scaled body
+at every node, and hence at their Minkowski sum. The exact
+entropy-flow formula then makes the support of this union H.
+Thus the union is the full dual force body of H, by finite
+dimensional separation.
+
+In particular, at positive block scales **every** global supporting
+force at X comes from an optimal flow and a supporting force of
+Δ_{J_v} at X for each node with c_v>0. Indeed, take its
+representation in the union. Equality with H(X) forces both
+G_q(X)=H(X) and equality in each nonzero Minkowski term. The same
+description holds with the possibly nonunique optimal flows at zero
+scale. Conversely a choice of these witnesses always gives a
+global supporting force. If g=Σ_v c_v g_v is such a force at X,
+a change to Y has the exact nonnegative decomposition
+
+```text
+H(Y)−H(X)−g·(Y−X)
+  = Σ_v c_v [Δ(Y_{J_v})−Δ(X_{J_v})−g_v·(Y−X)]
+    + Σ_{v∈B} λ_v r_v(Y).
+```
+
+The first sum is the purely geometric support slack. The second
+measures changed choices of full blocks, using true target values
+and the old reach weights. Linear or reuse certificates can therefore
+be loose for different reasons. Equality requires every term of
+positive coefficient or positive reach to have zero slack.
+
+### Differentiability at positive block scales
+
+With all block scales positive, the optimal flow is unique. For a
+reachable diagonal d>1 the coefficient is positive; for a block
+with total multiplicity >1 it is also positive, since its per-copy
+Gibbs entropy is positive. Other terms do not matter. The
+supporting-force representation shows that H is differentiable at X
+if and only if every one of these active Δ_{J_v} is differentiable
+there: a sum of compact sets is a singleton if and only if each
+summand with positive coefficient is a singleton.
+
+For a finite labeled support J, Δ_J is differentiable exactly when
+each vertex of its convex hull occurs at a single label in J.
+An interior label, including a coincident interior one, does not
+cause nondifferentiability. To justify this, when all vertices
+are singly labeled the maximizing/minimizing projection labels
+are unique outside finitely many directions. The directional
+derivative of each finite maximum is the extremal velocity among
+its maximizing labels, and is bounded by the maximum velocity.
+Integration by dominated convergence gives a linear directional
+derivative, hence differentiability of the finite convex function.
+If an exposed vertex carries two labels, an open set of directions
+exposes that vertex as maximum or minimum. Choose a short interval
+there with one fixed sign, change only its selection between the
+two labels, and leave all other selections fixed. The difference
+between the resulting forces is nonzero: the signed unit-vector
+integral over such an interval is nonzero. Both still support the
+same Δ at X. This covers segment endpoints and also a fully
+collapsed support with at least two labels; a singleton is constant
+zero. Zero-temperature block nodes require the separate full
+optimal-flow description above, not the uniqueness argument.
+
 [ATG]: https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf
 [EG]: https://github.com/openai/math/blob/main/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf
 [NJG]: https://arxiv.org/abs/1705.07798
