@@ -8,7 +8,7 @@ adelica is a dependency-free Rust library for arithmetic tensor geometry.
 It estimates sharing costs across planar sites and computes exact cut ranks
 for products of independent shared indices.
 
-[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.2.0) · [Latest preview](https://github.com/uberfap/adelica/releases/tag/v0.3.0-alpha.2) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.2.0) · [Latest preview](https://github.com/uberfap/adelica/releases/tag/v0.3.0-alpha.3) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
 
 ## Install
 
@@ -310,13 +310,13 @@ so a mathematically valid input close to the cutoff can be rejected. An
 accepted evaluation reports a floating-point estimate, not a certificate
 for the decomposition.
 
-## Placement-aware expressions (0.3.0-alpha.2)
+## Placement-aware expressions (0.3.0-alpha.3)
 
 The preview adds a checked expression DAG for the nonzero shared-index model.
 The stable release and existing API remain available.
 
 ```sh
-cargo add adelica@=0.3.0-alpha.2
+cargo add adelica@=0.3.0-alpha.3
 ```
 
 The expression engine supports units, shared diagonals, explicit trivial
@@ -402,6 +402,42 @@ finds the exact nontrivial minimum with a polynomial number of oracle
 scores and explicit limits. It preserves the legacy first-mask tie
 rule. It does not find the maximum or apply to general expression
 DAGs; their logarithmic cut rank need not be submodular.
+
+## Enclosures, coordinate gradients and minimum-rank bounds
+
+The alpha.3 enclosure API is opt-in. It provides outward bounds for supported
+geometry and expression costs, without changing the existing estimate APIs.
+It distinguishes proved overflow from an unresolved upper bound and exhausted
+work. For example, a 3–4–5 distance is enclosed exactly:
+
+```rust
+use adelica::{Point, certified_costs::distance};
+
+let origin = Point::new(0., 0.).unwrap();
+let point = Point::new(3., 4.).unwrap();
+let enclosure = distance(origin, point).unwrap();
+assert_eq!(enclosure.lower(), 5.);
+assert_eq!(enclosure.upper(), 5.);
+```
+
+Run `cargo run --example certified_triangle` for a numerical enclosure of
+the strict AB/AC spectral gap and a separate coordinate-gradient check.
+`certified_two_term_gap` covers the documented small two-term class, not
+every expression. An interval that includes zero does not establish equality;
+an exact mismatch witness can still establish strictness.
+
+`ExpressionSensitivity::coordinate_gradient` estimates coordinate gradients
+at supported distinct labeled placements. At a collinear placement only
+the extreme sites contribute to half-perimeter. The gradient is not
+an interval certificate or a subgradient at coincident labels. Run
+`cargo run --example expression_anchored_gradient` for a constrained example
+with a known analytic optimum.
+
+`expression_minimum_rank_bounds` uses exact pair bounds and tests actual ranks
+of maximum-tree cuts. Run `cargo run --example minimum_rank_certificate`
+to see both an exact certificate and an open bracket. Equal endpoints
+certify a value, not the canonical minimizing partition. The procedure
+does not exhaust all cuts or solve general nonlinear optimization.
 
 ## Run locally
 

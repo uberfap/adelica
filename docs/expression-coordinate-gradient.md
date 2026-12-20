@@ -65,7 +65,10 @@ Coinciding labels remain typed errors at arena construction. A typed
 `CoordinateSensitivityError` distinguishes unavailable numerical
 components from errors in the scalar snapshot or rooted adjoints. Hull
 decisions are exact on the stored finite inputs; weights, directions
-and signed sums are binary64 estimates. Cancellation can reduce accuracy,
+and signed sums are binary64 estimates. Tiny nonzero edge components are
+kept in signed logarithmic form through the hull average and scalar
+weighting when direct normalization would round them to subnormal or zero.
+Cancellation can reduce accuracy,
 and intermediate overflow can return no result even if the exact final
 component is finite. Angles and coordinate positions near collisions
 are not entitled to a relative error bound.

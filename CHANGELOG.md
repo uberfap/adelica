@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.0-alpha.3 — 2026-12-20
+
+- Add opt-in outward enclosures for planar distances, half-perimeters,
+  positive integer logarithms and supported expression costs. Keep proved
+  overflow, unresolved bounds and work exhaustion distinct.
+- Certify the narrow two-term planar gap, preserving exact rank witnesses when
+  numerical bounds are inconclusive. The runnable AB/AC triangle gives both
+  a structural witness and a positive numerical lower bound.
+- Add coordinate-gradient estimates at distinct labeled placements, including
+  collinear endpoint forces, and an analytically controlled anchored example.
+- Check recursive exact pair bounds through a maximum spanning tree, and
+  report actual-rank upper witnesses under shared exact and scratch budgets.
+  Meeting endpoints certify the minimum value, not a canonical mask.
+- Extend independent directed-interval, geometric, dense-rank and package
+  checks. Preserve the stable 0.2.0 and both previous alpha consumers.
+
+Existing fast estimate APIs, Rust 1.85 support and the stable 0.2.0 install
+remain unchanged. General numerical certifiability, coordinate gradient
+certification and arbitrary nonlinear minimum-rank optimization are outside
+these additions.
+
 ## 0.3.0-alpha.2 — 2026-12-20
 
 - Explain spectral gaps on checked planar expression DAGs: enumerate

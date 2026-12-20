@@ -133,10 +133,10 @@ impl<'a> ExpressionSensitivity<'_, 'a> {
                     previous
                 } else {
                     let next = direction(point, hull[(i + 1) % n]).ok_or(failure)?;
-                    [(previous[0] + next[0]) * 0.5, (previous[1] + next[1]) * 0.5]
+                    [previous[0].half_sum(next[0]), previous[1].half_sum(next[1])]
                 };
                 for (sum, component) in accumulator[site.index()].iter_mut().zip(components) {
-                    let term = weighted(component, slope).ok_or(failure)?;
+                    let term = component.weighted(slope).ok_or(failure)?;
                     sum.add(term).ok_or(failure)?;
                 }
             }
@@ -163,34 +163,103 @@ fn cmp_points(a: Point, b: Point) -> std::cmp::Ordering {
         .expect("finite coordinates")
 }
 
-fn direction(a: Point, b: Point) -> Option<[f64; 2]> {
+#[derive(Clone, Copy)]
+enum Component {
+    Rounded(f64),
+    Logarithmic { sign: f64, log_abs: f64 },
+}
+
+impl Component {
+    fn log_parts(self) -> Option<(f64, f64)> {
+        match self {
+            Self::Rounded(x) => (x != 0.).then(|| (x.signum(), x.abs().log2())),
+            Self::Logarithmic { sign, log_abs } => Some((sign, log_abs)),
+        }
+    }
+
+    fn half_sum(self, other: Self) -> Self {
+        if let (Self::Rounded(a), Self::Rounded(b)) = (self, other) {
+            let sum = a + b;
+            if sum == 0. || sum.abs() >= 2. * f64::MIN_POSITIVE {
+                return Self::Rounded(sum * 0.5);
+            }
+            return Self::Logarithmic {
+                sign: sum.signum(),
+                log_abs: sum.abs().log2() - 1.,
+            };
+        }
+        let (left, right) = (self.log_parts(), other.log_parts());
+        let (Some(a), Some(b)) = (left, right) else {
+            return if let Some((sign, log_abs)) = left.or(right) {
+                Self::Logarithmic {
+                    sign,
+                    log_abs: log_abs - 1.,
+                }
+            } else {
+                Self::Rounded(0.)
+            };
+        };
+        let ((sign, hi), (other_sign, lo)) = if a.1 >= b.1 { (a, b) } else { (b, a) };
+        let delta = lo - hi;
+        // Work relative to the larger magnitude; exp_m1 retains an
+        // opposing-sign difference even when the ratio is close to one.
+        let correction = if sign == other_sign {
+            delta.exp2().ln_1p() * std::f64::consts::LOG2_E
+        } else if delta == 0. {
+            return Self::Rounded(0.);
+        } else {
+            (-(delta * std::f64::consts::LN_2).exp_m1()).log2()
+        };
+        Self::Logarithmic {
+            sign,
+            log_abs: hi + (correction - 1.),
+        }
+    }
+
+    fn weighted(self, slope: LogMagnitude) -> Option<f64> {
+        let value = match self {
+            Self::Rounded(x) => {
+                if x == 0. {
+                    return Some(0.);
+                }
+                if let Some(slope) = slope.estimate() {
+                    x * slope
+                } else {
+                    // A nonrepresentable total scale coefficient can still
+                    // give a representable Cartesian component.
+                    (slope.log2() + x.abs().log2()).exp2().copysign(x)
+                }
+            }
+            Self::Logarithmic { sign, log_abs } => (slope.log2() + log_abs).exp2().copysign(sign),
+        };
+        value.is_finite().then_some(value)
+    }
+}
+
+fn direction(a: Point, b: Point) -> Option<[Component; 2]> {
     let (a, b) = (a.coordinates(), b.coordinates());
     let (dx, dy) = (a.0 - b.0, a.1 - b.1);
     let scale = dx.abs().max(dy.abs());
     if !scale.is_finite() || scale == 0. {
         return None;
     }
-    // Normalize before hypot: the edge can be subnormal and its rounded
-    // length would otherwise give a badly nonunit direction.
+    // Normalize before hypot: the edge itself can be subnormal. If a
+    // particular normalized component is tiny, retain its sign and
+    // exponent until the hull average and scalar adjoint are applied.
     let (x, y) = (dx / scale, dy / scale);
     let length = x.hypot(y);
-    Some([x / length, y / length])
-}
-
-fn weighted(component: f64, slope: LogMagnitude) -> Option<f64> {
-    if component == 0. {
-        return Some(0.);
-    }
-    let value = if let Some(slope) = slope.estimate() {
-        component * slope
-    } else {
-        // A nonrepresentable total scale coefficient can still yield a
-        // representable individual Cartesian component.
-        (slope.log2() + component.abs().log2())
-            .exp2()
-            .copysign(component)
+    let component = |delta: f64, scaled: f64| {
+        let unit = scaled / length;
+        if delta != 0. && unit.abs() < f64::MIN_POSITIVE {
+            Component::Logarithmic {
+                sign: delta.signum(),
+                log_abs: delta.abs().log2() - scale.log2() - length.log2(),
+            }
+        } else {
+            Component::Rounded(unit)
+        }
     };
-    value.is_finite().then_some(value)
+    Some([component(dx, x), component(dy, y)])
 }
 
 #[derive(Clone, Copy, Default)]

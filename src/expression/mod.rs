@@ -75,3 +75,9 @@ pub use minimum_rank::{
     MinRankBounds, MinRankBoundsError, MinRankBoundsLimits, MinRankTreeEdge, MinRankWitness,
     expression_minimum_rank_bounds,
 };
+
+mod certified_gap;
+pub use certified_gap::{
+    CertifiedGapCut, CertifiedGapError, CertifiedGapLimits, CertifiedSmallCutMass,
+    CertifiedTwoTermGap, certified_small_cut_mass, certified_two_term_gap,
+};

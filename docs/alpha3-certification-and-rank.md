@@ -22,3 +22,37 @@ Complementary negative control: on three sites, sum the three products of the tw
 ## Release gate
 
 Require independent mathematical and numerical review, Linux and Windows on the exact candidate, Rust 1.85 package compatibility with 0.2.0 and the previous previews, strict Clippy and rustdoc, debug/release suites, independent adversarial oracles and clean registry consumers. Keep incomplete techniques isolated. A coherent feature alpha, not resolution of general open research, is the gate.
+
+## Convexity of the geometric scalar extension
+
+Fix the validated expression grammar and its labeled sites. As a scalar
+recurrence on coordinates, extend widths to configurations with coincident
+points without claiming a tensor-arena conversion at a collision. A width
+is the sum of two maxima of linear projections. Its half-turn integral
+(half-perimeter) is convex and positively homogeneous. Diagonals use
+nonnegative log-dimension weights, and lift, products and powers preserve
+convexity and positive homogeneity.
+
+For a positive-scale full block, the exact variational identity is
+
+```text
+h(t,h₁,…,hₖ) = max over group probabilities q
+  Σ qⱼ hⱼ + t Σ qⱼ log₂(mⱼ/qⱼ),
+with 0 log₂(m/0) interpreted as zero.
+```
+
+The entropy coefficient is nonnegative, since each mⱼ is at least one.
+For fixed q, composition with convex child heights and half-perimeter
+therefore gives a convex function of the coordinates. Taking its maximum
+preserves convexity. The same formula gives the continuous maximum-child
+extension at zero scale and preserves positive homogeneity. This proves
+convexity of the exact scalar extension; the arena's distinct-placement
+domain is not itself convex, and binary64 gradients do not certify an
+optimizer on an arbitrary feasible set.
+
+The independent theory branch #87 proves a stronger exact case for raw
+ranks: if all supports within each independent summand form an inclusion
+chain, the product rank minus one telescopes to a nonnegative weighted
+hypergraph cut function. This concerns that subclass only and does not
+turn the pairwise-bracket API into an optimizer for unrelated structured
+expressions.

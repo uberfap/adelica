@@ -251,3 +251,10 @@ fn three_stars_have_arbitrarily_weak_lower_bounds_with_large_dimensions() {
         }
     }
 }
+
+#[path = "alpha3_verification/certified.rs"]
+mod certified;
+#[path = "alpha3_verification/coordinates.rs"]
+mod coordinates;
+#[path = "alpha3_verification/rank_bounds.rs"]
+mod rank_bounds;

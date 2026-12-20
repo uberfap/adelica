@@ -40,3 +40,14 @@ with localcontext() as ctx:
     for name, results in [("collinear", collinear), ("nested", nested)]:
         for side, result in zip(("forward", "backward", "central"), results):
             print(f"{name}_{side}: {result:.30f}")
+
+    # Normalize in Decimal before multiplying the adjoint, avoiding
+    # subnormal binary64 intermediates that would lose the y component.
+    tiny = D(2)**-1074
+    power = D(2)**127
+    wire_y = power*tiny/length([D(0), D(0)], [D(10), tiny])
+    left_edge = length([D(0), D(0)], [D(10), tiny])
+    right_edge = length([D(10), tiny], [D(20), 3*tiny])
+    middle_y = power*(tiny/left_edge - 2*tiny/right_edge)/2
+    print(f"amplified_wire_y: {wire_y:.30E}")
+    print(f"amplified_triangle_middle_y: {middle_y:.30E}")

@@ -40,14 +40,17 @@ jobs:
       - run: cargo +1.85.0 run --locked --release --example explain_spectral_gap
       - run: cargo +1.85.0 run --locked --release --example expression_movement
       - name: Check alpha.3 core APIs on Rust 1.85
-        run: cargo +1.85.0 test --locked --release --test alpha3_verification --test certified_costs --test expression_coordinate_gradient --test minimum_rank_bounds
+        run: cargo +1.85.0 test --locked --release --test alpha3_verification --test certified_costs --test expression_coordinate_gradient --test minimum_rank_bounds --test certified_planar_gaps
       - run: cargo +1.85.0 run --locked --release --example minimum_rank_certificate
+      - run: cargo +1.85.0 run --locked --release --example certified_triangle
       - run: cargo +1.85.0 run --locked --release --example expression_anchored_gradient
       - run: cargo +1.85.0 build --locked --release --example certified_cost_probe
       - name: Run independent certified-cost checks
         env:
           CERTIFIED_COST_PROBE: ${{ runner.os == 'Windows' && 'target/release/examples/certified_cost_probe.exe' || 'target/release/examples/certified_cost_probe' }}
         run: python tools/certified_costs_oracle.py "${{ env.CERTIFIED_COST_PROBE }}"
+      - run: python tools/certified_planar_gap_oracle.py --check-rust
+      - run: python tools/alpha3_certified_reference.py --check
       - name: Run current and all three published baselines on Rust 1.85
         env:
           RUSTUP_TOOLCHAIN: 1.85.0
