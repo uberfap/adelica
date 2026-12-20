@@ -14,14 +14,14 @@ dense tensor.
 
 [Interactive example](https://uberfap.github.io/adelica/) · [API documentation](https://docs.rs/adelica) · [Examples](https://github.com/uberfap/adelica/tree/main/examples)
 
-[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.3.0) · [Latest preview](https://github.com/uberfap/adelica/releases/tag/v0.4.0-alpha.2) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.4.0) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
 
 ## Install
 
-Add [adelica 0.3.0](https://crates.io/crates/adelica/0.3.0) to a Rust project.
+Add [adelica 0.4.0](https://crates.io/crates/adelica/0.4.0) to a Rust project.
 
 ```sh
-cargo add adelica@=0.3.0
+cargo add adelica@=0.4.0
 ```
 
 Requires Rust 1.85 or newer. Existing `TensorProduct` consumers can update
@@ -328,8 +328,9 @@ for the decomposition.
 
 Build checked expressions for the nonzero shared-index model.
 
-Only the opt-in enclosure APIs provide certified numerical bounds, and only
-for their documented inputs. Coordinate gradients are floating-point estimates.
+The opt-in enclosure APIs certify supported intervals. Separately,
+`verify_anchored_lower_bound` checks a supplied exact rational lower-bound
+witness. Ordinary cost estimates and coordinate gradients are not certificates.
 A closed pairwise rank bracket certifies the minimum value, not the canonical
 minimizing cut. Work budgets are not wall-clock or total-memory limits.
 
@@ -453,15 +454,10 @@ to see both an exact certificate and an open bracket. Equal endpoints
 certify a value, not the canonical minimizing partition. The procedure
 does not exhaust all cuts or solve general nonlinear optimization.
 
-## Explicit tensors (0.4.0 preview)
+## Explicit tensors
 
-The preview adds checked dense and sparse tensors, flattening across any
-bipartition, and exact rank with an explicit choice of field. The recommended
-stable installation remains 0.3.0.
-
-```sh
-cargo add adelica@=0.4.0-alpha.2
-```
+adelica provides checked dense and sparse tensors, flattening across any
+bipartition, and exact rank with an explicit choice of field.
 
 ```rust
 use adelica::explicit::{DenseTensor, Field, Limits};
@@ -488,7 +484,7 @@ for arbitrary explicit tensors.
 
 ## Canonical laminar cuts and anchored certificates
 
-The preview's `expression_minimum_rank_laminar` finds the exact minimum
+The `expression_minimum_rank_laminar` finds the exact minimum
 proper cut rank and, among ties, the first root-local mask. It applies
 only when the effective shared-index supports and counted block-sum
 placements are jointly laminar: any two overlapping supports must be
@@ -518,6 +514,25 @@ limits. It returns a lower bound, not a minimizing placement or a
 certificate of attainment. Run `cargo run --example anchored_certificate`
 for a bound attained at 22 and a separate infimum at 16 that is not
 attained by a distinct-site placement.
+
+## Try the 0.4.0 workflows
+
+Use these runnable examples from the source checkout:
+
+- `cargo run --example explicit_flattening` compares the same matrix over ℚ
+  and F₂, then materializes a structured wire and checks its rank over all
+  three supported fields.
+- `cargo run --example laminar_materialized_rank` finds the canonical
+  laminar cut and compares its rank with both exhaustive search and explicit
+  flattening over ℚ, F₂ and F₃.
+- `cargo run --example anchored_certificate` verifies rational lower bounds
+  and keeps them separate from a feasible placement's numerical value. The
+  examples distinguish an attained optimum from an unattained infimum.
+
+Existing 0.3.0 consumers can update the version pin; the structured APIs
+are still available. Exact arithmetic has
+resource and overflow limits. The new APIs neither evaluate the spectrum of
+arbitrary explicit tensors nor solve placement optimization automatically.
 
 ## Run locally
 
