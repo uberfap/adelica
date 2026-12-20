@@ -1,5 +1,5 @@
 use crate::{TensorProduct, cost::sum_costs, semiperimeter};
-use std::fmt;
+use std::{fmt, num::NonZeroU128};
 
 /// Why a full-placement spectral direct sum could not be evaluated.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -58,18 +58,45 @@ impl std::error::Error for SpectralError {}
 /// Returns [`SpectralError`] for an empty list or placement, a mismatched
 /// site list, or an unrepresentable cost or scale.
 pub fn spectral_direct_sum_cost(summands: &[TensorProduct]) -> Result<f64, SpectralError> {
-    let (first, rest) = summands.split_first().ok_or(SpectralError::EmptySum)?;
+    spectral_sum(summands.iter().map(|term| (term, NonZeroU128::MIN)))
+}
+
+/// Evaluate a [spectral direct sum](spectral_direct_sum_cost) in which each
+/// summand occurs in a specified positive number of separate blocks.
+///
+/// At positive placement scale `scale`, a pair `(term, count)` contributes
+/// `count × 2^(h / scale)` to the unlogged sum, where `h` is the geometric
+/// cost of `term`. All summands use the same nonempty ordered site list.
+/// Counts are positive by type and need not have a sum representable in
+/// `u128`. Neither the blocks nor the unshifted values are materialized.
+/// Costs and logarithms are binary64 estimates, including for large counts.
+/// A nonempty one-point placement has cost zero regardless of counts.
+///
+/// # Errors
+///
+/// Returns the same errors as [`spectral_direct_sum_cost`]. A placement
+/// mismatch identifies the zero-based counted summand, not a copy within it.
+pub fn spectral_counted_direct_sum_cost(
+    summands: &[(&TensorProduct, NonZeroU128)],
+) -> Result<f64, SpectralError> {
+    spectral_sum(summands.iter().copied())
+}
+
+fn spectral_sum<'a>(
+    summands: impl ExactSizeIterator<Item = (&'a TensorProduct, NonZeroU128)> + Clone,
+) -> Result<f64, SpectralError> {
+    let (first, count) = summands.clone().next().ok_or(SpectralError::EmptySum)?;
     let sites = first.points();
     if sites.is_empty() {
         return Err(SpectralError::EmptyPlacement);
     }
-    for (i, term) in rest.iter().enumerate() {
+    for (i, (term, _)) in summands.clone().enumerate().skip(1) {
         if term.points() != sites {
-            return Err(SpectralError::PlacementMismatch { summand: i + 1 });
+            return Err(SpectralError::PlacementMismatch { summand: i });
         }
     }
 
-    if rest.is_empty() {
+    if summands.len() == 1 && count == NonZeroU128::MIN {
         return first.geometric_cost().ok_or(SpectralError::Unrepresentable);
     }
     let scale = semiperimeter(sites).ok_or(SpectralError::Unrepresentable)?;
@@ -79,24 +106,27 @@ pub fn spectral_direct_sum_cost(summands: &[TensorProduct]) -> Result<f64, Spect
 
     let mut costs = Vec::with_capacity(summands.len());
     let (mut peak, mut peak_index) = (0., 0);
-    for term in summands {
+    for (term, count) in summands {
         let cost = term
             .geometric_cost()
             .ok_or(SpectralError::Unrepresentable)?;
         if cost > peak {
             (peak, peak_index) = (cost, costs.len());
         }
-        costs.push(cost);
+        costs.push((cost, count));
     }
-    // Factor out the largest unlogged value. Keep its unit contribution
-    // separate so ln_1p retains small tails that would round away in 1+tail.
-    let tail = sum_costs(
-        costs
-            .into_iter()
-            .enumerate()
-            .filter(|&(i, _)| i != peak_index)
-            .map(|(_, cost)| Some(((cost - peak) / scale).exp2())),
-    )
+    // Factor out the largest single-copy value. Its one exact unit is kept
+    // separate for log1p; subtract that copy in integer arithmetic first.
+    // The remaining shifted contributions are bounded by their counts.
+    let tail = sum_costs(costs.into_iter().enumerate().map(|(i, (cost, count))| {
+        let remaining = count.get() - u128::from(i == peak_index);
+        if remaining == 0 || cost == peak {
+            return Some(remaining as f64);
+        }
+        // Combine the multiplicity with the exponent before exp2, not with
+        // an already rounded (possibly underflowed) shifted power.
+        Some((((cost - peak) / scale) + (remaining as f64).log2()).exp2())
+    }))
     .ok_or(SpectralError::Unrepresentable)?;
     let logarithm = if tail < 1. {
         tail.ln_1p() * std::f64::consts::LOG2_E

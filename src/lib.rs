@@ -18,11 +18,15 @@ pub use placement_transport::placement_transport_cost;
 mod projection;
 pub use projection::{Direction, ProjectionGap};
 mod spectral;
-pub use spectral::{SpectralError, spectral_direct_sum_cost};
+pub use spectral::{SpectralError, spectral_counted_direct_sum_cost, spectral_direct_sum_cost};
 mod tensor;
 pub use tensor::{CutRank, TensorError, TensorProduct};
 mod two_error_bound;
 pub use two_error_bound::{TwoErrorBoundInput, two_error_lower_bound};
+mod two_error_evaluation;
+pub use two_error_evaluation::{
+    FrobeniusResidual, TwoErrorDecomposition, TwoErrorEvaluation, TwoErrorEvaluationError,
+};
 
 /// Estimates the cost of sharing an index with `values` possible values.
 ///
