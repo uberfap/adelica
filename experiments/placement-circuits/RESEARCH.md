@@ -1,0 +1,107 @@
+# Placement-aware spectral circuits
+
+Refs #33 and #19. Isolated experiment; not part of the production crate,
+default build, or 0.2.0 release gate. The mathematical claim below is a
+derived corollary of the cited spectral axioms and normalization, not
+a new planar existence theorem or a formalized proof.
+
+## Class and claim
+
+Take a finite collection of distinct Euclidean plane points and use a
+nonempty subset S as each node's placement. Work with nonzero complex
+tensors and the compatible planar spectral systems from
+[Arithmetic tensor geometry, Theorem 1.1 and §§3.1–3.2][ATG]. Write
+a(S) for the half-perimeter of the hull of S (diameter for a segment,
+zero for a singleton). The companion paper
+[Euclidean geometry in the asymptotic spectrum of tensors, Theorems 1.1
+and 5.3][EG] gives the compatibility and geometric normalization
+underlying this choice. Keep the node's placement explicit even when
+some local factors are one-dimensional.
+
+The expression language has unit tensors, shared diagonals, trivial
+extension to larger placements, tensor products (including powers)
+with sitewise grouping, and fully block-disjoint direct sums at a
+common placement. Children can themselves be expressions; the
+placements need not form a nested or disjoint family. Every compatible
+system has the same value H on every such expression. In particular,
+the pointwise supremum over those systems also has that value.
+
+For the node Y on S, compute its value as follows in exact real
+arithmetic. All logarithms are base 2.
+
+| Construction | Value of H(Y) |
+| --- | --- |
+| Unit on S | 0 |
+| Diagonal with d ≥ 1 values on S | a(S) log d |
+| Trivial extension from I ⊆ S | The value on I |
+| Sitewise tensor product in S of children on subsets of S | Sum of the child values |
+| Positive n-fold tensor power on S | n times the child value |
+| Fully block-disjoint sum on S, with each child on S | a(S) log Σ_j 2^(H(Y_j)/a(S)) for a(S)>0; zero for a singleton |
+
+Here, grouping product factors at an overlapping site means taking their
+local tensor product. It never means identifying index values,
+contracting factors, or sharing memory between mutually exclusive blocks.
+A fully block-disjoint sum separates the summands in the local direct
+sum at every site of S, even a site with a trivial factor in each
+summand. It is not entrywise addition in a shared format.
+
+### Proof
+
+Fix any one normalized compatible system. At positive scale on S,
+write H_S = a(S) log φ_S, where φ_S is the ordinary spectral point on S.
+Normalization evaluates the diagonal, and φ_S takes value 1 on a
+nonzero simple tensor. Inserting a one-dimensional factor at an
+existing point preserves H by compatibility. Thus, for I ⊆ S with
+a(I), a(S)>0, such an extension replaces the unlogged value q on I
+by q^(a(I)/a(S)) on S, rather than preserving q.
+
+For a product, extend every child to S and group the factors at each
+site. Multiplicativity of φ_S then adds their logged costs and makes
+powers scalar multiples; no disjointness of the child placements is
+required. For a block sum, additivity of φ_S gives the listed sum
+before the logarithm. At zero scale the result is zero: every
+construction here remains nonzero, including a nonempty direct sum,
+because the summands occupy separate blocks. The identities prove the
+claim by induction through the expression, independently of the
+choice of compatible system. Evaluation of a finite acyclic graph can
+reuse a node value even though the corresponding tensor may be used
+as a factor or summand several times.
+
+### Counterexamples to broader interpretations
+
+- **Padding and block addition do not commute.** Let I be two sites at
+  distance one and S those sites plus a third collinear site such that
+  S spans length three. Two units summed in full blocks on I and then
+  padded to S cost one. Pad those units first and sum them in full
+  blocks on S instead: the cost is three. The new site's separate
+  blocks store a nontrivial label, despite its one-dimensional factor
+  in each individual summand. In particular, adding unlogged values
+  computed at different placements without transforming them is wrong.
+- **Entrywise sum is not block sum.** At two sites distance one, summing
+  two instances of the same unit into a common format gives a nonzero
+  simple tensor (cost zero); a block sum gives a two-valued shared
+  diagonal (cost one). A restriction can forget the block labels but
+  monotonicity does not yield equality for such a map.
+- **Overlapping placement does not identify label values.** Two
+  binary wires on [0,1] and [1,3] cost 1 + 2 when multiplied. At the
+  overlapping site their local space has dimension four. Projecting
+  the two local labels to equality instead produces a shared label
+  on all three points; it is a separate restriction, not a product
+  rule. These collinear costs happen to agree. On an equilateral
+  triangle, the analogous two independent unit wires instead cost
+  two while the shared label costs 1.5.
+
+## Experiment plan and boundaries
+
+Implement a topologically ordered, placement-checked evaluator outside
+the production build. It may keep one scalar per node and a cached scale
+per placement; it must not materialize exponentially large tensor
+powers or pretend to evaluate arbitrary, partially blocked, contracted,
+or zero tensors. Binary64 estimates are not certified bounds. Validate
+the two-site case independently by building tiny matrices and computing
+exact matrix ranks; at two sites, matrix rank is the unique spectral
+point on tensors up to restriction because matrices classify by rank.
+Also check the multi-placement counterexamples directly.
+
+[ATG]: https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf
+[EG]: https://github.com/openai/math/blob/main/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf
