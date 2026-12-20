@@ -1,6 +1,6 @@
 [package]
 name = "adelica"
-version = "0.1.0-alpha.2"
+version = "0.1.0-alpha.3"
 edition = "2024"
 description = "Geometric costs for shared indices in arithmetic tensor geometry"
 license = "MIT"
