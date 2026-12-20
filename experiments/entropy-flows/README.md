@@ -53,7 +53,25 @@ the convex hull of only its active factor sites. Reference and target
 snapshots must have the same topology, label identities, placements,
 and multiplicities; this crate checks graph identity, not geometric
 provenance. Cached per-placement scales and per-node true heights
-can be shared by a future adapter to avoid duplicate work.
+are reused by the test-only bridge in `bridge.rs`. It compares the
+reachable labeled shapes and operation counts of two single-root
+plans after remapping each arena's opaque IDs to dense slots. Compare
+placements by label ordinals only when the caller has arranged the
+same label identity convention in both arenas.
+
+To compile the bridge against the exact PR #68 arena pin, supply a
+checkout that contains commit `a6a69d484894e75ddb364326e05a7711566c6144`:
+
+```sh
+sh experiments/entropy-flows/check_arena_adapter.sh /path/to/adelica-checkout
+```
+
+This POSIX fixture copies a Git archive into a disposable directory,
+then adds test-only modules there. It never writes to the supplied
+checkout or to the alpha.1 branch. The bridge tests relocated
+placements, different raw node indices, structural mismatch,
+coincidence rejection, and the engine's one-copy scale bypass. It
+offers no default exports and is not an integrated alpha.2 API.
 
 The scalar extension allows zero scale and can be studied on
 coincident displacement labels, even if a distinct-site arena
