@@ -7,6 +7,8 @@ mod cost;
 pub use cost::{product_cost, semiperimeter, site_cost};
 mod geometry;
 pub use geometry::{Point, convex_hull};
+mod placement_scale;
+pub use placement_scale::diameter;
 mod projection;
 pub use projection::{Direction, ProjectionGap};
 mod tensor;
