@@ -181,6 +181,53 @@ it can require large integer products. Both paths give exact comparisons.
 - Costs and lengths use floating-point arithmetic. A non-finite estimate
   returns `None`. A constant index on a nonempty support costs zero.
 
+## Directional costs (source checkout, 0.2.0-alpha.1)
+
+The following example requires the development source. The published 0.1.0
+API above remains available. Run `cargo run --example projection_cut_check`
+to see the individual gaps and the angular integration experiment.
+
+```rust
+use adelica::{Direction, Point, TensorProduct};
+
+let sites = [(0., 0.), (3., 0.), (0., 4.)].map(|(x, y)| Point::new(x, y).unwrap());
+let mut t = TensorProduct::new(sites);
+t.add_index(&[0, 1, 2], 2).unwrap();
+t.add_index(&[0, 1], 4).unwrap();
+
+let horizontal = Direction::new(1., 0.).unwrap();
+assert_eq!(t.directional_cost(horizontal), Some(9.));
+assert_eq!(t.swept_cost(horizontal), Some(9.));
+assert_eq!(t.swept_cost(Direction::new(0., 1.).unwrap()), Some(4.));
+assert!((t.midpoint_cost(4096).unwrap() - 12.).abs() < 0.004);
+```
+
+Project the sites onto a line. Each index contributes its projected width
+times log₂(d). In the horizontal direction, the triangle and the wire
+both span 3 units. Their combined cost is 3 × (1 + 2) = 9. Vertically the
+wire collapses, leaving just the triangle and a cost of 4.
+
+The same cost can be computed by moving a cut along the line. All sites
+at one projected position move together. Each index crosses exactly the gaps
+between its extreme projections, whose lengths sum to its width. Multiply
+each gap length by log₂ of the cut rank and sum to recover the direct cost.
+The iterator retains exact rank factors even when the product exceeds u128.
+
+Direct widths scan the supports once. The sweep sorts the sites and
+recomputes one cut per gap, at most n − 1 cuts for n sites. Directions
+must be finite and nonzero. Projection ordering uses exact signs for the
+stored coordinates. Widths and costs are floating-point estimates. An
+unrepresentable active width can return `None` in one path even if the
+other path succeeds, for instance when an extra site splits a tiny gap.
+
+By Cauchy's perimeter formula, half the integral of the directional cost
+from 0 to π equals the geometric cost. With N midpoint samples, the
+absolute discretization error in exact arithmetic is at most
+π² × geometric cost / (8N). The width changes by at most the diameter
+times the angular change. Integrating that bound on either side of each
+midpoint gives the estimate. Rounding error is additional. Zero steps
+return `None`.
+
 ## Run locally
 
 Use stable Rust with Cargo to test the current source and open the API documentation.
