@@ -181,11 +181,17 @@ it can require large integer products. Both paths give exact comparisons.
 - Costs and lengths use floating-point arithmetic. A non-finite estimate
   returns `None`. A constant index on a nonempty support costs zero.
 
-## Directional costs (source checkout, 0.2.0-alpha.1)
+## Directional costs (0.2.0-alpha.1)
 
-The following example requires the development source. The published 0.1.0
-API above remains available. Run `cargo run --example projection_cut_check`
-to see the individual gaps and the angular integration experiment.
+The directional API requires the optional prerelease. The stable 0.1.0 API
+above remains available.
+
+```sh
+cargo add adelica@=0.2.0-alpha.1
+```
+
+From the source checkout, run `cargo run --example projection_cut_check` to
+see the individual gaps and angular integration.
 
 ```rust
 use adelica::{Direction, Point, TensorProduct};
