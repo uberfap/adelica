@@ -198,18 +198,30 @@ fn active(sites: &[SiteId], mode: Mode<'_>, work: &mut Work) -> Result<bool, Inv
     }
 }
 
-struct RankPass<'a, 'arena> {
+pub(super) struct RankPass<'a, 'arena> {
     plan: &'a ExpressionPlan<'arena>,
     values: Vec<ExactInvariant>,
 }
 
 impl<'a, 'arena> RankPass<'a, 'arena> {
-    fn new(plan: &'a ExpressionPlan<'arena>, work: &mut Work) -> Result<Self, InvariantError> {
+    pub(super) fn new(
+        plan: &'a ExpressionPlan<'arena>,
+        work: &mut Work,
+    ) -> Result<Self, InvariantError> {
         work.charge(plan.node_ids().len())?;
         Ok(Self {
             plan,
             values: Vec::with_capacity(plan.node_ids().len()),
         })
+    }
+
+    pub(super) fn evaluate_actual(
+        &mut self,
+        sites: &[SiteId],
+        side: &[bool],
+        work: &mut Work,
+    ) -> Result<ExactInvariant, InvariantError> {
+        self.evaluate(Mode::Actual { sites, side }, work)
     }
 
     fn evaluate(

@@ -231,7 +231,7 @@ impl Work {
         self.check(ExactInvariant(digits))
     }
 
-    fn mul(&mut self, a: &ExactInvariant, b: &ExactInvariant) -> Query<ExactInvariant> {
+    pub(super) fn mul(&mut self, a: &ExactInvariant, b: &ExactInvariant) -> Query<ExactInvariant> {
         if a.0.is_empty() || b.0.is_empty() {
             return Ok(ExactInvariant::default());
         }
@@ -271,7 +271,11 @@ impl Work {
         self.check(ExactInvariant(digits))
     }
 
-    fn pow(&mut self, base: &ExactInvariant, mut exponent: u128) -> Query<ExactInvariant> {
+    pub(super) fn pow(
+        &mut self,
+        base: &ExactInvariant,
+        mut exponent: u128,
+    ) -> Query<ExactInvariant> {
         if base.0 == [1] {
             return self.number(1);
         }
