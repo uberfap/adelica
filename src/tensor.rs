@@ -55,6 +55,12 @@ pub struct TensorProduct {
 }
 
 impl TensorProduct {
+    pub(crate) fn supports(&self) -> impl Iterator<Item = (&[usize], u32)> {
+        self.indices
+            .iter()
+            .map(|index| (index.sites.as_slice(), index.values))
+    }
+
     /// Number of sites, including isolated sites and coincident locations.
     pub fn site_count(&self) -> usize {
         self.points.len()
