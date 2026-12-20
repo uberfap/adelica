@@ -416,3 +416,124 @@ fn structural_checker_matches_independent_pairwise_crossing_predicate() {
         }
     }
 }
+
+#[test]
+fn rank_neutral_and_unreachable_crossings_do_not_restrict_the_solver() {
+    let mut a = arena(4);
+    let active = diagonal(&mut a, &[0, 1], 3);
+    let neutral_crossing = diagonal(&mut a, &[1, 2], 1);
+    let unreachable_crossing = diagonal(&mut a, &[1, 2, 3], 7);
+    let place = placement(&mut a, &[1, 3]);
+    let unit = a.push(place, Op::Unit).unwrap();
+    let neutral_sum = a
+        .push(
+            place,
+            Op::BlockSum {
+                terms: vec![term(unit, 1)],
+            },
+        )
+        .unwrap();
+    let all = placement(&mut a, &[0, 1, 2, 3]);
+    let root = a
+        .push(
+            all,
+            Op::Product {
+                children: vec![active, neutral_crossing, neutral_sum],
+            },
+        )
+        .unwrap();
+    let plan = a.plan(&[root]).unwrap();
+    assert!(!plan.node_ids().contains(&unreachable_crossing));
+    let out = expression_minimum_rank_laminar(&plan, LaminarMinRankLimits::default())
+        .unwrap()
+        .unwrap();
+    assert_eq!(out.candidates_evaluated, 2);
+    assert_eq!(out.rank.checked_value(), Some(1));
+    assert_eq!(out.side, [false, false, true, false]);
+    assert_eq!((out.rank, out.side), exhaustive(&a, root, 4));
+}
+
+#[test]
+fn one_copy_wrapper_does_not_hide_an_active_child_support() {
+    let mut a = arena(3);
+    let ab = diagonal(&mut a, &[0, 1], 2);
+    let bc = placement(&mut a, &[1, 2]);
+    let unit = a.push(bc, Op::Unit).unwrap();
+    let active_sum = a
+        .push(
+            bc,
+            Op::BlockSum {
+                terms: vec![term(unit, 2)],
+            },
+        )
+        .unwrap();
+    let wrapper = a
+        .push(
+            bc,
+            Op::BlockSum {
+                terms: vec![term(active_sum, 1)],
+            },
+        )
+        .unwrap();
+    let place = placement(&mut a, &[0, 1, 2]);
+    let root = a
+        .push(
+            place,
+            Op::Product {
+                children: vec![ab, wrapper],
+            },
+        )
+        .unwrap();
+    let error =
+        expression_minimum_rank_laminar(&a.plan(&[root]).unwrap(), LaminarMinRankLimits::default())
+            .unwrap_err();
+    assert!(matches!(
+        error,
+        LaminarMinRankError::CrossingSupports { first, second }
+            if first == a.node(ab).unwrap().placement && second == bc
+    ));
+}
+
+#[test]
+fn candidate_local_inactivity_is_exact_and_overflow_is_not_skipped_globally() {
+    let mut a = arena(4);
+    let wire = diagonal(&mut a, &[0, 2], 2);
+    let place = a.node(wire).unwrap().placement;
+    let huge = a
+        .push(
+            place,
+            Op::Power {
+                child: wire,
+                copies: NonZeroU128::new(200).unwrap(),
+            },
+        )
+        .unwrap();
+    let root_place = placement(&mut a, &[0, 1, 2, 3]);
+    let root = a.push(root_place, Op::Lift { child: huge }).unwrap();
+    let plan = a.plan(&[root]).unwrap();
+    let normal = LaminarMinRankLimits::default();
+    let out = expression_minimum_rank_laminar(&plan, normal)
+        .unwrap()
+        .unwrap();
+    assert_eq!(out.rank.checked_value(), Some(1));
+    assert_eq!(out.side, [false, true, false, false]);
+    assert_eq!(out.candidates_evaluated, 2);
+    assert_eq!((out.rank, out.side), exhaustive(&a, root, 4));
+
+    // The rank-one candidate is encountered first. The query still must
+    // honor its all-candidate contract and fail if another rank exceeds
+    // the configured limb cap, rather than silently returning a partial run.
+    assert!(matches!(
+        expression_minimum_rank_laminar(
+            &plan,
+            LaminarMinRankLimits {
+                exact: InvariantLimits {
+                    max_limbs: NonZeroUsize::new(4).unwrap(),
+                    ..normal.exact
+                },
+                ..normal
+            }
+        ),
+        Err(LaminarMinRankError::Exact(InvariantError::LimbLimit))
+    ));
+}

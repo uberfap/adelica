@@ -5,9 +5,13 @@ the checked structured expression API. The intersection relaxations
 and search experiments in that draft are separate.
 
 A family of subsets of the root placement is **laminar** if each pair
-is disjoint or nested. Include all reachable shared-diagonal supports
-and counted full-block-sum placements. Repeated supports are the
-same set, and singleton or full-root supports never cross. Add the
+is disjoint or nested. Include the effective supports: reachable
+shared diagonals with cardinality greater than one and full-block sums
+with more than one total copy. Cardinality-one diagonals have constant
+rank one. A one-copy block sum has the same rank as its colocated child
+even when the local cut is trivial, so the sum adds no extra support;
+the child's own effective supports still count. Repeated supports are
+the same set, and singleton or full-root supports never cross. Add the
 root and all singleton leaves. The resulting inclusion hierarchy has
 at most n−1 internal nodes for n sites because the children of every
 internal node partition it and there are at least two children.
@@ -25,7 +29,9 @@ coordinatewise nondecreasing function of these δ(P,S):
   proper induced cut both sides contain a site of P and distinguish
   the local blocks, so its rank is the sum z of the child ranks
   weighted by their positive multiplicities. Equivalently the formula
-  is 1+δ(P,S)(z−1), nondecreasing since z≥1.
+  is 1+δ(P,S)(z−1), nondecreasing since z≥1. For a one-copy sum,
+  the sole child has placement P and already has rank one on a
+  trivial cut, so its rank passes through without a new δ(P,S).
 
 These claims use only the shared-label and full-block recurrences;
 they make no statement about arbitrary tensors. A shared node may

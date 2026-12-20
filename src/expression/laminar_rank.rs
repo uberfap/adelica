@@ -40,7 +40,7 @@ impl Default for LaminarMinRankLimits {
 pub enum LaminarMinRankError {
     /// Exactly one requested root is required.
     RootCount { actual: usize },
-    /// A pair of declared supports with nonempty intersection and neither
+    /// A pair of effective supports with nonempty intersection and neither
     /// contained in the other. The IDs can be resolved in the same arena.
     CrossingSupports {
         first: PlacementId,
@@ -183,7 +183,14 @@ fn groups<'a>(
     groups.push(Group::new(placement, sites));
     for &id in plan.node_ids() {
         let node = arena.node(id)?;
-        if matches!(node.op, Op::Diagonal { .. } | Op::BlockSum { .. }) {
+        let splits_can_change_rank = match node.op {
+            Op::Diagonal { cardinality } => cardinality.get() > 1,
+            // A one-copy sum has the same placement and rank as its child,
+            // including on trivial cuts. Its child is still in the plan.
+            Op::BlockSum { terms } => terms.len() > 1 || terms[0].copies.get() > 1,
+            Op::Unit | Op::Lift { .. } | Op::Product { .. } | Op::Power { .. } => false,
+        };
+        if splits_can_change_rank {
             let support = arena.placement_sites(node.placement)?;
             // Singleton leaves are added implicitly. Equal full-root
             // supports add nothing to the structural predicate.
@@ -259,12 +266,14 @@ fn set_side(
 /// Find the canonical first exact minimum proper cut of a jointly laminar
 /// expression, or return `None` if its root has fewer than two sites.
 ///
-/// Each pair of reachable diagonal supports and full-block-sum placements
-/// must be disjoint or nested. Singletons, the full root placement and
-/// repeated supports impose no extra constraint. Lift, product and power
-/// placements do not impose an extra support condition. This is a sufficient
-/// class, not a test for whether a general expression has a tractable
-/// minimum. Coordinates do not affect the objective.
+/// Each pair of effective reachable supports must be disjoint or nested:
+/// these are the supports of diagonals of cardinality greater than one and
+/// placements of full block sums with more than one total copy. A one-copy
+/// sum imposes no extra support condition, but its child's supports still
+/// count. Singletons, the full root placement and repeated supports impose
+/// no extra constraint. Neither do unit, lift, product or power placements.
+/// This is a sufficient class, not a test for whether a general expression
+/// has a tractable minimum. Coordinates do not affect the objective.
 ///
 /// Exactly one root request is required. This evaluates at most `n - 1`
 /// cuts for `n` root sites, never enumerates all masks, and resolves exact
