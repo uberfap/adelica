@@ -1,9 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.2.0-alpha.2 — 2026-12-20
 
 - Evaluate the planar spectral cost of full-placement block-disjoint direct
   sums of independent shared-index products, without materializing dense tensors.
+- Add exact flattening-rank sums for disjoint blocks, including results beyond `u128`.
+- Expose exact local dimensions and ambient entry counts, including zeros.
+- Measure placement diameter and estimate the geometric transport cost for moving indices.
+- Evaluate the planar two-error lower-bound expression from supplied scalars.
+
+This alpha preserves existing APIs. The spectral evaluator is restricted to
+full-block direct sums of independent shared-index products at a common
+placement; it is not a general tensor spectrum evaluator. Geometric results
+and the two-error expression use binary64 estimates.
 
 ## 0.2.0-alpha.1 — 2026-12-20
 
