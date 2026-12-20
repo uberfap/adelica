@@ -1,0 +1,40 @@
+name: Isolated entropy-flow experiment
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/entropy-flow-experiment.yml'
+      - 'experiments/entropy-flows/**'
+permissions:
+  contents: read
+
+jobs:
+  experiment:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/entropy-flows'
+    name: entropy flows (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      CARGO_TERM_COLOR: always
+      RUSTDOCFLAGS: -D warnings
+    defaults:
+      run:
+        working-directory: experiments/entropy-flows
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - run: rustup toolchain install 1.85.0 --profile minimal
+      - run: cargo +stable fmt --all --check
+      - run: cargo +stable clippy --locked --all-targets -- -D warnings
+      - run: cargo +stable test --locked
+      - run: cargo +stable doc --locked --no-deps
+      - run: cargo +1.85.0 test --locked --release
+      - run: cargo +1.85.0 run --locked --example frozen_policy
+      - run: python reference_oracle.py
