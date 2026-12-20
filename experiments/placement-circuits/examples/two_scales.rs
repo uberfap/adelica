@@ -1,32 +1,36 @@
 use adelica::Point;
-use adelica_placement_circuits_experiment::{Node, Op, evaluate_circuit};
+use adelica_placement_circuits_experiment::{Arena, BlockTerm, Op};
+use std::num::NonZeroU128;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let points = [0.0, 1.0, 3.0].map(|x| Point::new(x, 0.0).unwrap());
-    let placements: [&[usize]; 3] = [&[0, 1], &[1, 2], &[0, 1, 2]];
-    let nodes = [
-        Node {
-            placement: 0,
-            op: Op::Unit,
+    let mut arena = Arena::new(points.to_vec())?;
+    let (a, b, c) = (arena.site(0)?, arena.site(1)?, arena.site(2)?);
+    let left = arena.placement(&[a, b])?;
+    let right = arena.placement(&[b, c])?;
+    let all = arena.placement(&[a, b, c])?;
+
+    let mut binary_label = |sites| {
+        let unit = arena.push(sites, Op::Unit)?;
+        arena.push(
+            sites,
+            Op::BlockSum {
+                terms: vec![BlockTerm {
+                    child: unit,
+                    copies: NonZeroU128::new(2).unwrap(),
+                }],
+            },
+        )
+    };
+    let l = binary_label(left)?;
+    let r = binary_label(right)?;
+    let both = arena.push(
+        all,
+        Op::Product {
+            children: vec![l, r],
         },
-        Node {
-            placement: 0,
-            op: Op::BlockSum { children: &[0, 0] },
-        },
-        Node {
-            placement: 1,
-            op: Op::Unit,
-        },
-        Node {
-            placement: 1,
-            op: Op::BlockSum { children: &[2, 2] },
-        },
-        Node {
-            placement: 2,
-            op: Op::Product { children: &[1, 3] },
-        },
-    ];
-    let cost = evaluate_circuit(&points, &placements, &nodes)?;
+    )?;
+    let cost = arena.evaluate(both)?;
     assert!((cost - 3.0).abs() <= 4.0 * f64::EPSILON);
     println!("Overlapping subplacement products cost {cost}");
     Ok(())
