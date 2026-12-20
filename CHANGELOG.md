@@ -1,12 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.2.0-rc.1 — 2026-12-20
 
-- Reject two-error evaluations whose strict applicability budget cannot be
-  established, including known false acceptance at the cutoff.
-- Speed up supported full projection sweeps with exact support events,
-  preserving gap, rank and tie results.
+- Reject two-error evaluations at the strict applicability cutoff. Also
+  reject when outward-rounded bounds cannot establish α + β < 1; valid
+  inputs near the cutoff may be rejected conservatively. Returned values
+  are still numerical estimates, not decomposition certificates.
+- Accelerate supported full projection sweeps with exact support events,
+  preserving gaps, ranks and tie order. A scan that stops just after the
+  switch can be slower because it pays for event setup.
+- Preserve Rust 1.85 compatibility for the outward-rounded check.
 - Add independent exact-rank and numerical admissibility regressions.
+
+The production API remains at the alpha.3 scope. The experimental expression
+engine is not included. The stable installation remains 0.1.0.
 
 ## 0.2.0-alpha.3 — 2026-12-20
 

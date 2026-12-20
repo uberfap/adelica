@@ -67,7 +67,7 @@ fn immediately_below_exact_absolute_boundary_is_valid_or_uncertain() {
     // ||Y||_F = 3. Because 3 R / ||Y||_F = R < 1 exactly, alpha < 1.
     // If an enclosure cannot resolve that small slack, rejection must
     // communicate uncertainty rather than imply an exact outside verdict.
-    let residual = 1.0_f64.next_down();
+    let residual = f64::from_bits(1.0_f64.to_bits() - 1);
     let actual = wire(1.0, 9).evaluate_two_error_bound(decomposition(
         FrobeniusResidual::Absolute(residual),
         0,
@@ -112,13 +112,14 @@ fn cancellation_can_be_large_in_absolute_units_without_certifying_a_sign() {
     // l·log₂(3) - l·log₂(3) = 0. At this scale an ULP of the operands
     // is large. The estimated difference is neither a lower nor an upper
     // certificate, even if it is positive and finite.
-    for length in [1.0e308_f64, 1.0e308_f64.next_up()] {
+    let length = 1.0e308_f64;
+    for length in [length, f64::from_bits(length.to_bits() + 1)] {
         let t = wire(length, 3);
         let value = t
             .evaluate_two_error_bound(decomposition(FrobeniusResidual::Absolute(0.0), 0, 1))
             .unwrap();
         let operand = value.retained_cost;
-        let one_ulp = operand.next_up() - operand;
+        let one_ulp = f64::from_bits(operand.to_bits() + 1) - operand;
         eprintln!("exact zero at {length:e}: estimate {:?}", value.estimate);
         assert!(value.estimate.abs() <= one_ulp);
     }

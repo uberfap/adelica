@@ -8,7 +8,7 @@ adelica is a dependency-free Rust library for arithmetic tensor geometry.
 It estimates sharing costs across planar sites and computes exact cut ranks
 for products of independent shared indices.
 
-[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.1.0) · [Latest alpha](https://github.com/uberfap/adelica/releases/tag/v0.2.0-alpha.3) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.1.0) · [Release candidate](https://github.com/uberfap/adelica/releases/tag/v0.2.0-rc.1) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
 
 ## Install
 
@@ -188,7 +188,7 @@ The directional API requires the optional prerelease. The stable 0.1.0 API
 above remains available.
 
 ```sh
-cargo add adelica@=0.2.0-alpha.3
+cargo add adelica@=0.2.0-rc.1
 ```
 
 From the source checkout, run `cargo run --example projection_cut_check` to
@@ -223,7 +223,9 @@ The iterator retains exact rank factors even when the product exceeds u128.
 Direct widths scan the supports once. The sweep sorts the sites and visits
 at most n − 1 gaps. Its adaptive event path updates the active supports as
 projected sites cross; short or small scans use direct rank calculations.
-The event setup can add latency if iteration stops just after switching. Directions
+Larger complete scans can benefit from incremental updates, but stopping just
+after the switch can be slower than direct scanning: setup is paid before
+later gaps can recover that cost. Directions
 must be finite and nonzero. Projection ordering uses exact signs for the
 stored coordinates. Widths and costs are floating-point estimates. An
 unrepresentable active width can return `None` in one path even if the
@@ -267,13 +269,13 @@ is exact in real arithmetic; the API gives a binary64 estimate using a
 max-shifted logarithmic sum instead of constructing the unlogged values.
 See Theorem 1.1 and §3.2 of [*Arithmetic tensor geometry*](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf).
 
-## Spectral and support calculations (0.2.0-alpha.3)
+## Spectral and support calculations (0.2.0-rc.1)
 
-The counted-block and support APIs below are part of the 0.2.0-alpha.3
+The counted-block and support APIs below are part of the 0.2.0-rc.1
 prerelease. If you haven't installed it above, pin it with:
 
 ```sh
-cargo add adelica@=0.2.0-alpha.3
+cargo add adelica@=0.2.0-rc.1
 ```
 
 A positive multiplicity counts how many disjoint blocks a summand contributes.
@@ -317,8 +319,12 @@ integer conversion overflows. Costs, norms, logarithms and the two-error
 expression are floating-point estimates. Two-error diagnostics derive the
 reference geometry and format from the copy tensor, but do not verify the
 caller’s decomposition, residual norm or entrywise arithmetic conditions.
-The strict error-budget check can reject cases too close to the cutoff to
-resolve numerically; its reported lower-bound expression is still an estimate.
+The strict applicability condition is α + β < 1. Equality and values above
+the cutoff are outside the theorem. The checked product evaluator also
+rejects a case when outward-rounded bounds cannot establish strictness,
+so a mathematically valid input close to the cutoff can be rejected. An
+accepted evaluation reports a floating-point estimate, not a certificate
+for the decomposition.
 
 ## Run locally
 
