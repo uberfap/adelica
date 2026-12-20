@@ -28,7 +28,10 @@ Let $\Omega$ be the unordered nontrivial cuts of the root site set with
 positive planar line-cut mass $\mu_c$. Use one unit normal per unoriented
 direction, integrate cut thresholds (length), and integrate the normals
 over $[0,\pi)$ with factor $1/2$. The cut-active indicator $e_v(c)$
-is 1 if $c$ splits $S_v$, otherwise 0. Then
+is 1 if $c$ splits $S_v$, otherwise 0. Explicitly, restrict both sides
+of the root cut to $S_v$, drop trivial restrictions, and sum the root
+weights of all cuts with the same unordered restriction. This is the
+pushforward of the planar cut measure on the subplacement. Then
 $\sum_{c\in\Omega}\mu_c e_v(c)=a(S_v)$, where $a$ is hull
 semiperimeter (segment length, zero at a point). Indeed, for each normal
 the active thresholds give the projected width of the corresponding set,
@@ -230,6 +233,17 @@ the singleton containing cut 3 has policy $(1/3,2/3)$, whereas
 the one-cell coarse Gibbs odds are $2^{-1/3}$, not $1/2$.
 The first two cut policies differ from each other as well.
 
+A binary cut observation does **not** bound the gain by its binary
+Shannon entropy times the root mass. The consecutive-wire example from
+[ATG §2][atg] already proves this: use two unit gaps and dimension
+$d$ on each wire, one in each full-block summand. The singleton score
+is $2\log_2(d+1)$, the one-cell score is $2+\log_2 d$, and their
+nonnegative difference tends to infinity with $d$. The observed cut
+has one bit of Shannon entropy and root mass 2 in every example.
+This does not contradict a mutual-information inequality: (3) uses a
+coarse-to-fine **reverse KL** with a spectrally optimal coarse policy,
+not forward KL to the arithmetic average policy.
+
 ## 4. Common-scale polynomial form and global KL
 
 Assume $a=a(S_o)>0$ and **every reachable block-sum node** has scale
@@ -322,7 +336,12 @@ a factored shared DAG, coarse/fine policy loss, the common-scale
 polynomial identity, and recovery of signed and sparse cut weights.
 The rank and score identities above are proved for the explicit
 grammar; the computations are cross-checks, not formal proofs,
-interval certificates, or production performance claims.
+interval certificates, or production performance claims. The algebraic
+reach and ranks are exact, but the checks use 90-digit Decimal for
+transcendental functions and a tolerance, not directed rounding. Exact
+positive cut support is required for the equality test: a tiny positive
+mass must not be rounded to zero. This note does not presume binary64
+can distinguish such cuts or certify identities near equality.
 
 [egt]: https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Euclidean-geometry-in-the-asymptotic-spectrum-of-tensors-November-24-2026/paper.pdf
 [atg]: https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf
