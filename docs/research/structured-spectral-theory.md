@@ -21,8 +21,11 @@ sum requires every child on the parent's full site set (an explicit lift
 can be inserted), uses disjoint local blocks at **every** site, and repeats
 child $j$ exactly $m_j\ge1$ times. Every child site set lies in its parent
 site set. Multiplicity and powers are shorthand for actual finite copies.
-No contraction or ordinary overlapping sum is allowed. All results are in
-exact arithmetic over any common ground field.
+No contraction or ordinary overlapping sum is allowed. Tensor rank and
+block algebra are exact over any one common ground field; the variational
+identities use real cut weights and do not depend on that field. In the
+geometric interpretation below we take distinct sites at distinct points;
+no grouping of coincident coordinates is needed.
 
 Let $\Omega$ be the unordered nontrivial cuts of the root site set with
 positive planar line-cut mass $\mu_c$. Use one unit normal per unoriented
@@ -50,10 +53,15 @@ both sides of the cut. Inactive counted sums have rank 1, not the sum of
 the child ranks. These rank rules follow from the independent copy
 labels, block-diagonal matrix rank, and rank of a Kronecker product.
 
-The primary [Euclidean geometry preprint][egt], Theorems 1.1 and 5.3,
-gives the compatible base-two logged spectral price $H_v$: a diagonal
-costs $a(I)\log_2 d$; lifting preserves cost, products add and powers
-scale; on a positive-scale full-block sum its cost is
+Theorem 1.1 of the primary [Euclidean geometry preprint][egt] supplies a
+compatible price system for any field and any real Hilbert space, with
+unlogged spectral points on finite sets of positive diameter. Here use
+that theorem on the whole plane, or another compatible system realizing
+the given Euclidean wire lengths on an isometrically embedded whole plane;
+Theorem 5.3 forces the same diagonal prices under that whole-flat
+hypothesis. In either case the base-two logged spectral price $H_v$ of a
+diagonal is $a(I)\log_2 d$; lifting preserves cost, products add and
+powers scale; on a positive-scale full-block sum its cost is
 $a(S_v)\log_2\sum_j m_j2^{H_j/a(S_v)}$. At zero scale the nonzero class
 has value zero. No additive unlogged singleton valuation is used. The
 [Arithmetic tensor geometry preprint][atg], §2, already describes the
@@ -79,9 +87,9 @@ $a_{v,A}=\sum_{c\in A}\mu_c\,e_v(c)$. Compute a value $h_{v,A}$
 bottom-up. A leaf gets its integrated log rank over $A$. Use the same
 linear rules for lift/product/power. At an active-mass block sum use
 
-$
+$$
 h_{v,A}=a_{v,A}\log_2\sum_j m_j2^{h_{j,A}/a_{v,A}}.                 \tag{1}
-$
+$$
 
 If $a_{v,A}=0$, set $h_{v,A}=0$. This is consistent at every node:
 no cut in $A$ then splits any descendant site set. Only the local node
@@ -89,9 +97,9 @@ mass goes in (1), *not* the mass of the cell at the root.
 
 For a partition $\mathcal P$ of $\Omega$, with root $o$, write
 
-$
+$$
 F(\mathcal P)=\sum_{A\in \mathcal P} h_{o,A}.
-$
+$$
 
 The one-cell value is $H_o$ by the leaf widths and the spectral
 recurrences. For $A=\{c\}$, induction gives
@@ -105,10 +113,10 @@ sum node, reusable at every occurrence of the node. Given it, the score
 on cell $A$ is denoted $L_{v,A}(p)$. Keep the leaf and the linear
 rules; replace (1) by
 
-$
+$$
 L_{v,A}(p)=\sum_j p_{v,j} L_{j,A}(p)+a_{v,A}\,\eta_v(p_v),\qquad
 \eta_v(p_v)=\sum_j p_{v,j}\log_2(m_j/p_{v,j}).
-$
+$$
 
 A zero-probability term is zero. This uses per-copy entropy within a
 group: a group with weight $m_j$ is equivalent to $m_j$ identical
@@ -117,9 +125,9 @@ $L_{v,A}(p)=\sum_{c\in A}L_{v,\{c\}}(p)$. In particular, relation
 (1) maximizes this cell score simultaneously at all nodes. At each
 sum with $a_{v,A}>0$ choose the strictly positive Gibbs probabilities
 
-$
+$$
 p^A_{v,j}=\frac{m_j\,2^{h_{j,A}/a_{v,A}}}{\sum_i m_i\,2^{h_{i,A}/a_{v,A}}}.
-$
+$$
 
 At zero-mass sums choose any strictly positive vector to fix a
 representative, e.g. $p_j^A=m_j/\sum_i m_i$; the choice does not affect
@@ -141,12 +149,12 @@ and does not multiply the reach again.
 
 If $\mathcal Q$ refines $\mathcal P$, then the exact gain is
 
-$
+$$
 F(\mathcal Q)-F(\mathcal P)
  =\sum_{B\in\mathcal P}\sum_{\substack{A\in\mathcal Q\\A\subseteq B}}
                  \sum_{\substack{v\ {\rm sum}\\a_{v,A}>0}}
    \rho_v(p^B)\,a_{v,A}\,D_2\!\left(p^B_v\Vert p^A_v\right),        \tag{2}
-$
+$$
 where $D_2(p\Vert q)=\sum_j p_j\log_2(p_j/q_j)$.
 The *first* distribution is the coarse policy and the reach is evaluated
 at that same policy.
@@ -169,11 +177,11 @@ In particular, for root cell $\Omega$ and final singleton cells let
 $q_v(c)=p^{\{c\}}_v$ at active sums. Equivalently
 $q_{v,j}(c)=m_j r_j(c)/\sum_i m_i r_i(c)$. Then
 
-$
+$$
 C_o-H_o=\sum_{v\ {\rm sum}}\rho_v(p^\Omega)
       \sum_{\substack{c\in\Omega\\e_v(c)=1}}
       \mu_c D_2(p^\Omega_v\Vert q_v(c)).                            \tag{3}
-$
+$$
 
 This is an exact decomposition at the **spectral** optimal policy, rather
 than the mean interpolation reach in [#64][pr64]. The pointwise optimal
@@ -222,11 +230,11 @@ and the three child rank pairs are $(2,1),(1,1),(1,2)$. By (1),
 the one-cell score, the score when cuts 1 and 2 share a cell, and the
 singleton score are respectively
 
-$
+$$
 6\log_2(2^{1/6}+2^{1/2}),\qquad
 3\log_2(2^{1/3}+1)+3\log_2 3,\qquad
 4\log_2 3+2.
-$
+$$
 
 Both inequalities are strict by the equality conditions of (2):
 the singleton containing cut 3 has policy $(1/3,2/3)$, whereas
@@ -269,17 +277,17 @@ Write $R_i(c)$ for the primitive ranks on cut $c$ and
 $G_i=2^{\mathbb E_c\log_2 R_i(c)}$, where
 $\mathbb P(c)=\mu_c/a$. With $R(c)=(R_i(c))_i$, induction gives
 
-$
+$$
 2^{H_o/a}=P(G),\qquad r_o(c)=P(R(c)).
-$
+$$
 
 The common scale is what permits one exponential normalization
 through all sum nodes. Put $p_\gamma=b_\gamma G^\gamma/P(G)$ and
 $q_{c,\gamma}=b_\gamma R(c)^\gamma/P(R(c))$. Then
 
-$
+$$
 (C_o-H_o)/a = \mathbb E_c\,D_2(p\Vert q_c).                        \tag{4}
-$
+$$
 
 To prove it, expand the logarithm in $D_2$; averaging cancels
 the terms $\log_2 G^\gamma-\log_2 R(c)^\gamma$ for each monomial.
@@ -312,11 +320,11 @@ A nonsplitting cut has exactly one side contained in $B$, so
 $g(B)=\sum_{\varnothing\ne A\subseteq B}w_{A|S\setminus A}$.
 Including $g(\varnothing)=0$, finite inclusion-exclusion gives
 
-$
+$$
 w_{B|S\setminus B}
   =\sum_{A\subseteq B}(-1)^{|B|-|A|}g(A)
 \qquad(\varnothing\ne B\subsetneq S).
-$
+$$
 
 The geometric masses have those same $s(I)=a(I)$, so no alternative
 coefficients remain, including coefficients on cuts not realized
