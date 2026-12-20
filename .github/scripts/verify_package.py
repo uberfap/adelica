@@ -1,0 +1,64 @@
+"""Build the README examples as a clean consumer of the package or registry."""
+
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+
+
+def metadata(root, *options):
+    result = subprocess.check_output(
+        ["cargo", "metadata", "--format-version", "1", *options], cwd=root
+    )
+    return json.loads(result)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--registry-sha", help="Require a registry crate from this Git commit")
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[2]
+    workspace = metadata(root, "--locked", "--no-deps")
+    version = next(p["version"] for p in workspace["packages"] if p["name"] == "adelica")
+    dependency = {"version": f"={version}"}
+    if not args.registry_sha:
+        subprocess.run(["cargo", "package", "--locked"], cwd=root, check=True)
+        dependency["path"] = str(Path(workspace["target_directory"]) / "package" / f"adelica-{version}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        consumer = Path(tmp)
+        spec = ", ".join(f"{key} = {json.dumps(value)}" for key, value in dependency.items())
+        (consumer / "Cargo.toml").write_text(
+            '[package]\nname = "adelica_consumer"\nversion = "0.0.0"\nedition = "2024"\n'
+            f'[dependencies]\nadelica = {{ {spec} }}\n[workspace]\n', encoding="utf-8"
+        )
+        (consumer / "src").mkdir()
+        main_rs = consumer / "src" / "main.rs"
+        main_rs.write_text("fn main() {}", encoding="utf-8")
+        package = next(p for p in metadata(consumer)["packages"] if p["name"] == "adelica")
+        directory = Path(package["manifest_path"]).parent
+        if args.registry_sha:
+            vcs = json.loads((directory / ".cargo_vcs_info.json").read_text(encoding="utf-8"))
+            if not (package["source"] or "").startswith("registry+") or (
+                vcs["git"]["sha1"] != args.registry_sha or vcs["git"].get("dirty")
+            ):
+                raise SystemExit("Unexpected crate source or Git revision")
+        elif directory.resolve() != Path(dependency["path"]).resolve():
+            raise SystemExit("Expected the unpacked crate")
+        readme = (directory / "README.md").read_text(encoding="utf-8")
+        if readme != (root / "README.md").read_text(encoding="utf-8"):
+            raise SystemExit("Packaged README differs from the checkout")
+        examples = [block.split("```", 1)[0] for block in readme.split("```rust\n")[1:]]
+        if not examples:
+            raise SystemExit("No Rust examples found")
+        main_rs.write_text(
+            "fn main() {\n" + "\n".join("{" + body + "}" for body in examples) + "\n}",
+            encoding="utf-8",
+        )
+        subprocess.run(["cargo", "run", "--release", "--locked", "--offline"], cwd=consumer, check=True)
+        print(f"Verified adelica {version} and {len(examples)} examples")
+
+
+if __name__ == "__main__":
+    main()

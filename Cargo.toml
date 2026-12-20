@@ -1,14 +1,14 @@
 [package]
 name = "adelica"
-version = "0.1.0-alpha.4"
+version = "0.1.0-rc.1"
 edition = "2024"
-description = "Geometric costs for shared indices in arithmetic tensor geometry"
+description = "Geometric costs and exact flattening ranks for products of shared indices"
 license = "MIT"
 repository = "https://github.com/uberfap/adelica"
 readme = "README.md"
 keywords = ["tensor", "geometry", "mathematics"]
 categories = ["mathematics"]
-include = ["src/**", "tests/**", "README.md", "LICENSE", "CHANGELOG.md"]
+include = ["src/**", "tests/**", "examples/**", "README.md", "LICENSE", "CHANGELOG.md"]
 
 [workspace]
 resolver = "3"

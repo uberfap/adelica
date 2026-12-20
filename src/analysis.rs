@@ -1,5 +1,5 @@
 use crate::{CutRank, TensorProduct};
-use std::{cmp::Ordering, fmt};
+use std::{cmp::Ordering, collections::BTreeMap, fmt};
 
 /// Exhaustive search would exceed the caller's cut count limit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -61,25 +61,90 @@ impl TensorProduct {
             .cut_count()
             .filter(|&n| n <= limit)
             .ok_or(CutLimit { sites, limit })?;
-        Ok((0..count).map(move |i| {
-            let mask = i + 1;
-            let mut side = vec![false; sites];
-            for (bit, flag) in side.iter_mut().skip(1).enumerate() {
-                *flag = mask & (1usize << bit) != 0;
+        Ok((0..count).map(move |i| self.cut_at(i + 1)))
+    }
+
+    fn cut_at(&self, mask: usize) -> Cut {
+        let mut side = vec![false; self.site_count()];
+        for (bit, flag) in side.iter_mut().skip(1).enumerate() {
+            *flag = mask & (1usize << bit) != 0;
+        }
+        let rank = self.cut_rank(&side).expect("one side flag per site");
+        Cut { side, rank }
+    }
+
+    // Only called after cuts() has checked the limit. A representable
+    // cut count implies at most usize::BITS + 1 sites, including site 0.
+    fn binary_extrema(&self, count: usize) -> Option<CutExtrema> {
+        let mut weights = BTreeMap::new();
+        for (sites, d) in self.supports() {
+            // Singletons never cross. Full supports always cross, so
+            // their contribution cancels from every comparison.
+            if sites.len() == 1 || sites.len() == self.site_count() || d == 1 {
+                continue;
             }
-            let rank = self.cut_rank(&side).expect("one side flag per site");
-            Cut { side, rank }
-        }))
+            if !d.is_power_of_two() {
+                return None;
+            }
+            let support = sites.iter().fold(0u128, |bits, &id| bits | (1u128 << id));
+            // Each index contributes at most 31 bits. u128 is enough
+            // even for usize::MAX indices on 64-bit platforms.
+            *weights.entry(support).or_insert(0u128) += u128::from(d.ilog2());
+        }
+        if weights.is_empty() {
+            let first = self.cut_at(1);
+            return Some(CutExtrema {
+                minimum: first.clone(),
+                maximum: first,
+            });
+        }
+        let weights: Vec<_> = weights.into_iter().collect();
+        let mut min = (u128::MAX, 1);
+        let mut max = (0, 1);
+        for mask in 1..=count {
+            let side = (mask as u128) << 1;
+            let mut exponent = 0;
+            for &(support, weight) in &weights {
+                let left = side & support;
+                if left != 0 && left != support {
+                    exponent += weight;
+                }
+            }
+            if exponent < min.0 {
+                min = (exponent, mask);
+            }
+            if exponent > max.0 {
+                max = (exponent, mask);
+            }
+        }
+        // Recreate only the witnesses so repeated factors and factors
+        // equal to one remain visible in their original insertion order.
+        Some(CutExtrema {
+            minimum: self.cut_at(min.1),
+            maximum: self.cut_at(max.1),
+        })
     }
 
     /// Find exact rank extrema without storing the full cut table.
     /// Fewer than two sites give Ok(None). Ties keep the first cut in
     /// [Self::cuts] order. Enumeration is exponential in the site count.
+    /// When all varying factors have power-of-two cardinalities, comparisons
+    /// use integer exponents and aggregate repeated supports.
+    ///
+    /// # Errors
+    ///
+    /// Returns [CutLimit] when the full cut count exceeds the supplied limit
+    /// or cannot be represented by usize. The limit bounds the number of
+    /// partitions, not the work per partition.
     pub fn cut_extrema(&self, limit: usize) -> Result<Option<CutExtrema>, CutLimit> {
         let mut cuts = self.cuts(limit)?;
-        let Some(first) = cuts.next() else {
+        if cuts.len() == 0 {
             return Ok(None);
-        };
+        }
+        if let Some(result) = self.binary_extrema(cuts.len()) {
+            return Ok(Some(result));
+        }
+        let first = cuts.next().expect("nonempty cut iterator");
         let mut result = CutExtrema {
             minimum: first.clone(),
             maximum: first,

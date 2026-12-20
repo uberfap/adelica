@@ -120,3 +120,68 @@ fn complete_scan_matches_full_partitions_including_complements() {
         assert!(expected.is_empty());
     }
 }
+
+fn check_against_explicit_ranks(t: &TensorProduct) {
+    let count = t.cut_count().unwrap();
+    let result = t.cut_extrema(count).unwrap().unwrap();
+    let mut cuts = t.cuts(count).unwrap();
+    let mut min = cuts.next().unwrap();
+    let mut max = min.clone();
+    for cut in cuts {
+        if cut.rank.cmp_value(&min.rank).is_lt() {
+            min = cut;
+        } else if cut.rank.cmp_value(&max.rank).is_gt() {
+            max = cut;
+        }
+    }
+    for (got, expected) in [(result.minimum, min), (result.maximum, max)] {
+        assert_eq!(got.side, expected.side);
+        assert_eq!(got.rank.factors(), expected.rank.factors());
+    }
+}
+
+#[test]
+fn binary_extrema_match_every_pair_of_five_site_supports() {
+    let supports: Vec<Vec<usize>> = (1..32)
+        .map(|mask| (0..5).filter(|i| mask & (1 << i) != 0).collect())
+        .collect();
+    for a in &supports {
+        for b in &supports {
+            let mut t = product(5);
+            for (sites, d) in [(a, 4), (b, 16), (a, 8), (b, 1)] {
+                t.add_index(sites, d).unwrap();
+            }
+            t.add_index(&[0, 2, 4], 2).unwrap();
+            check_against_explicit_ranks(&t);
+        }
+    }
+}
+
+#[test]
+fn binary_extrema_preserve_ties_and_overflowing_factors() {
+    let mut t = product(4);
+    check_against_explicit_ranks(&t);
+    t.add_index(&[0, 1], 1).unwrap();
+    t.add_index(&[3], 7).unwrap();
+    check_against_explicit_ranks(&t);
+    for _ in 0..10 {
+        t.add_index(&[3, 0, 2], 1 << 31).unwrap();
+        t.add_index(&[1, 2], 1 << 30).unwrap();
+    }
+    check_against_explicit_ranks(&t);
+    t.add_index(&[2, 3], 3).unwrap();
+    check_against_explicit_ranks(&t);
+}
+
+#[test]
+fn constant_rank_still_respects_budget_and_returns_first_cut() {
+    let mut t = product(6);
+    t.add_index(&[0, 1, 2, 3, 4, 5], 3).unwrap();
+    t.add_index(&[0, 1], 1).unwrap();
+    assert!(t.cut_extrema(30).is_err());
+    let result = t.cut_extrema(31).unwrap().unwrap();
+    for cut in [result.minimum, result.maximum] {
+        assert_eq!(cut.side, [false, true, false, false, false, false]);
+        assert_eq!(cut.rank.factors(), &[3, 1]);
+    }
+}

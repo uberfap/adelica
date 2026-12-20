@@ -4,21 +4,32 @@
 [![CI](https://github.com/uberfap/adelica/actions/workflows/ci.yml/badge.svg)](https://github.com/uberfap/adelica/actions/workflows/ci.yml)
 [![License MIT](https://img.shields.io/badge/license-MIT-black)](https://github.com/uberfap/adelica/blob/main/LICENSE)
 
-Adelica is a dependency-free Rust library for arithmetic tensor geometry.
+adelica is a dependency-free Rust library for arithmetic tensor geometry.
 It estimates sharing costs across planar sites and computes exact cut ranks
 for products of independent shared indices.
 
-[Release notes](https://github.com/uberfap/adelica/releases/tag/v0.1.0-alpha.3) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+[Release notes](https://github.com/uberfap/adelica/releases/tag/v0.1.0-rc.1) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
 
 ## Install
 
-Add the [alpha.3 release](https://crates.io/crates/adelica/0.1.0-alpha.3) to a Rust project.
+Add the [release candidate](https://crates.io/crates/adelica/0.1.0-rc.1) to a Rust project.
 
 ```sh
-cargo add adelica@=0.1.0-alpha.3
+cargo add adelica@=0.1.0-rc.1
 ```
 
-The exact version keeps the example reproducible as the API evolves.
+The examples use the pinned version above. If you already use alpha.3,
+update the dependency version. All existing calls still work. Compensated
+summation can change the last digits of a product cost.
+
+| Given | Use |
+| --- | --- |
+| A known half-perimeter | `shared_index_cost` |
+| Planar coordinates | `convex_hull`, `semiperimeter`, `site_cost` |
+| Independent factors, cost only | `product_cost` |
+| Site IDs and index dimensions | `TensorProduct` |
+| One partition | `cut_rank` |
+| A search budget | `cuts` or `cut_extrema` |
 
 ## What does a shared bit cost?
 
@@ -34,7 +45,7 @@ assert_eq!(shared_index_cost(1.5, 4), Some(3.0));
 ```
 
 For an index with **d** possible values, let **h** be half the perimeter
-of the smallest convex polygon containing the sites.
+of the convex hull of the sites.
 
 **Cost = h × log₂(d)**
 
@@ -45,7 +56,7 @@ The scalar API accepts a precomputed length and a positive `u32` cardinality.
 It returns a floating-point estimate or `None` on invalid input or overflow.
 The cost alone does not establish that a particular network can realize the sharing.
 
-| Configuration | First argument | Index values | Cost |
+| Configuration | Half-perimeter | Index values | Cost |
 | --- | ---: | ---: | ---: |
 | Single site | 0 | 8 | 0 |
 | Wire of length 5 | 5 | 8 | 15 |
@@ -109,9 +120,9 @@ product of the cardinalities crossing the cut. The exact factors remain
 available when the rank exceeds `u128`. This calculation does not determine
 the rank of an arbitrary tensor.
 
-## Finding extreme cuts (development version 0.1.0-alpha.4)
+## Finding extreme cuts
 
-In the source checkout, ask for the lowest and highest ranks together.
+Ask for the lowest and highest ranks together.
 The argument limits how many cuts may be examined. For three sites there
 are three distinct nontrivial cuts, since swapping sides preserves rank.
 
@@ -131,10 +142,44 @@ assert_eq!(cuts.minimum.side, [false, false, true]);
 assert_eq!(cuts.maximum.rank.checked_value(), Some(8));
 ```
 
-For n ≥ 1 sites, the scan examines 2^(n − 1) − 1 cuts. At 20 sites that
-means 524,287 cuts. Use `cuts(limit)` for a lazy iterator or `cut_rank`
-for one specific partition. Both exhaustive APIs reject an insufficient
-limit up front. Rank comparisons use exact integers even beyond `u128`.
+A cut assigns one side to each site. Enumerating cuts fixes site 0 on the
+false side and omits the all-false assignment. Site 1 toggles fastest.
+When several cuts tie, the first in this order wins. Isolated sites count.
+
+### Choosing a search limit
+
+For n ≥ 1 sites the number of cuts is 2^(n − 1) − 1. Each new site roughly
+doubles the search space.
+
+| Sites | Cuts |
+| ---: | ---: |
+| 12 | 2,047 |
+| 16 | 32,767 |
+| 20 | 524,287 |
+| 30 | 536,870,911 |
+
+Use `cut_rank` to test a specific partition and `cuts(limit)` to stream
+the partitions. Both `cuts` and `cut_extrema` reject an insufficient limit
+before scanning. Choose a limit based on the number of cuts you can afford.
+The limit counts partitions. Run time also depends on index sizes and
+how many sites each index touches.
+
+When all varying cardinalities are powers of two, `cut_extrema` compares
+integer exponents and combines repeated supports. For other cardinalities
+it can require large integer products. Both paths give exact comparisons.
+
+### Handling boundary cases
+
+- `Point::new` rejects non-finite coordinates. `add_index` rejects missing or
+  repeated site IDs, an empty support and zero cardinality without mutation.
+- `cut_rank` needs one boolean per site. A trivial cut has rank one.
+  `cut_extrema` returns `Ok(None)` for fewer than two sites.
+- `cut_count` returns `None` if the count exceeds `usize`. Individual
+  `cut_rank` queries are still available.
+- `checked_value` returns `None` above `u128::MAX`. Use `factors` to keep
+  the exact product, `cmp_value` for exact ordering or `log2` for an estimate.
+- Costs and lengths use floating-point arithmetic. A non-finite estimate
+  returns `None`. A constant index on a nonempty support costs zero.
 
 ## Run locally
 
@@ -145,11 +190,15 @@ git clone https://github.com/uberfap/adelica.git
 cd adelica
 cargo test --locked
 cargo doc --locked --no-deps --open
+cargo run --locked --release --example cut_scan
 ```
+
+The example times five scans of each even cycle and verifies the ranks
+of the returned partitions against the known minimum and maximum.
 
 ## Reference
 
 OpenAI, [*Arithmetic tensor geometry*](https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026)
-(December 11, 2026). Adelica is an independent implementation of selected definitions.
+(December 11, 2026). adelica is an independent implementation of selected definitions.
 
 [MIT](https://github.com/uberfap/adelica/blob/main/LICENSE) © 2026 uberfap

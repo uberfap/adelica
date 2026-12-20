@@ -1,4 +1,4 @@
-use crate::{Point, site_cost};
+use crate::{Point, cost::sum_costs, site_cost};
 use std::fmt;
 
 /// Invalid shared-index definition or flattening partition.
@@ -55,6 +55,12 @@ pub struct TensorProduct {
 }
 
 impl TensorProduct {
+    pub(crate) fn supports(&self) -> impl Iterator<Item = (&[usize], u32)> {
+        self.indices
+            .iter()
+            .map(|index| (index.sites.as_slice(), index.values))
+    }
+
     /// Number of sites, including isolated sites and coincident locations.
     pub fn site_count(&self) -> usize {
         self.points.len()
@@ -92,15 +98,15 @@ impl TensorProduct {
         Ok(())
     }
 
-    /// Sum estimated costs in insertion order. Returns None on overflow.
+    /// Add costs using the same compensated sum as [crate::product_cost].
+    /// Returns None on overflow.
     pub fn geometric_cost(&self) -> Option<f64> {
         let mut support = Vec::new();
-        self.indices.iter().try_fold(0., |sum, index| {
+        sum_costs(self.indices.iter().map(|index| {
             support.clear();
             support.extend(index.sites.iter().map(|&i| self.points[i]));
-            let total = sum + site_cost(&support, index.values)?;
-            total.is_finite().then_some(total)
-        })
+            site_cost(&support, index.values)
+        }))
     }
 
     /// Exact matrix rank after grouping sites by side, including trivial cuts.

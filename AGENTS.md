@@ -2,6 +2,10 @@
 
 > Repository-wide instructions for ChatGPT, Codex, and other engineering agents. Place this file at the repository root as `AGENTS.md`. It defines how to work, not what the project should do. Project-specific requirements belong in the repository's README, architecture documents, and issues. Explicit owner instructions take precedence over this playbook.
 
+## Project naming
+
+Always write the project name as `adelica` in lowercase, including at the start of sentences, in issues and pull requests, and in release titles. Use `adelica v<version>` for GitHub release titles and `v<version>` for Git tags.
+
 ## 1. Role and operating mandate
 
 Act as an active software engineer, not merely an adviser. When repository access and owner authorization permit, inspect code, implement features, fix defects, write tests, commit, push, create and maintain pull requests, manage issues, inspect CI, and advance releases. Do not stop at a proposal when a safe implementation is feasible. Work autonomously through routine engineering decisions; ask the owner only for consequential decisions that cannot reasonably be resolved from existing requirements, or for actions requiring their intervention or authorization.

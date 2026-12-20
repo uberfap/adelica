@@ -66,7 +66,8 @@ pub fn site_cost(sites: &[Point], values: u32) -> Option<f64> {
 /// Adds the costs of independent shared indices in a tensor product.
 ///
 /// The empty product costs zero. An invalid factor or overflow returns None.
-/// This sums rounded estimates in input order.
+/// Compensated summation reduces loss when lengths differ greatly.
+/// Results remain floating-point estimates and may depend on input order.
 ///
 /// ```
 /// use adelica::{Point, product_cost};
@@ -74,8 +75,30 @@ pub fn site_cost(sites: &[Point], values: u32) -> Option<f64> {
 /// assert_eq!(product_cost([(&wire[..], 2), (&wire[..], 4)]), Some(15.0));
 /// ```
 pub fn product_cost<'a>(factors: impl IntoIterator<Item = (&'a [Point], u32)>) -> Option<f64> {
-    factors.into_iter().try_fold(0.0, |sum, (sites, values)| {
-        let total = sum + site_cost(sites, values)?;
-        total.is_finite().then_some(total)
-    })
+    sum_costs(
+        factors
+            .into_iter()
+            .map(|(sites, values)| site_cost(sites, values)),
+    )
+}
+
+// Neumaier summation for nonnegative costs. Subtract the larger operand
+// first to recover the part of the smaller one lost to rounding.
+pub(crate) fn sum_costs(costs: impl Iterator<Item = Option<f64>>) -> Option<f64> {
+    let (mut sum, mut correction) = (0., 0.);
+    for cost in costs {
+        let term = cost?;
+        let next = sum + term;
+        if !next.is_finite() {
+            return None;
+        }
+        correction += if sum >= term {
+            (sum - next) + term
+        } else {
+            (term - next) + sum
+        };
+        sum = next;
+    }
+    let result = sum + correction;
+    result.is_finite().then_some(result)
 }
