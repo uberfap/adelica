@@ -146,8 +146,8 @@ impl FrozenPolicyTransfer {
 /// A reusable sensitivity snapshot of a checked expression plan.
 ///
 /// Heights, grouped log-probabilities and sensitivities are binary64
-/// estimates for the exact-real scalar model of this module. This is not a
-/// coordinate-gradient API or numerical certificate.
+/// estimates for the exact-real expression model of this module. Neither
+/// scalar adjoints nor coordinate gradients are numerical certificates.
 pub struct ExpressionSensitivity<'p, 'a> {
     plan: &'p ExpressionPlan<'a>,
     heights: Vec<f64>,
@@ -291,6 +291,14 @@ impl ExpressionSensitivity<'_, '_> {
     /// blocks at zero scale, even if a particular one-sided derivative exists.
     /// A one-copy block is the identity and has zero scale derivative.
     pub fn scalar_adjoints(&self, root: NodeId) -> Result<ScalarAdjoints, SensitivityError> {
+        self.adjoints(root, false)
+    }
+
+    fn adjoints(
+        &self,
+        root: NodeId,
+        fixed_singleton_scales: bool,
+    ) -> Result<ScalarAdjoints, SensitivityError> {
         let reach = self.reach(root)?;
         let mut heights = HashMap::new();
         let mut block_scales = HashMap::new();
@@ -307,6 +315,13 @@ impl ExpressionSensitivity<'_, '_> {
                 Op::BlockSum { terms } => {
                     let block = self.blocks[i].as_ref().expect("block policy");
                     if block.scale == 0. && !is_identity(terms) {
+                        if fixed_singleton_scales
+                            && self.plan.arena().placement_sites(view.placement)?.len() == 1
+                        {
+                            // Every child is also a singleton with height
+                            // identically zero under coordinate movement.
+                            continue;
+                        }
                         return Err(SensitivityError::ZeroScaleBlock(id));
                     }
                     let derivative = w + block.entropy_log;
@@ -389,3 +404,7 @@ impl ExpressionSensitivity<'_, '_> {
 
 #[path = "sensitivity/matching.rs"]
 mod matching;
+
+#[path = "sensitivity/coordinates.rs"]
+mod coordinates;
+pub use coordinates::{CoordinateGradient, CoordinateSensitivityError};
