@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0-alpha.2 — 2026-12-20
+
+- Find the exact canonical minimum-rank cut for jointly laminar structured
+  expressions, without packing the cut into a machine-sized mask. Return
+  a crossing-support witness outside the supported structural class.
+- Verify explicit rational lower-bound witnesses for anchored placement
+  costs, including shared-node reach and free-site force balance.
+- Add runnable examples comparing laminar cuts against materialized exact
+  ranks, and separating attained anchored optima from unattained infima.
+- Retain the explicit-tensor interfaces from alpha.1, Rust 1.85 support,
+  zero production dependencies and the stable 0.3.0 installation.
+
+Almost-laminar optimization, alternative sparse elimination and automatic
+witness generation remain experiments outside this release.
+
 ## 0.4.0-alpha.1 — 2026-12-20
 
 - Add bounded explicit dense and sparse tensor storage, checked

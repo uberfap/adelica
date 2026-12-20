@@ -1,0 +1,603 @@
+use adelica::Point;
+use adelica::expression::{
+    AnchoredCertificateError as Error, AnchoredCertificateLimits as Limits,
+    AnchoredNodeWitness as Local, AnchoredWitnessComponent as Component, Arena, BlockTerm,
+    CertificateArc as Arc, CertificateGroup as Group, CertificateRational as Q, NodeId, Op,
+    RationalAnchor as Anchor, SiteId, verify_anchored_lower_bound as verify,
+};
+use std::num::{NonZeroU32, NonZeroU128};
+
+fn q(n: i128, d: i128) -> Q {
+    Q::new(n, d).unwrap()
+}
+
+fn axis(positive: SiteId, negative: SiteId) -> Vec<Arc> {
+    vec![
+        Arc {
+            end: [Q::ZERO, Q::ONE],
+            positive,
+            negative,
+        },
+        Arc {
+            end: [Q::integer(-1), Q::ZERO],
+            positive: negative,
+            negative: positive,
+        },
+    ]
+}
+
+fn p(x: f64, y: f64) -> Point {
+    Point::new(x, y).unwrap()
+}
+
+struct Fixture {
+    arena: Arena,
+    sites: [SiteId; 3],
+    root: NodeId,
+    policy: Component,
+    anchors: [Anchor; 2],
+}
+
+fn fixture(interior: bool, site_b: Point) -> Fixture {
+    let mut arena = Arena::new(vec![p(0., 0.), site_b, p(8., 0.)]).unwrap();
+    let sites = std::array::from_fn(|i| arena.site(i).unwrap());
+    let [a, b, c] = sites;
+    let left = arena.placement(&[a, b]).unwrap();
+    let right = arena.placement(&[b, c]).unwrap();
+    let full = arena.placement(&sites).unwrap();
+    let wire = |n| Op::Diagonal {
+        cardinality: NonZeroU32::new(n).unwrap(),
+    };
+    let copies = |n| NonZeroU128::new(n).unwrap();
+    let ab = arena.push(left, wire(2)).unwrap();
+    let bc = arena
+        .push(right, wire(if interior { 8 } else { 2 }))
+        .unwrap();
+    let abl = arena.push(full, Op::Lift { child: ab }).unwrap();
+    let bcl = arena.push(full, Op::Lift { child: bc }).unwrap();
+    let root = arena
+        .push(
+            full,
+            Op::BlockSum {
+                terms: vec![
+                    BlockTerm {
+                        child: abl,
+                        copies: copies(if interior { 3 } else { 1 }),
+                    },
+                    BlockTerm {
+                        child: bcl,
+                        copies: copies(if interior { 1 } else { 2 }),
+                    },
+                ],
+            },
+        )
+        .unwrap();
+    let groups = if interior {
+        vec![
+            Group {
+                probability: q(3, 4),
+                log2_lower: Q::integer(2),
+            },
+            Group {
+                probability: q(1, 4),
+                log2_lower: Q::integer(2),
+            },
+        ]
+    } else {
+        vec![
+            Group {
+                probability: q(1, 2),
+                log2_lower: Q::ONE,
+            },
+            Group {
+                probability: q(1, 2),
+                log2_lower: Q::integer(2),
+            },
+        ]
+    };
+    let policy = Component {
+        weight: Q::ONE,
+        nodes: vec![
+            Local::Diagonal {
+                node: ab,
+                log2_lower: Q::ONE,
+                arcs: axis(b, a),
+            },
+            Local::Diagonal {
+                node: bc,
+                log2_lower: Q::integer(if interior { 3 } else { 1 }),
+                arcs: axis(c, b),
+            },
+            Local::Deterministic(abl),
+            Local::Deterministic(bcl),
+            Local::BlockSum {
+                node: root,
+                groups,
+                arcs: axis(c, a),
+            },
+        ],
+    };
+    let anchors = [
+        Anchor {
+            site: a,
+            point: [Q::ZERO, Q::ZERO],
+        },
+        Anchor {
+            site: c,
+            point: [Q::integer(8), Q::ZERO],
+        },
+    ];
+    Fixture {
+        arena,
+        sites,
+        root,
+        policy,
+        anchors,
+    }
+}
+
+#[test]
+fn asymmetric_optimum_is_attained_at_22() {
+    let f = fixture(true, p(6., 0.));
+    assert_eq!(
+        verify(&f.arena, f.root, &f.anchors, &[f.policy], Limits::default()).unwrap(),
+        Q::integer(22)
+    );
+    // At B=(6,0), wire heights are both 6 and scale is 8.
+    // The true root height is 6 + 8*log2(3+1), exactly 22.
+    assert_eq!(f.arena.plan(&[f.root]).unwrap().evaluate().unwrap(), [22.]);
+    let off_axis = fixture(true, p(6., 1.));
+    assert!(
+        off_axis
+            .arena
+            .plan(&[off_axis.root])
+            .unwrap()
+            .evaluate()
+            .unwrap()[0]
+            > 22.
+    );
+}
+
+#[test]
+fn sixteen_is_an_infimum_not_an_admissible_minimum() {
+    let f = fixture(false, p(5., 1.));
+    assert_eq!(
+        verify(&f.arena, f.root, &f.anchors, &[f.policy], Limits::default()).unwrap(),
+        Q::integer(16)
+    );
+    // Binary wire heights at B=C would be 8 and 0, and the scale
+    // remains 8, giving 8*log2(2+2)=16. The exact equality argument
+    // in the proof note excludes every other position. Cross-check
+    // approaching C in the existing distinct-coordinate evaluator.
+    assert!(Arena::new(vec![p(0., 0.), p(8., 0.), p(8., 0.)]).is_err());
+    let mut previous = f64::INFINITY;
+    for k in 1..=12 {
+        let g = fixture(false, p(8. - 2_f64.powi(-k), 0.));
+        let height = g.arena.plan(&[g.root]).unwrap().evaluate().unwrap()[0];
+        assert!((16. ..previous).contains(&height));
+        previous = height;
+    }
+    assert!(previous - 16. < 1e-8);
+}
+
+#[test]
+fn shared_lifts_products_and_compressed_powers_accumulate_reach() {
+    let mut f = fixture(true, p(6., 0.));
+    let full = f.arena.placement(&f.sites).unwrap();
+    let power = f
+        .arena
+        .push(
+            full,
+            Op::Power {
+                child: f.root,
+                copies: NonZeroU128::new(3).unwrap(),
+            },
+        )
+        .unwrap();
+    let unit = f.arena.push(full, Op::Unit).unwrap();
+    let root = f
+        .arena
+        .push(
+            full,
+            Op::Product {
+                children: vec![f.root, power, f.root, unit],
+            },
+        )
+        .unwrap();
+    f.policy
+        .nodes
+        .extend([power, unit, root].map(Local::Deterministic));
+    assert_eq!(
+        verify(&f.arena, root, &f.anchors, &[f.policy], Limits::default()).unwrap(),
+        Q::integer(110)
+    );
+}
+
+#[test]
+fn mixture_balance_is_checked_after_mixing() {
+    let mut arena = Arena::new(vec![p(0., 0.), p(3., 1.)]).unwrap();
+    let a = arena.site(0).unwrap();
+    let b = arena.site(1).unwrap();
+    let edge = arena.placement(&[a, b]).unwrap();
+    let node = arena
+        .push(
+            edge,
+            Op::Diagonal {
+                cardinality: NonZeroU32::new(2).unwrap(),
+            },
+        )
+        .unwrap();
+    let component = |to, from, weight| Component {
+        weight,
+        nodes: vec![Local::Diagonal {
+            node,
+            log2_lower: Q::ONE,
+            arcs: axis(to, from),
+        }],
+    };
+    let anchors = [Anchor {
+        site: a,
+        point: [Q::ZERO; 2],
+    }];
+    assert!(
+        matches!(verify(&arena, node, &anchors, &[component(b, a, Q::ONE)], Limits::default()), Err(Error::Unbalanced(site)) if site == b)
+    );
+    let halves = [component(b, a, q(1, 2)), component(a, b, q(1, 2))];
+    assert_eq!(
+        verify(&arena, node, &anchors, &halves, Limits::default()).unwrap(),
+        Q::ZERO
+    );
+}
+
+#[test]
+fn corrupted_arcs_logs_policies_and_ids_are_rejected() {
+    let f = fixture(true, p(6., 0.));
+    let mut wrong = f.policy.clone();
+    if let Local::Diagonal { arcs, .. } = &mut wrong.nodes[0] {
+        arcs[0].end = [Q::ZERO, q(99, 100)];
+    } else {
+        unreachable!()
+    }
+    assert!(matches!(
+        verify(&f.arena, f.root, &f.anchors, &[wrong], Limits::default()),
+        Err(Error::ArcPartition(_))
+    ));
+    let mut wrong = f.policy.clone();
+    if let Local::Diagonal { log2_lower, .. } = &mut wrong.nodes[0] {
+        *log2_lower = q(101, 100);
+    }
+    assert!(matches!(
+        verify(&f.arena, f.root, &f.anchors, &[wrong], Limits::default()),
+        Err(Error::LogBound(_))
+    ));
+    let mut wrong = f.policy.clone();
+    if let Local::BlockSum { groups, .. } = &mut wrong.nodes[4] {
+        groups[0].probability = q(1, 4);
+        groups[0].log2_lower = Q::ZERO;
+    }
+    assert!(matches!(
+        verify(&f.arena, f.root, &f.anchors, &[wrong], Limits::default()),
+        Err(Error::BlockPolicy(_))
+    ));
+    let mut wrong = f.policy.clone();
+    if let Local::Diagonal { arcs, .. } = &mut wrong.nodes[0] {
+        arcs[0].positive = f.sites[2];
+    }
+    assert!(matches!(
+        verify(&f.arena, f.root, &f.anchors, &[wrong], Limits::default()),
+        Err(Error::ArcPartition(_))
+    ));
+    let mut wrong = f.policy.clone();
+    wrong.nodes.swap(0, 1);
+    assert!(matches!(
+        verify(&f.arena, f.root, &f.anchors, &[wrong], Limits::default()),
+        Err(Error::NodeWitness)
+    ));
+    let mut wrong = f.policy;
+    wrong.weight = q(1, 2);
+    assert!(matches!(
+        verify(&f.arena, f.root, &f.anchors, &[wrong], Limits::default()),
+        Err(Error::MixtureWeights)
+    ));
+}
+
+#[test]
+fn type_errors_distinguish_work_integer_and_rational_exhaustion() {
+    let mut f = fixture(true, p(6., 0.));
+    let cert = [f.policy.clone()];
+    let low = Limits {
+        max_sites: 2,
+        ..Limits::default()
+    };
+    assert!(matches!(
+        verify(&f.arena, f.root, &f.anchors, &cert, low),
+        Err(Error::SiteLimit)
+    ));
+    let low = Limits {
+        max_components: 0,
+        ..Limits::default()
+    };
+    assert!(matches!(
+        verify(&f.arena, f.root, &f.anchors, &cert, low),
+        Err(Error::ComponentLimit)
+    ));
+    let low = Limits {
+        max_log_exponent: 1,
+        ..Limits::default()
+    };
+    assert!(matches!(
+        verify(&f.arena, f.root, &f.anchors, &cert, low),
+        Err(Error::LogExponentLimit)
+    ));
+    let mut low = Limits::default();
+    low.exact.max_work = 5;
+    assert!(matches!(
+        verify(&f.arena, f.root, &f.anchors, &cert, low),
+        Err(Error::Exact(_))
+    ));
+    let full = f.arena.placement(&f.sites).unwrap();
+    let root = f
+        .arena
+        .push(
+            full,
+            Op::Power {
+                child: f.root,
+                copies: NonZeroU128::new(u128::MAX).unwrap(),
+            },
+        )
+        .unwrap();
+    f.policy.nodes.push(Local::Deterministic(root));
+    assert!(matches!(
+        verify(&f.arena, root, &f.anchors, &[f.policy], Limits::default()),
+        Err(Error::RationalOverflow)
+    ));
+    assert!(matches!(Q::new(1, 0), Err(Error::InvalidDenominator)));
+}
+
+#[test]
+fn anchors_and_geometry_are_scoped_to_the_root() {
+    let f = fixture(true, p(5., 1.));
+    let cert = [f.policy];
+    let repeated = [f.anchors[0], f.anchors[0]];
+    assert!(matches!(
+        verify(&f.arena, f.root, &repeated, &cert, Limits::default()),
+        Err(Error::Anchors)
+    ));
+    let same_point = [
+        f.anchors[0],
+        Anchor {
+            point: f.anchors[0].point,
+            ..f.anchors[1]
+        },
+    ];
+    assert!(matches!(
+        verify(&f.arena, f.root, &same_point, &cert, Limits::default()),
+        Err(Error::Anchors)
+    ));
+    let scaled = [
+        f.anchors[0],
+        Anchor {
+            point: [Q::integer(16), Q::ZERO],
+            ..f.anchors[1]
+        },
+    ];
+    // The topology comes from the arena; exact anchors (not its placeholder
+    // coordinates) determine the certificate's query.
+    assert_eq!(
+        verify(&f.arena, f.root, &scaled, &cert, Limits::default()).unwrap(),
+        Q::integer(44)
+    );
+    let foreign = Arena::new(vec![p(2., 2.)]).unwrap().site(0).unwrap();
+    let bad = [Anchor {
+        site: foreign,
+        point: [Q::ZERO; 2],
+    }];
+    assert!(matches!(
+        verify(&f.arena, f.root, &bad, &cert, Limits::default()),
+        Err(Error::Anchors)
+    ));
+}
+
+#[test]
+fn rotated_force_and_fractional_log_proof() {
+    let mut arena = Arena::new(vec![p(0., 0.), p(3., 4.)]).unwrap();
+    let a = arena.site(0).unwrap();
+    let b = arena.site(1).unwrap();
+    let edge = arena.placement(&[a, b]).unwrap();
+    let node = arena
+        .push(
+            edge,
+            Op::Diagonal {
+                cardinality: NonZeroU32::new(3).unwrap(),
+            },
+        )
+        .unwrap();
+    let anchors = [
+        Anchor {
+            site: a,
+            point: [Q::ZERO; 2],
+        },
+        Anchor {
+            site: b,
+            point: [Q::integer(3), Q::integer(4)],
+        },
+    ];
+    let witness = |log2_lower| Component {
+        weight: Q::ONE,
+        nodes: vec![Local::Diagonal {
+            node,
+            log2_lower,
+            arcs: vec![
+                Arc {
+                    end: [q(-4, 5), q(3, 5)],
+                    positive: b,
+                    negative: a,
+                },
+                Arc {
+                    end: [Q::integer(-1), Q::ZERO],
+                    positive: a,
+                    negative: b,
+                },
+            ],
+        }],
+    };
+    assert_eq!(
+        verify(
+            &arena,
+            node,
+            &anchors,
+            &[witness(q(3, 2))],
+            Limits::default()
+        )
+        .unwrap(),
+        q(15, 2)
+    );
+    assert!(matches!(
+        verify(
+            &arena,
+            node,
+            &anchors,
+            &[witness(q(8, 5))],
+            Limits::default()
+        ),
+        Err(Error::LogBound(_))
+    ));
+}
+
+#[test]
+#[ignore = "timing smoke: run with --release -- --ignored --nocapture"]
+fn benchmark_small_verified_witnesses() {
+    use std::{hint::black_box, time::Instant};
+    let f = fixture(true, p(6., 0.));
+    let g = fixture(false, p(5., 1.));
+    for f in [f, g] {
+        let cert = [f.policy];
+        let start = Instant::now();
+        for _ in 0..10_000 {
+            black_box(
+                verify(
+                    black_box(&f.arena),
+                    f.root,
+                    &f.anchors,
+                    &cert,
+                    Limits::default(),
+                )
+                .unwrap(),
+            );
+        }
+        println!(
+            "small anchored witness: {:?} per verification",
+            start.elapsed() / 10_000
+        );
+    }
+}
+
+#[test]
+fn log_comparisons_keep_full_u128_multiplicities_and_typed_limb_errors() {
+    use adelica::expression::InvariantError;
+    use std::num::NonZeroUsize;
+
+    let mut arena = Arena::new(vec![p(0., 0.), p(0., 1.)]).unwrap();
+    let a = arena.site(0).unwrap();
+    let b = arena.site(1).unwrap();
+    let edge = arena.placement(&[a, b]).unwrap();
+    let u = arena.push(edge, Op::Unit).unwrap();
+    let root = arena
+        .push(
+            edge,
+            Op::BlockSum {
+                terms: vec![BlockTerm {
+                    child: u,
+                    copies: NonZeroU128::new(u128::MAX).unwrap(),
+                }],
+            },
+        )
+        .unwrap();
+    let anchors = [
+        Anchor {
+            site: a,
+            point: [Q::ZERO, Q::ZERO],
+        },
+        Anchor {
+            site: b,
+            point: [Q::ZERO, Q::ONE],
+        },
+    ];
+    let witness = |bound| Component {
+        weight: Q::ONE,
+        nodes: vec![
+            Local::Deterministic(u),
+            Local::BlockSum {
+                node: root,
+                groups: vec![Group {
+                    probability: Q::ONE,
+                    log2_lower: Q::integer(bound),
+                }],
+                arcs: vec![Arc {
+                    end: [Q::integer(-1), Q::ZERO],
+                    positive: b,
+                    negative: a,
+                }],
+            },
+        ],
+    };
+    let mut cap = Limits::default();
+    cap.exact.max_limbs = NonZeroUsize::new(4).unwrap();
+    assert_eq!(
+        verify(&arena, root, &anchors, &[witness(127)], cap).unwrap(),
+        Q::integer(127)
+    );
+    assert!(matches!(
+        verify(&arena, root, &anchors, &[witness(128)], cap),
+        Err(Error::Exact(InvariantError::LimbLimit))
+    ));
+    assert!(
+        matches!(verify(&arena, root, &anchors, &[witness(128)], Limits::default()), Err(Error::LogBound(id)) if id == root)
+    );
+}
+
+#[test]
+fn extreme_negative_lower_bound_is_exact_but_positive_overflow_is_rejected() {
+    let mut arena = Arena::new(vec![p(0., 0.), p(0., 1.)]).unwrap();
+    let a = arena.site(0).unwrap();
+    let b = arena.site(1).unwrap();
+    let edge = arena.placement(&[a, b]).unwrap();
+    let wire = arena
+        .push(
+            edge,
+            Op::Diagonal {
+                cardinality: NonZeroU32::new(2).unwrap(),
+            },
+        )
+        .unwrap();
+    let anchors = [
+        Anchor {
+            site: a,
+            point: [Q::ZERO; 2],
+        },
+        Anchor {
+            site: b,
+            point: [Q::ZERO, Q::integer(i128::MIN)],
+        },
+    ];
+    let witness = |positive, negative| Component {
+        weight: Q::ONE,
+        nodes: vec![Local::Diagonal {
+            node: wire,
+            log2_lower: Q::ONE,
+            arcs: vec![Arc {
+                end: [Q::integer(-1), Q::ZERO],
+                positive,
+                negative,
+            }],
+        }],
+    };
+    assert_eq!(
+        verify(&arena, wire, &anchors, &[witness(b, a)], Limits::default()).unwrap(),
+        Q::integer(i128::MIN)
+    );
+    assert!(matches!(
+        verify(&arena, wire, &anchors, &[witness(a, b)], Limits::default()),
+        Err(Error::RationalOverflow)
+    ));
+}

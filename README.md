@@ -14,7 +14,7 @@ dense tensor.
 
 [Interactive example](https://uberfap.github.io/adelica/) · [API documentation](https://docs.rs/adelica) · [Examples](https://github.com/uberfap/adelica/tree/main/examples)
 
-[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.3.0) · [Latest preview](https://github.com/uberfap/adelica/releases/tag/v0.4.0-alpha.1) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.3.0) · [Latest preview](https://github.com/uberfap/adelica/releases/tag/v0.4.0-alpha.2) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
 
 ## Install
 
@@ -453,14 +453,14 @@ to see both an exact certificate and an open bracket. Equal endpoints
 certify a value, not the canonical minimizing partition. The procedure
 does not exhaust all cuts or solve general nonlinear optimization.
 
-## Explicit tensors (0.4.0-alpha.1)
+## Explicit tensors (0.4.0 preview)
 
 The preview adds checked dense and sparse tensors, flattening across any
 bipartition, and exact rank with an explicit choice of field. The recommended
 stable installation remains 0.3.0.
 
 ```sh
-cargo add adelica@=0.4.0-alpha.1
+cargo add adelica@=0.4.0-alpha.2
 ```
 
 ```rust
@@ -485,6 +485,39 @@ structured expression in its canonical 0/1 basis. Run
 `cargo run --example explicit_flattening` from the source checkout for a
 runnable comparison. This feature does not evaluate spectral functionals
 for arbitrary explicit tensors.
+
+## Canonical laminar cuts and anchored certificates
+
+The preview's `expression_minimum_rank_laminar` finds the exact minimum
+proper cut rank and, among ties, the first root-local mask. It applies
+only when the effective shared-index supports and counted block-sum
+placements are jointly laminar: any two overlapping supports must be
+nested. A crossing gives a structural error, not a heuristic answer.
+Run `cargo run --example laminar_materialized_rank` to compare the
+canonical cut with exhaustive search and independently flatten its explicit
+tensor over ℚ, F₂ and F₃.
+
+```rust
+use adelica::{Point, expression::{Arena, LaminarMinRankLimits, Op, expression_minimum_rank_laminar}};
+use std::num::NonZeroU32;
+
+let mut arena = Arena::new(vec![Point::new(0., 0.).unwrap(), Point::new(1., 0.).unwrap()]).unwrap();
+let sites = [arena.site(0).unwrap(), arena.site(1).unwrap()];
+let place = arena.placement(&sites).unwrap();
+let wire = arena.push(place, Op::Diagonal { cardinality: NonZeroU32::new(3).unwrap() }).unwrap();
+let plan = arena.plan(&[wire]).unwrap();
+let cut = expression_minimum_rank_laminar(&plan, LaminarMinRankLimits::default()).unwrap().unwrap();
+assert_eq!(cut.side, [false, true]);
+assert_eq!(cut.rank.checked_value(), Some(3));
+```
+
+`verify_anchored_lower_bound` checks caller-supplied rational witnesses
+for the anchored scalar spectral cost. It verifies logarithm lower
+bounds, arc support forces and exact balance at free sites under explicit
+limits. It returns a lower bound, not a minimizing placement or a
+certificate of attainment. Run `cargo run --example anchored_certificate`
+for a bound attained at 22 and a separate infimum at 16 that is not
+attained by a distinct-site placement.
 
 ## Run locally
 

@@ -81,3 +81,15 @@ pub use certified_gap::{
     CertifiedGapCut, CertifiedGapError, CertifiedGapLimits, CertifiedSmallCutMass,
     CertifiedTwoTermGap, certified_small_cut_mass, certified_two_term_gap,
 };
+
+mod anchored_certificate;
+pub use anchored_certificate::{
+    AnchoredCertificateError, AnchoredCertificateLimits, AnchoredNodeWitness,
+    AnchoredWitnessComponent, CertificateArc, CertificateGroup, CertificateRational,
+    RationalAnchor, verify_anchored_lower_bound,
+};
+
+mod laminar_rank;
+pub use laminar_rank::{
+    LaminarMinRank, LaminarMinRankError, LaminarMinRankLimits, expression_minimum_rank_laminar,
+};
