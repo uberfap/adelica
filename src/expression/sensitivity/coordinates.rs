@@ -92,8 +92,9 @@ impl<'a> ExpressionSensitivity<'_, 'a> {
     /// # Errors
     ///
     /// Rejects a root outside the plan and an unavailable numerical estimate.
-    /// Severe cancellation or an intermediate overflow may prevent returning
-    /// a representable gradient. No partial gradient is returned.
+    /// An intermediate overflow can prevent a result even when a final
+    /// component would be representable. Cancellation can reduce accuracy.
+    /// No partial gradient is returned.
     pub fn coordinate_gradient(
         &self,
         root: NodeId,
