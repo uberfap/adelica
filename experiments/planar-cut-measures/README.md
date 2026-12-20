@@ -24,15 +24,17 @@ coordinates, not for unrounded physical positions represented by them.
 The implementation does not round a difference before its orientation
 test. It sorts and compares expansions of products of the original
 binary64 dyadics in a fixed-width accumulator. It stops widening the
-accumulator only when the remaining terms cannot change the sign. The difference hull can therefore classify cuts correctly even
-when a coordinate difference itself would overflow binary64.
+accumulator only when the remaining terms cannot change the sign. The
+difference hull can therefore classify cuts correctly even when a coordinate
+difference itself would overflow binary64.
 
 The support function identity in #64 gives the same positive mass as
 half the integral of the negative support function on its visible arc.
 Each consecutive outward-normal cone contributes a nonnegative integral,
 clipped by the tangent directions at the visible endpoints. On an arc
-of width w<π with endpoint depths a and b, the integral of
-the linear support is ((a+b)	an(w/2)). Both the sign and the scale of
+of width `w < π` with endpoint depths `a` and `b`, the integral of
+the linear support is `(a+b) × tan(w/2)`. The integral of the unit normal
+vector is its endpoint sum times `tan(w/2)`. Both the sign and scale of
 a narrow angle come from the normal vectors' cross product, not from
 subtracting rounded angles. Scaled exponent arithmetic keeps intermediate
 lengths, products and ratios away from binary64 over/underflow. A disjoint
