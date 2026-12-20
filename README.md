@@ -4,9 +4,15 @@
 [![CI](https://github.com/uberfap/adelica/actions/workflows/ci.yml/badge.svg)](https://github.com/uberfap/adelica/actions/workflows/ci.yml)
 [![License MIT](https://img.shields.io/badge/license-MIT-black)](https://github.com/uberfap/adelica/blob/main/LICENSE)
 
-adelica is a dependency-free Rust library for arithmetic tensor geometry.
-It estimates sharing costs across planar sites and computes exact cut ranks
-for products of independent shared indices.
+**Arithmetic tensor geometry in Rust**
+
+adelica is a dependency-free library that computes exact flattening ranks
+across cuts and estimates the geometric cost of sharing indices across
+planar sites. Specify which sites share each index and how many values
+it can take. The library computes from those inputs without building a
+dense tensor.
+
+[Interactive example](https://uberfap.github.io/adelica/) · [API documentation](https://docs.rs/adelica) · [Examples](https://github.com/uberfap/adelica/tree/main/examples)
 
 [Stable release](https://github.com/uberfap/adelica/releases/tag/v0.2.0) · [Latest preview](https://github.com/uberfap/adelica/releases/tag/v0.3.0-rc.1) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
 
@@ -18,9 +24,49 @@ Add [adelica 0.2.0](https://crates.io/crates/adelica/0.2.0) to a Rust project.
 cargo add adelica@=0.2.0
 ```
 
-The first sections use this stable release. If you already use
-0.2.0-rc.1, update the version pin; the library source is unchanged.
-The library builds with Rust 1.85 or newer.
+The example below uses the stable API and Rust 1.85 or newer.
+For nested expressions, spectral gaps and numerical enclosures, use
+the preview version pinned in the placement-aware expressions section.
+
+## Why does the cut matter?
+
+Put A, B and C at the corners of a 3–4–5 triangle. All three share one
+bit. A and B also share a separate four-valued index. Which site you
+isolate changes the rank, even though the geometry stays the same.
+
+```rust
+use adelica::{Point, TensorProduct};
+
+let sites = [(0., 0.), (3., 0.), (0., 4.)].map(|(x, y)| Point::new(x, y).unwrap());
+let mut tensor = TensorProduct::new(sites);
+tensor.add_index(&[0, 1, 2], 2).unwrap();
+tensor.add_index(&[0, 1], 4).unwrap();
+
+assert_eq!(tensor.geometric_cost(), Some(12.0));
+let isolate_first = tensor.cut_rank(&[true, false, false]).unwrap();
+assert_eq!(isolate_first.factors(), &[2, 4]);
+assert_eq!(isolate_first.checked_value(), Some(8));
+let isolate_last = tensor.cut_rank(&[false, false, true]).unwrap();
+assert_eq!(isolate_last.checked_value(), Some(2));
+```
+
+| Isolate | Indices crossing the cut | Exact rank |
+| --- | --- | ---: |
+| A or B | Shared bit and four-valued wire | 2 × 4 = 8 |
+| C | Shared bit only | 2 |
+
+The shared bit costs half the perimeter, or 6. The wire costs its length
+times two bits, or 3 × 2 = 6. Together they cost 12.
+
+Site IDs refer to positions in the input array,
+so two sites can occupy the same point without becoming the same tensor factor.
+
+For products of independent shared indices, the flattening rank is the
+product of the cardinalities crossing the cut. The exact factors remain
+available when the rank exceeds `u128`. This calculation does not determine
+the rank of an arbitrary tensor.
+
+## Choose a calculation
 
 | Given | Use |
 | --- | --- |
@@ -88,37 +134,6 @@ coordinates have already lost precision.
 
 Empty site sets have no cost estimate. A single distinct site costs zero.
 Product costs add across factors, and the empty product costs zero.
-
-## Comparing cuts
-
-This example combines a binary index
-shared by three sites with a four-valued wire between the first two.
-
-```rust
-use adelica::{Point, TensorProduct};
-
-let sites = [(0., 0.), (3., 0.), (0., 4.)].map(|(x, y)| Point::new(x, y).unwrap());
-let mut tensor = TensorProduct::new(sites);
-tensor.add_index(&[0, 1, 2], 2).unwrap();
-tensor.add_index(&[0, 1], 4).unwrap();
-
-assert_eq!(tensor.geometric_cost(), Some(12.0));
-let isolate_first = tensor.cut_rank(&[true, false, false]).unwrap();
-assert_eq!(isolate_first.factors(), &[2, 4]);
-assert_eq!(isolate_first.checked_value(), Some(8));
-let isolate_last = tensor.cut_rank(&[false, false, true]).unwrap();
-assert_eq!(isolate_last.checked_value(), Some(2));
-```
-
-The triangle contributes 6 to the geometric cost and the wire contributes
-another 6. Isolating the first site cuts both indices. Isolating the last
-site cuts only the triangle. Site IDs refer to positions in the input array,
-so two sites can occupy the same point without becoming the same tensor factor.
-
-For products of independent shared indices, the flattening rank is the
-product of the cardinalities crossing the cut. The exact factors remain
-available when the rank exceeds `u128`. This calculation does not determine
-the rank of an arbitrary tensor.
 
 ## Finding extreme cuts
 
