@@ -174,19 +174,23 @@ fn exhaustive_independent_products_and_original_mask_order() {
 
 // Ordinary integer elimination, on these tiny dense matrices only.
 // Multiply rows to eliminate without division or floating-point tolerances.
-fn dense_rank(flags: [bool; 4]) -> u128 {
-    let rows = 3usize.pow(flags.iter().filter(|&&b| b).count() as u32);
-    let columns = 81 / rows;
+fn dense_rank(dimensions: [usize; 4], entries: &[[usize; 4]], flags: [bool; 4]) -> u128 {
+    let (mut rows, mut columns) = (1, 1);
+    for (dim, flag) in dimensions.into_iter().zip(flags) {
+        if flag {
+            rows *= dim;
+        } else {
+            columns *= dim;
+        }
+    }
     let mut cells = vec![vec![0_i128; columns]; rows];
-    // Two nonzero basis terms for the AB wire (branch 1), two for CD
-    // (branch 2). The local basis dimension is 3 at each site.
-    for indices in [[0, 0, 0, 0], [1, 1, 0, 0], [2, 2, 1, 1], [2, 2, 2, 2]] {
+    for indices in entries {
         let (mut row, mut col) = (0, 0);
-        for (&idx, flag) in indices.iter().zip(flags) {
+        for ((&idx, dim), flag) in indices.iter().zip(dimensions).zip(flags) {
             if flag {
-                row = 3 * row + idx;
+                row = dim * row + idx;
             } else {
-                col = 3 * col + idx;
+                col = dim * col + idx;
             }
         }
         cells[row][col] = 1;
@@ -245,7 +249,9 @@ fn padded_block_sum_does_not_have_submodular_log_ranks() {
         [true, false, false, false], // A = AC ∩ AB
         [true, true, true, false],   // ABC = AC ∪ AB
     ];
-    let dense = cuts.map(dense_rank);
+    // Two basis vectors per branch, on disjoint local labels.
+    let entries = [[0, 0, 0, 0], [1, 1, 0, 0], [2, 2, 1, 1], [2, 2, 2, 2]];
+    let dense = cuts.map(|flags| dense_rank([3; 4], &entries, flags));
     let exact = cuts.map(|side| {
         expression_cut_rank(&arena, sum, &side, InvariantLimits::default())
             .unwrap()
@@ -255,4 +261,80 @@ fn padded_block_sum_does_not_have_submodular_log_ranks() {
     assert_eq!(dense, [4, 2, 3, 3]);
     assert_eq!(exact, dense);
     assert!(exact[0] * exact[1] < exact[2] * exact[3]);
+}
+
+#[test]
+fn raw_rank_is_not_submodular_even_for_independent_binary_wires() {
+    let mut tensor = product(4);
+    let mut entries = Vec::new();
+    for i in 0..8 {
+        entries.push([i, (i >> 2) & 1, (i >> 1) & 1, i & 1]);
+    }
+    let mut arena = Arena::new(
+        [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]
+            .into_iter()
+            .map(|(x, y)| Point::new(x, y).unwrap())
+            .collect(),
+    )
+    .unwrap();
+    let [a, b, c, d] = [0, 1, 2, 3].map(|i| arena.site(i).unwrap());
+    let full = arena.placement(&[a, b, c, d]).unwrap();
+    let mut wires = Vec::new();
+    for (j, other) in [b, c, d].into_iter().enumerate() {
+        tensor.add_index(&[0, j + 1], 2).unwrap();
+        let placement = arena.placement(&[a, other]).unwrap();
+        wires.push(
+            arena
+                .push(
+                    placement,
+                    Op::Diagonal {
+                        cardinality: NonZeroU32::new(2).unwrap(),
+                    },
+                )
+                .unwrap(),
+        );
+    }
+    let star = arena.push(full, Op::Product { children: wires }).unwrap();
+    let unit = arena.push(full, Op::Unit).unwrap();
+    let padded = arena
+        .push(
+            full,
+            Op::BlockSum {
+                terms: [star, unit]
+                    .into_iter()
+                    .map(|child| BlockTerm {
+                        child,
+                        copies: NonZeroU128::new(1).unwrap(),
+                    })
+                    .collect(),
+            },
+        )
+        .unwrap();
+    let cuts = [
+        [true, true, false, false],  // AB
+        [true, false, true, false],  // AC
+        [true, false, false, false], // A = AB ∩ AC
+        [true, true, true, false],   // ABC = AB ∪ AC
+    ];
+    let raw = cuts.map(|flags| tensor.cut_rank(&flags).unwrap().checked_value().unwrap());
+    assert_eq!(raw, [4, 4, 8, 2]);
+    assert_eq!(
+        raw,
+        cuts.map(|flags| dense_rank([8, 2, 2, 2], &entries, flags))
+    );
+    entries.push([8, 2, 2, 2]); // a separate basis label at every site
+    let with_unit = cuts.map(|flags| {
+        expression_cut_rank(&arena, padded, &flags, InvariantLimits::default())
+            .unwrap()
+            .checked_value()
+            .unwrap()
+    });
+    assert_eq!(with_unit, [5, 5, 9, 3]);
+    assert_eq!(
+        with_unit,
+        cuts.map(|flags| dense_rank([9, 3, 3, 3], &entries, flags))
+    );
+    for ranks in [raw, with_unit] {
+        assert!(ranks[0] + ranks[1] < ranks[2] + ranks[3]);
+    }
 }
