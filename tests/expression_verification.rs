@@ -128,3 +128,6 @@ fn reverse_kl_mixture_identity_from_materialized_cut_profiles() {
     close(gap, procedural, "independent reverse-KL identity");
     assert!(gap > 0.);
 }
+
+#[path = "expression_verification/production.rs"]
+mod production;
