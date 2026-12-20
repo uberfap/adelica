@@ -1,0 +1,33 @@
+name: Isolated explicit tensor research validation
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/explicit-research-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  explicit-tensor-experiment:
+    name: explicit tensor research (${{ matrix.os }}, Rust ${{ matrix.rust }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        rust: ["1.85.0", stable]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      RUSTDOCFLAGS: -D warnings
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # Exact #97 prototype, not the integration branch or default tree.
+          ref: c96a921af4c750a034051f6b2e80c4f3c1861abf
+          persist-credentials: false
+      - run: rustup toolchain install ${{ matrix.rust }} --profile minimal
+      - run: cargo +${{ matrix.rust }} test --manifest-path experiments/general-tensors/Cargo.toml --locked --offline
+      - run: cargo +${{ matrix.rust }} test --manifest-path experiments/general-tensors/Cargo.toml --locked --offline --release
+      - run: cargo +${{ matrix.rust }} doc --manifest-path experiments/general-tensors/Cargo.toml --locked --offline --no-deps
+      - run: cargo +${{ matrix.rust }} run --manifest-path experiments/general-tensors/Cargo.toml --locked --offline --example flatten
