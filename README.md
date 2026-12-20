@@ -8,7 +8,7 @@ adelica is a dependency-free Rust library for arithmetic tensor geometry.
 It estimates sharing costs across planar sites and computes exact cut ranks
 for products of independent shared indices.
 
-[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.2.0) · [Latest preview](https://github.com/uberfap/adelica/releases/tag/v0.3.0-alpha.3) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.2.0) · [Latest preview](https://github.com/uberfap/adelica/releases/tag/v0.3.0-rc.1) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
 
 ## Install
 
@@ -310,13 +310,18 @@ so a mathematically valid input close to the cutoff can be rejected. An
 accepted evaluation reports a floating-point estimate, not a certificate
 for the decomposition.
 
-## Placement-aware expressions (0.3.0-alpha.3)
+## Placement-aware expressions (0.3.0-rc.1)
 
-The preview adds a checked expression DAG for the nonzero shared-index model.
-The stable release and existing API remain available.
+The release candidate freezes the alpha.3 API for the nonzero shared-index
+expression model. The latest stable release remains 0.2.0.
+
+Only the opt-in enclosure APIs provide certified numerical bounds, and only
+for their documented inputs. Coordinate gradients are floating-point estimates.
+A closed pairwise rank bracket certifies the minimum value, not the canonical
+minimizing cut. Work budgets are not wall-clock or total-memory limits.
 
 ```sh
-cargo add adelica@=0.3.0-alpha.3
+cargo add adelica@=0.3.0-rc.1
 ```
 
 The expression engine supports units, shared diagonals, explicit trivial
