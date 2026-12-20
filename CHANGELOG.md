@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.3.0 — 2026-12-20
+
+### Structured tensors
+
+- Build checked, placement-aware expression DAGs with shared diagonals,
+  explicit lifts, overlapping independent products, compressed powers
+  and counted full-block sums. Reuse plans across roots.
+- Compute exact local dimensions, ambient and nonzero entry counts,
+  squared Frobenius norms for supported expressions and flattening ranks
+  within explicit limits, without materializing dense tensors.
+
+### Geometry and diagnostics
+
+- Enumerate positive-measure planar cuts with a projection-event sweep
+  and explain the gap between spectral cost and integrated logarithmic
+  rank. Exact equality and mismatch witnesses do not depend on rounded
+  cut masses or a numerical tolerance.
+- Inspect entropy and placement sensitivity, including policy reuse and
+  coordinate-gradient estimates at supported distinct-site placements.
+- Opt in to certified enclosures for supported costs and a narrow class of
+  planar gaps. An unresolved interval is not a proof of equality or overflow.
+
+### Minimum rank
+
+- Find the exact minimum nontrivial cut for independent shared-index
+  products. For broader supported expressions, compute budgeted exact
+  integer brackets using pairwise bounds and evaluated tree cuts. Equal
+  endpoints certify the value, not the canonical minimizing partition.
+
+### Upgrade from 0.2.0
+
+Use `cargo add adelica@=0.3.0`. The existing `TensorProduct` API,
+Rust 1.85 support and zero production dependencies are retained. For new
+structured workflows, start with `adelica::expression` and the runnable
+triangle examples. The stable release freezes the production API tested
+in 0.3.0-rc.1. Arbitrary dense-tensor spectral evaluation, general
+nested gap certification, and a general minimum-rank optimizer are not
+included.
+
 ## 0.3.0-rc.1 — 2026-12-20
 
 - Freeze the alpha.3 public API for stabilization. The Rust source, tests
