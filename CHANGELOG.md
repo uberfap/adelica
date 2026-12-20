@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Reject two-error evaluations whose strict applicability budget cannot be
+  established, including known false acceptance at the cutoff.
+- Speed up supported full projection sweeps with exact support events,
+  preserving gap, rank and tie results.
+- Add independent exact-rank and numerical admissibility regressions.
+
 ## 0.2.0-alpha.3 — 2026-12-20
 
 - Count nonzero entries of independent unweighted copy tensors exactly;
