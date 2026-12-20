@@ -8,20 +8,19 @@ adelica is a dependency-free Rust library for arithmetic tensor geometry.
 It estimates sharing costs across planar sites and computes exact cut ranks
 for products of independent shared indices.
 
-[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.1.0) · [Release candidate](https://github.com/uberfap/adelica/releases/tag/v0.2.0-rc.1) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.2.0) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
 
 ## Install
 
-Add [adelica 0.1.0](https://crates.io/crates/adelica/0.1.0) to a Rust project.
+Add [adelica 0.2.0](https://crates.io/crates/adelica/0.2.0) to a Rust project.
 
 ```sh
-cargo add adelica@=0.1.0
+cargo add adelica@=0.2.0
 ```
 
-The core examples use the stable version pinned above. The directional and
-spectral examples use the prerelease pinned below. If you use 0.1.0-alpha.3 or 0.1.0-rc.1,
-update the dependency version. All existing calls still work. Compensated
-summation can change the last digits of a product cost.
+All examples below use this stable release. If you already use
+0.2.0-rc.1, update the version pin; the library source is unchanged.
+The library builds with Rust 1.85 or newer.
 
 | Given | Use |
 | --- | --- |
@@ -182,14 +181,7 @@ it can require large integer products. Both paths give exact comparisons.
 - Costs and lengths use floating-point arithmetic. A non-finite estimate
   returns `None`. A constant index on a nonempty support costs zero.
 
-## Directional costs (0.2.0 prerelease)
-
-The directional API requires the optional prerelease. The stable 0.1.0 API
-above remains available.
-
-```sh
-cargo add adelica@=0.2.0-rc.1
-```
+## Directional costs
 
 From the source checkout, run `cargo run --example projection_cut_check` to
 see the individual gaps and angular integration.
@@ -225,8 +217,7 @@ at most n − 1 gaps. Its adaptive event path updates the active supports as
 projected sites cross; short or small scans use direct rank calculations.
 Larger complete scans can benefit from incremental updates, but stopping just
 after the switch can be slower than direct scanning: setup is paid before
-later gaps can recover that cost. Directions
-must be finite and nonzero. Projection ordering uses exact signs for the
+later gaps can recover that cost. Directions must be finite and nonzero. Projection ordering uses exact signs for the
 stored coordinates. Widths and costs are floating-point estimates. An
 unrepresentable active width can return `None` in one path even if the
 other path succeeds, for instance when an extra site splits a tiny gap.
@@ -239,7 +230,7 @@ times the angular change. Integrating that bound on either side of each
 midpoint gives the estimate. Rounding error is additional. Zero steps
 return `None`.
 
-## Spectral direct sums (0.2.0-alpha.2)
+## Spectral direct sums
 
 The geometric cost is the planar spectral functional on a product of
 independent shared indices. For a **block-disjoint direct sum** of such
@@ -269,14 +260,7 @@ is exact in real arithmetic; the API gives a binary64 estimate using a
 max-shifted logarithmic sum instead of constructing the unlogged values.
 See Theorem 1.1 and §3.2 of [*Arithmetic tensor geometry*](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf).
 
-## Spectral and support calculations (0.2.0-rc.1)
-
-The counted-block and support APIs below are part of the 0.2.0-rc.1
-prerelease. If you haven't installed it above, pin it with:
-
-```sh
-cargo add adelica@=0.2.0-rc.1
-```
+## Spectral and support calculations
 
 A positive multiplicity counts how many disjoint blocks a summand contributes.
 At positive scale Δ the counted value is
