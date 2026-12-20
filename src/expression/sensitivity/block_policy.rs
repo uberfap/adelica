@@ -1,0 +1,175 @@
+//! Grouped block softmax and scale-weighted KL, adapted from the independently
+//! tested entropy-flow experiment (adelica PR #73).
+use crate::cost::sum_costs;
+use std::f64::consts::{LN_2, LOG2_E};
+use std::num::NonZeroU128;
+
+pub(crate) const ZERO_LOG: f64 = f64::NEG_INFINITY;
+
+pub(crate) struct BlockPolicy {
+    pub(crate) height: f64,
+    pub(crate) scale: f64,
+    peak: f64,
+    largest_score: f64,
+    log_tail: f64,
+    pub(crate) log_probabilities: Vec<f64>,
+    pub(crate) entropy_log: f64,
+}
+
+pub(crate) fn log_add(a: f64, b: f64) -> f64 {
+    let (hi, lo) = (a.max(b), a.min(b));
+    if lo == ZERO_LOG || hi == f64::INFINITY {
+        return hi;
+    }
+    hi + (lo - hi).exp2().ln_1p() * LOG2_E
+}
+
+struct Normalization {
+    height: f64,
+    peak: f64,
+    largest_score: f64,
+    log_tail: f64,
+    scores: Vec<f64>,
+}
+
+fn normalize(terms: &[(f64, NonZeroU128)], scale: f64) -> Option<Normalization> {
+    if !scale.is_finite()
+        || scale < 0.
+        || terms
+            .iter()
+            .any(|&(height, _)| !height.is_finite() || height < 0.)
+    {
+        return None;
+    }
+    let peak = terms.iter().map(|t| t.0).fold(0., f64::max);
+    let scores: Vec<_> = terms
+        .iter()
+        .map(|&(h, m)| {
+            let count = (m.get() as f64).log2();
+            let delta = h - peak;
+            if scale == 0. {
+                if delta == 0. { count } else { ZERO_LOG }
+            } else {
+                count + delta / scale
+            }
+        })
+        .collect();
+    let (largest, &largest_score) = scores
+        .iter()
+        .enumerate()
+        .max_by(|a, b| a.1.total_cmp(b.1))?;
+    let tail = sum_costs(
+        scores
+            .iter()
+            .enumerate()
+            .filter(|&(i, _)| i != largest)
+            .map(|(_, x)| Some((x - largest_score).exp2())),
+    )?;
+    let log_tail = tail.ln_1p() * LOG2_E;
+    let height = peak + scale * (largest_score + log_tail);
+    height.is_finite().then_some(Normalization {
+        height,
+        peak,
+        largest_score,
+        log_tail,
+        scores,
+    })
+}
+
+pub(crate) fn block_policy(terms: &[(f64, NonZeroU128)], scale: f64) -> Option<BlockPolicy> {
+    let Normalization {
+        height,
+        peak,
+        largest_score,
+        log_tail,
+        mut scores,
+    } = normalize(terms, scale)?;
+    let mut entropy = ZERO_LOG;
+    for (score, &(_, m)) in scores.iter_mut().zip(terms) {
+        // Do not absorb a tiny log1p-tail into largest_score before subtracting
+        // it, or the largest group's finite log odds round to exactly zero.
+        *score = (*score - largest_score) - log_tail;
+        if *score != ZERO_LOG {
+            let surprise = (m.get() as f64).log2() - *score;
+            entropy = log_add(entropy, *score + surprise.log2());
+        }
+    }
+    Some(BlockPolicy {
+        height,
+        scale,
+        peak,
+        largest_score,
+        log_tail,
+        log_probabilities: scores,
+        entropy_log: entropy,
+    })
+}
+
+pub(crate) fn relative_slack(
+    source: &BlockPolicy,
+    target: &BlockPolicy,
+    target_terms: &[(f64, NonZeroU128)],
+) -> Option<f64> {
+    if source.log_probabilities.len() != target_terms.len()
+        || target.log_probabilities.len() != target_terms.len()
+    {
+        return None;
+    }
+    let mut result = ZERO_LOG;
+    for ((&q, &p), &(h, m)) in source
+        .log_probabilities
+        .iter()
+        .zip(&target.log_probabilities)
+        .zip(target_terms)
+    {
+        let delta = target.peak - h;
+        let term = if target.scale == 0. {
+            q + delta.log2()
+        } else if q == ZERO_LOG {
+            target.scale.log2() + p - LN_2.log2()
+        } else if p == ZERO_LOG {
+            // Recover target scale times (log2(q/p) - log2(e)) before
+            // weighting. The unscaled gap may exceed the binary64 range.
+            let offset =
+                q - (m.get() as f64).log2() + target.largest_score + target.log_tail - LOG2_E;
+            let scaled = target.scale.mul_add(offset, delta);
+            if !scaled.is_finite() || scaled < 0. {
+                return None;
+            }
+            q + scaled.log2()
+        } else {
+            relative_component_log(q, p, target.scale)
+        };
+        result = log_add(result, term);
+    }
+    (result.is_finite() || result == ZERO_LOG).then_some(result)
+}
+
+// Log2 of t*q*(exp(x)-1-x)/ln(2), x=ln(p/q). All terms are nonnegative;
+// the p-q correction cancels after summation in real arithmetic.
+fn relative_component_log(q: f64, p: f64, t: f64) -> f64 {
+    let bits = p - q;
+    if bits == 0. {
+        return ZERO_LOG;
+    }
+    let x = bits * LN_2;
+    let scale = t.log2() - LN_2.log2();
+    if x > 0.5 {
+        let corr = if x > 50. {
+            0.
+        } else {
+            (-(1. + x) * (-x).exp()).ln_1p() * LOG2_E
+        };
+        scale + p + corr
+    } else if x < -0.5 {
+        scale + q + (x.exp_m1() - x).log2()
+    } else {
+        // exp(x)-1-x = x² * sum_{k>=0} x^k/(k+2)!.
+        let (mut term, mut sum) = (0.5, 0.5);
+        for k in 3..=18 {
+            term *= x / f64::from(k);
+            sum += term;
+        }
+        scale + q + 2. * (bits.abs().log2() + LN_2.log2()) + sum.log2()
+    }
+}
