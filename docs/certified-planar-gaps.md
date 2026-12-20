@@ -67,7 +67,10 @@ The function has `f''(x)=ln(2) p(x)(1-p(x))`, where
 `p(x)=2^x/(1+2^x)`. On the interval spanned by the observed odds,
 the minimum of `p(1-p)` occurs at one endpoint (it increases up to
 zero log odds and then decreases). Thus it equals
-`min_c a_c b_c/(a_c+b_c)^2`. The universal upper bound is `1/4`.
+`min_c a_c b_c/(a_c+b_c)^2`. The universal upper bound is `1/4`. If interval comparisons verify
+all weighted odds are at least one, or all are at most one, the
+curvature is monotone across their hull: its maximum is then the
+largest observed curvature rather than the universal bound.
 Taylor's theorem around the weighted mean and cancellation of the
 linear term enclose `D` by these lower and upper curvature coefficients
 times `ln(2)/2` and
@@ -106,5 +109,18 @@ curvature bracket is
 `[29 ln(2)/54,29 ln(2)/48]`, with a positive lower bound. Independently,
 the spectral value is `6 log2(2^(3/6)+2^(4/6))`. The identical AB/AB
 control has exact proportionality and zero gap.
+
+## Reproduction
+
+```sh
+cargo +1.85.0 test --locked --offline --test certified_planar_gaps
+python tools/certified_planar_gap_oracle.py --check-rust
+```
+
+The Python checker proves the fixed `ln(2)` constants by rational
+arithmetic and independently checks the emitted binary64 endpoints
+against 760-digit Decimal controls, including a subnormal gap and a
+huge counted imbalance. These numerical cases supplement, rather than
+replace, the endpoint arguments above.
 
 [derivation]: https://github.com/uberfap/adelica/pull/64

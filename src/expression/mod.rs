@@ -68,3 +68,9 @@ pub use gap::{
     SpectralGapDiagnostics, SpectralGapEquality, SpectralGapError, SpectralGapLimits,
     SpectralGapRefinement, spectral_gap_diagnostics,
 };
+
+mod certified_gap;
+pub use certified_gap::{
+    CertifiedGapCut, CertifiedGapError, CertifiedGapLimits, CertifiedSmallCutMass,
+    CertifiedTwoTermGap, certified_small_cut_mass, certified_two_term_gap,
+};
