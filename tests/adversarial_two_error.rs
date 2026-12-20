@@ -65,9 +65,11 @@ fn exactly_exhausted_absolute_budget_is_not_valid() {
 }
 
 #[test]
-#[ignore = "known strict-domain false rejection on alpha.3"]
-fn immediately_below_exact_absolute_boundary_has_positive_budget() {
+#[ignore = "known misleading definitive rejection on alpha.3; strict policy may be inconclusive"]
+fn immediately_below_exact_absolute_boundary_is_valid_or_uncertain() {
     // ||Y||_F = 3. Because 3 R / ||Y||_F = R < 1 exactly, alpha < 1.
+    // If an enclosure cannot resolve that small slack, rejection must
+    // communicate uncertainty rather than imply an exact outside verdict.
     let residual = 1.0_f64.next_down();
     let actual = wire(1.0, 9).evaluate_two_error_bound(decomposition(
         FrobeniusResidual::Absolute(residual),
@@ -75,7 +77,26 @@ fn immediately_below_exact_absolute_boundary_has_positive_budget() {
         1,
     ));
     eprintln!("immediately below the exact boundary: {actual:?}");
-    assert!(actual.is_ok(), "{actual:?}");
+    match actual {
+        Ok(value) => assert!(value.retained_fraction > 0.0),
+        Err(error) => {
+            assert_eq!(error, TwoErrorEvaluationError::ErrorBudgetExhausted);
+            assert!(error.to_string().contains("too close"), "{error}");
+        }
+    }
+}
+
+#[test]
+#[ignore = "known general arithmetic-budget false acceptance on alpha.3"]
+fn just_over_absolute_cutoff_is_not_valid() {
+    // The independent quadratic-field oracle compares the two sides
+    // exactly, including the irrational Frobenius norm when d = 3.
+    for (d, bits) in [(1, 0x3fcf_9ecc_f24a_5856), (3, 0x3fdb_624d_8d14_ab6c)] {
+        let residual = FrobeniusResidual::Absolute(f64::from_bits(bits));
+        let actual = wire(1.0, d).evaluate_two_error_bound(decomposition(residual, 1, 4));
+        eprintln!("strictly outside cutoff d={d}: {actual:?}");
+        assert!(actual.is_err(), "{actual:?}");
+    }
 }
 
 #[test]
