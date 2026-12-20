@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — 0.1.0-alpha.2
+## 0.1.0-alpha.2 — 2026-12-20
 
 - Construct convex hulls of finite planar sites with exact orientation tests.
 - Estimate semiperimeters, shared-index costs from sites and additive product costs.

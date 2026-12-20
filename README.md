@@ -7,14 +7,14 @@
 Adelica is a dependency-free Rust library for arithmetic tensor geometry.
 It estimates the geometric cost of sharing an index across planar sites.
 
-[Release notes](https://github.com/uberfap/adelica/releases/tag/v0.1.0-alpha.1) · [Roadmap](https://github.com/uberfap/adelica/issues/1) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+[Release notes](https://github.com/uberfap/adelica/releases/tag/v0.1.0-alpha.2) · [Roadmap](https://github.com/uberfap/adelica/issues/1) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
 
 ## Install
 
-Add the [first prerelease](https://crates.io/crates/adelica/0.1.0-alpha.1) to a Rust project.
+Add the [geometry prerelease](https://crates.io/crates/adelica/0.1.0-alpha.2) to a Rust project.
 
 ```sh
-cargo add adelica@=0.1.0-alpha.1
+cargo add adelica@=0.1.0-alpha.2
 ```
 
 The exact version keeps the example reproducible as the API evolves.
@@ -49,10 +49,9 @@ The cost alone does not establish that a particular network can realize the shar
 | Wire of length 5 | 5 | 8 | 15 |
 | Unit equilateral triangle | 1.5 | 2 | 1.5 |
 
-## From coordinates (development version 0.1.0-alpha.2)
+## From coordinates
 
-Run this example against the source checkout below. The published alpha.1
-provides only the scalar function above.
+Version 0.1.0-alpha.2 adds coordinate input while retaining the scalar API.
 
 ```rust
 use adelica::{Point, convex_hull, product_cost, semiperimeter, site_cost};
