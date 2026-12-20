@@ -14,19 +14,18 @@ dense tensor.
 
 [Interactive example](https://uberfap.github.io/adelica/) · [API documentation](https://docs.rs/adelica) · [Examples](https://github.com/uberfap/adelica/tree/main/examples)
 
-[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.2.0) · [Latest preview](https://github.com/uberfap/adelica/releases/tag/v0.3.0-rc.1) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.3.0) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
 
 ## Install
 
-Add [adelica 0.2.0](https://crates.io/crates/adelica/0.2.0) to a Rust project.
+Add [adelica 0.3.0](https://crates.io/crates/adelica/0.3.0) to a Rust project.
 
 ```sh
-cargo add adelica@=0.2.0
+cargo add adelica@=0.3.0
 ```
 
-The example below uses the stable API and Rust 1.85 or newer.
-For nested expressions, spectral gaps and numerical enclosures, use
-the preview version pinned in the placement-aware expressions section.
+Requires Rust 1.85 or newer. Existing `TensorProduct` consumers can update
+the version pin without migrating to the expression API.
 
 ## Why does the cut matter?
 
@@ -325,19 +324,14 @@ so a mathematically valid input close to the cutoff can be rejected. An
 accepted evaluation reports a floating-point estimate, not a certificate
 for the decomposition.
 
-## Placement-aware expressions (0.3.0-rc.1)
+## Placement-aware expressions
 
-The release candidate freezes the alpha.3 API for the nonzero shared-index
-expression model. The latest stable release remains 0.2.0.
+Build checked expressions for the nonzero shared-index model.
 
 Only the opt-in enclosure APIs provide certified numerical bounds, and only
 for their documented inputs. Coordinate gradients are floating-point estimates.
 A closed pairwise rank bracket certifies the minimum value, not the canonical
 minimizing cut. Work budgets are not wall-clock or total-memory limits.
-
-```sh
-cargo add adelica@=0.3.0-rc.1
-```
 
 The expression engine supports units, shared diagonals, explicit trivial
 extensions, overlapping products, positive powers, and counted
@@ -425,7 +419,7 @@ DAGs; their logarithmic cut rank need not be submodular.
 
 ## Enclosures, coordinate gradients and minimum-rank bounds
 
-The alpha.3 enclosure API is opt-in. It provides outward bounds for supported
+The enclosure API is opt-in. It provides outward bounds for supported
 geometry and expression costs, without changing the existing estimate APIs.
 It distinguishes proved overflow from an unresolved upper bound and exhausted
 work. For example, a 3–4–5 distance is enclosed exactly:
