@@ -1,0 +1,13 @@
+[package]
+name = "adelica-general-tensors-experiment"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.85"
+publish = false
+license = "MIT"
+
+[dependencies]
+adelica = { path = "../.." }
+
+[workspace]
+resolver = "3"
