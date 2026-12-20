@@ -22,7 +22,7 @@ jobs:
     if: >-
       github.repository == 'uberfap/adelica' && github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
-       startsWith(github.event.head_commit.message, 'Release Adelica v'))
+       startsWith(github.event.head_commit.message, 'Release adelica v'))
     uses: ./.github/workflows/ci.yml
 
   publish:
@@ -46,7 +46,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             test "$REQUESTED" = "$version"
           else
-            test "$(git log -1 --format=%s)" = "Release Adelica v$version"
+            test "$(git log -1 --format=%s)" = "Release adelica v$version"
           fi
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
           test "$(awk '/^## / {print $2; exit}' CHANGELOG.md)" = "$version"
@@ -116,8 +116,37 @@ jobs:
           echo "[crates.io](https://crates.io/crates/adelica/$VERSION)" >> "$notes"
           if ! gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" "${flags[@]}" \
-              --title "Adelica $tag" --notes-file "$notes"
+              --title "adelica $tag" --notes-file "$notes"
           fi
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
           gh release view "$tag" -R "$GITHUB_REPOSITORY" --json isDraft,isPrerelease | \
             jq -e --argjson pre "$prerelease" '(.isDraft == false) and (.isPrerelease == $pre)'
+
+  # One-time correction requested for the three existing display titles.
+  lowercase-titles:
+    if: >-
+      github.repository == 'uberfap/adelica' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release adelica v0.1.0-rc.1')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Normalize existing alpha titles without changing tags or notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for tag in v0.1.0-alpha.{1,2,3}; do
+            endpoint="repos/$GITHUB_REPOSITORY/releases"
+            before=$(gh api "$endpoint/tags/$tag")
+            id=$(jq -er .id <<< "$before")
+            name=$(jq -er .name <<< "$before")
+            test "${name,,}" = "adelica $tag"
+            if [[ "$name" != "adelica $tag" ]]; then
+              gh api -X PATCH "$endpoint/$id" -f name="adelica $tag" --silent
+            fi
+            after=$(gh api "$endpoint/$id")
+            test "$(jq -er .name <<< "$after")" = "adelica $tag"
+            fields='[.id,.tag_name,.target_commitish,.body,.prerelease,.draft,.published_at,[.assets[].id]]'
+            test "$(jq -c "$fields" <<< "$before")" = "$(jq -c "$fields" <<< "$after")"
+          done

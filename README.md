@@ -4,7 +4,7 @@
 [![CI](https://github.com/uberfap/adelica/actions/workflows/ci.yml/badge.svg)](https://github.com/uberfap/adelica/actions/workflows/ci.yml)
 [![License MIT](https://img.shields.io/badge/license-MIT-black)](https://github.com/uberfap/adelica/blob/main/LICENSE)
 
-Adelica is a dependency-free Rust library for arithmetic tensor geometry.
+adelica is a dependency-free Rust library for arithmetic tensor geometry.
 It estimates sharing costs across planar sites and computes exact cut ranks
 for products of independent shared indices.
 
@@ -150,6 +150,6 @@ cargo doc --locked --no-deps --open
 ## Reference
 
 OpenAI, [*Arithmetic tensor geometry*](https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026)
-(December 11, 2026). Adelica is an independent implementation of selected definitions.
+(December 11, 2026). adelica is an independent implementation of selected definitions.
 
 [MIT](https://github.com/uberfap/adelica/blob/main/LICENSE) © 2026 uberfap
