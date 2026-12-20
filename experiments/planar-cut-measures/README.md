@@ -43,10 +43,12 @@ nearest-endpoint norm. This evaluates the mass without subtracting two
 potentially almost equal semiperimeters. It remains a floating-point
 estimate, not a certified interval or a correctly rounded promise.
 
-A separated cut can have no representable mass estimate (`None`).
-It still belongs to the exact positive cut support. Do not silently drop it
-when evaluating a numeric distribution or checking exact rank ratios.
-A zero-mass cut reports `Some(0.0)` as well as an exact zero-mass status.
+A separated cut can have no usable binary64 mass estimate (`None`),
+including when its positive mass would round to zero. It still belongs
+to the exact positive cut support. Do not silently drop it when evaluating
+a numeric distribution or checking exact rank ratios. A zero-mass cut
+reports `Some(0.0)` as well as an exact zero-mass status; that status, not
+the numeric field, determines whether a cut has zero mass.
 
 ## Budgets and diagnostics
 

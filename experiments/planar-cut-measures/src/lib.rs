@@ -22,8 +22,9 @@ pub enum CutSeparation {
 pub struct CutMeasure {
     /// Exact for the finite coordinates, even without a mass estimate.
     pub separation: CutSeparation,
-    /// A positive binary64 estimate for a separated cut, when representable.
-    /// Exactly `Some(0.0)` for a zero-mass cut. Never a certificate.
+    /// A positive binary64 estimate for a separated cut, if available.
+    /// A strict cut whose estimate rounds to zero reports `None`, not
+    /// `Some(0.0)`. Use [`Self::separation`] for the exact support status.
     pub estimated_mass: Option<f64>,
 }
 
@@ -153,7 +154,9 @@ fn measure(
     let hull = difference_hull(differences);
     let separation = origin_status(&hull);
     let estimated_mass = if separation == CutSeparation::Strict {
-        positive_mass(&hull).and_then(Scale::to_f64)
+        positive_mass(&hull)
+            .and_then(Scale::to_f64)
+            .filter(|&mass| mass > 0.0)
     } else {
         Some(0.0)
     };

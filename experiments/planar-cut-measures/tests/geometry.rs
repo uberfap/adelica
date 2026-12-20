@@ -103,15 +103,43 @@ fn narrow_wedges_and_unrepresentable_pairwise_coordinates() {
         (CutSeparation::Strict, None)
     );
     assert_eq!(measure(&[p(0.0, 0.0), p(tiny, 0.0)], &[false, true]), tiny);
-    let too_small = cut_measure(
-        &[p(0.0, 0.0), p(tiny, -1.0), p(tiny, 1.0)],
-        &[false, true, true],
-        2,
-    )
-    .unwrap();
+}
+
+#[test]
+fn positive_mass_below_binary64_is_not_a_zero_cut() {
+    // The true mass is sqrt(1 + tiny²) − 1 = tiny²/(sqrt(1 + tiny²) + 1).
+    // For tiny = 2⁻¹⁰⁷⁴ this is positive but less than tiny/2, so rounds to zero.
+    let tiny = f64::from_bits(1);
+    let separated = [p(0.0, 0.0), p(tiny, -1.0), p(tiny, 1.0)];
+    let touching = [p(0.0, 0.0), p(0.0, -1.0), p(0.0, 1.0)];
+    let side = [false, true, true];
+    let strict = cut_measure(&separated, &side, 2).unwrap();
+    let zero = cut_measure(&touching, &side, 2).unwrap();
     assert_eq!(
-        (too_small.separation, too_small.estimated_mass),
+        (strict.separation, strict.estimated_mass),
         (CutSeparation::Strict, None)
+    );
+    assert_eq!(
+        (zero.separation, zero.estimated_mass),
+        (CutSeparation::ZeroBoundary, Some(0.0))
+    );
+
+    let budget = CutBudget {
+        max_candidates: 3,
+        max_differences: 6,
+    };
+    let cuts = realizable_cuts(&separated, budget).unwrap();
+    assert_eq!(
+        cuts.iter()
+            .find(|cut| cut.side == side)
+            .map(|cut| cut.measure),
+        Some(strict)
+    );
+    assert!(
+        realizable_cuts(&touching, budget)
+            .unwrap()
+            .iter()
+            .all(|cut| cut.side != side)
     );
 }
 
