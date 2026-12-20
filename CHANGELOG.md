@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.0-alpha.1 — 2026-12-20
+
+- Build checked, placement-aware expression DAGs with shared diagonals,
+  explicit lifts, overlapping independent products, counted full-block
+  sums, and compressed positive powers. Convert supported TensorProduct
+  inputs without identifying site labels.
+- Reuse bounded multi-root traversal plans for binary64 spectral-cost
+  estimates. The graph limits do not bound geometric work or allocator
+  overhead.
+- Query exact local dimensions, ambient and nonzero counts, squared
+  Frobenius norms in the unweighted 0/1 basis, and flattening ranks under
+  explicit limb and work limits.
+- Validate the new API against independently materialized tensors and
+  publish runnable controls for strict and attained cut-integral bounds.
+
+The 0.2.0 API remains available and Rust 1.85 is supported. Expressions
+with coincident site coordinates are explicitly rejected in this preview.
+Costs and logarithms are estimates, not certificates. General cut
+measure, entropy-flow and placement-sensitivity APIs remain research and
+are not in this release. Stable installation remains 0.2.0.
+
 ## 0.2.0 — 2026-12-20
 
 Promote 0.2.0-rc.1 without library source changes. The stable release adds:
