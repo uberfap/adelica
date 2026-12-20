@@ -12,6 +12,8 @@ pub use entry_dimensions::DimensionProduct;
 pub mod expression;
 mod geometry;
 pub use geometry::{Point, convex_hull};
+mod min_cut;
+pub use min_cut::{MinCutError, MinCutLimits};
 mod placement_scale;
 pub use placement_scale::diameter;
 mod placement_transport;
