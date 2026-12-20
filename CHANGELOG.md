@@ -9,6 +9,7 @@
 - Accelerate supported full projection sweeps with exact support events,
   preserving gaps, ranks and tie order. A scan that stops just after the
   switch can be slower because it pays for event setup.
+- Preserve Rust 1.85 compatibility for the outward-rounded check.
 - Add independent exact-rank and numerical admissibility regressions.
 
 The production API remains at the alpha.3 scope. The experimental expression

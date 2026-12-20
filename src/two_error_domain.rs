@@ -9,8 +9,27 @@ struct Interval {
     hi: f64,
 }
 
+// These intervals are nonnegative. On that half of the IEEE binary64
+// grid, consecutive positive bit patterns are consecutive values.
+// Keep the edition-2024 Rust 1.85 floor without next_up/next_down.
 fn down(x: f64) -> f64 {
-    x.next_down().max(0.)
+    debug_assert!(x >= 0.);
+    if x == 0. {
+        0.
+    } else {
+        f64::from_bits(x.to_bits() - 1)
+    }
+}
+
+fn up(x: f64) -> f64 {
+    debug_assert!(x >= 0.);
+    if x == 0. {
+        f64::from_bits(1)
+    } else if x == f64::INFINITY {
+        x
+    } else {
+        f64::from_bits(x.to_bits() + 1)
+    }
 }
 
 impl Interval {
@@ -21,21 +40,21 @@ impl Interval {
     fn rounded(x: f64) -> Self {
         Self {
             lo: down(x),
-            hi: x.next_up(),
+            hi: up(x),
         }
     }
 
     fn add(self, b: Self) -> Self {
         Self {
             lo: down(self.lo + b.lo),
-            hi: (self.hi + b.hi).next_up(),
+            hi: up(self.hi + b.hi),
         }
     }
 
     fn mul(self, b: Self) -> Self {
         Self {
             lo: down(self.lo * b.lo),
-            hi: (self.hi * b.hi).next_up(),
+            hi: up(self.hi * b.hi),
         }
     }
 
@@ -43,7 +62,7 @@ impl Interval {
     fn div(self, b: Self) -> Self {
         Self {
             lo: down(self.lo / b.hi),
-            hi: (self.hi / b.lo).next_up(),
+            hi: up(self.hi / b.lo),
         }
     }
 }
@@ -69,7 +88,7 @@ fn exp_minus_one(x: Interval) -> Interval {
         .mul(Interval::point(2.));
     Interval {
         lo: sum.lo,
-        hi: (sum.hi + tail.hi).next_up(),
+        hi: up(sum.hi + tail.hi),
     }
 }
 
@@ -180,4 +199,59 @@ pub(crate) fn strict_budget(
     }
     right.mul(threshold.mul(threshold));
     scaled_less(left.hi, 2 * re, right.interval.lo, right.exponent)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{down, up};
+
+    #[test]
+    fn outward_rounding_steps_across_the_nonnegative_binary64_grid() {
+        for (input, below, above) in [
+            (
+                0x0000_0000_0000_0000,
+                0x0000_0000_0000_0000,
+                0x0000_0000_0000_0001,
+            ), // +0
+            (
+                0x8000_0000_0000_0000,
+                0x0000_0000_0000_0000,
+                0x0000_0000_0000_0001,
+            ), // -0
+            (
+                0x0000_0000_0000_0001,
+                0x0000_0000_0000_0000,
+                0x0000_0000_0000_0002,
+            ),
+            (
+                0x000f_ffff_ffff_ffff,
+                0x000f_ffff_ffff_fffe,
+                0x0010_0000_0000_0000,
+            ), // largest subnormal
+            (
+                0x0010_0000_0000_0000,
+                0x000f_ffff_ffff_ffff,
+                0x0010_0000_0000_0001,
+            ), // smallest normal
+            (
+                0x3ff0_0000_0000_0000,
+                0x3fef_ffff_ffff_ffff,
+                0x3ff0_0000_0000_0001,
+            ), // 1
+            (
+                0x7fef_ffff_ffff_ffff,
+                0x7fef_ffff_ffff_fffe,
+                0x7ff0_0000_0000_0000,
+            ), // largest finite
+            (
+                0x7ff0_0000_0000_0000,
+                0x7fef_ffff_ffff_ffff,
+                0x7ff0_0000_0000_0000,
+            ), // infinity
+        ] {
+            let value = f64::from_bits(input);
+            assert_eq!(down(value).to_bits(), below);
+            assert_eq!(up(value).to_bits(), above);
+        }
+    }
 }
