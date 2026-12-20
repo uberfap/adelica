@@ -1,6 +1,6 @@
 # adelica
 
-[![crates.io](https://img.shields.io/crates/v/adelica?include_prereleases&color=black)](https://crates.io/crates/adelica)
+[![crates.io](https://img.shields.io/crates/v/adelica?color=black)](https://crates.io/crates/adelica)
 [![CI](https://github.com/uberfap/adelica/actions/workflows/ci.yml/badge.svg)](https://github.com/uberfap/adelica/actions/workflows/ci.yml)
 [![License MIT](https://img.shields.io/badge/license-MIT-black)](https://github.com/uberfap/adelica/blob/main/LICENSE)
 
@@ -8,17 +8,17 @@ adelica is a dependency-free Rust library for arithmetic tensor geometry.
 It estimates sharing costs across planar sites and computes exact cut ranks
 for products of independent shared indices.
 
-[Release notes](https://github.com/uberfap/adelica/releases/tag/v0.1.0-rc.1) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+[Release notes](https://github.com/uberfap/adelica/releases/tag/v0.1.0) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
 
 ## Install
 
-Add the [release candidate](https://crates.io/crates/adelica/0.1.0-rc.1) to a Rust project.
+Add [adelica 0.1.0](https://crates.io/crates/adelica/0.1.0) to a Rust project.
 
 ```sh
-cargo add adelica@=0.1.0-rc.1
+cargo add adelica@=0.1.0
 ```
 
-The examples use the pinned version above. If you already use alpha.3,
+The examples use the pinned version above. If you use alpha.3 or rc.1,
 update the dependency version. All existing calls still work. Compensated
 summation can change the last digits of a product cost.
 
