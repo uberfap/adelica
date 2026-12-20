@@ -199,13 +199,15 @@ copies or expression paths.
 ## Reproduce
 
     python3 experiments/anchored-placement-dual/check.py -v
+    python3 experiments/anchored-placement-dual/check.py --bench
 
 The isolated standard-library script checks actual rational arc
 and entropy witnesses plus exact force balance; it includes
 rejection tests and a separate numerical off-axis grid sanity
 check. Its limits deliberately reject overlarge exact log
 proof steps. It is not a custom optimizer or a change to the
-Rust crate. The measured check times are fixture-verification
+Rust crate. On one Linux Python 3 host, the small fixtures took roughly 160–170 µs
+per check (best of three batches of 300). These are fixture-verification
 times, not optimizer runtimes. A next implementation would need
 a practical finite witness generator, input/budget schema, and
 independent validation on broader geometries.
