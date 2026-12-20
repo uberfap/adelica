@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Evaluate the planar spectral cost of full-placement block-disjoint direct
+  sums of independent shared-index products, without materializing dense tensors.
+
 ## 0.2.0-alpha.1 — 2026-12-20
 
 - Compute directional costs from support widths or a sweep of projected sites.
