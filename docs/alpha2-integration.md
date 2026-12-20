@@ -1,0 +1,7 @@
+# Canonical cuts and anchored certificates in 0.4.0-alpha.2
+
+This integration is based on the verified 0.4.0-alpha.1 tree. It preserves the explicit tensor API and the stable 0.3.0 installation recommendation. Almost-laminar theory, sparse elimination changes, and automatic certificate generation are separate experiments.
+
+- The canonical solver applies only if the effective supports of a checked structured expression form one jointly laminar family: any overlapping supports are nested. The result is an exact minimum proper cut rank and, among ties, the first root-local mask with site zero on the false side. Check limits, crossing-support rejection and the n−1 candidate bound independently against exhaustive cuts. Success does not imply a solution for a general expression with crossing supports.
+- The anchored verifier checks explicit rational lower-bound witnesses for the scalar extension of supported planar expressions. It verifies normalized policies, rigorous entropy bounds, valid semicircle forces and exact balance at free labeled sites under budgets. A verified lower bound is not a feasible placement or proof of attainment. Keep the attained 22 and unattained 16 fixtures distinct.
+- Acceptance includes an end-to-end comparison between the canonical cut rank and ordinary exact flattening ranks over Q, F₂ and F₃ after bounded materialization; corrupted-witness, wide-mask and resource-failure tests; exact Linux/Windows CI on Rust 1.85 and current stable Rust; and package and clean registry evidence.
