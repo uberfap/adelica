@@ -8,7 +8,7 @@ adelica is a dependency-free Rust library for arithmetic tensor geometry.
 It estimates sharing costs across planar sites and computes exact cut ranks
 for products of independent shared indices.
 
-[Release notes](https://github.com/uberfap/adelica/releases/tag/v0.1.0) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.1.0) · [Latest alpha](https://github.com/uberfap/adelica/releases/tag/v0.2.0-alpha.3) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
 
 ## Install
 
@@ -19,7 +19,7 @@ cargo add adelica@=0.1.0
 ```
 
 The core examples use the stable version pinned above. The directional and
-spectral examples use the prerelease pinned below. If you use alpha.3 or rc.1,
+spectral examples use the prerelease pinned below. If you use 0.1.0-alpha.3 or 0.1.0-rc.1,
 update the dependency version. All existing calls still work. Compensated
 summation can change the last digits of a product cost.
 
@@ -188,7 +188,7 @@ The directional API requires the optional prerelease. The stable 0.1.0 API
 above remains available.
 
 ```sh
-cargo add adelica@=0.2.0-alpha.2
+cargo add adelica@=0.2.0-alpha.3
 ```
 
 From the source checkout, run `cargo run --example projection_cut_check` to
@@ -265,10 +265,10 @@ is exact in real arithmetic; the API gives a binary64 estimate using a
 max-shifted logarithmic sum instead of constructing the unlogged values.
 See Theorem 1.1 and §3.2 of [*Arithmetic tensor geometry*](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf).
 
-## Spectral and support calculations (0.2.0-alpha.3 source candidate)
+## Spectral and support calculations (0.2.0-alpha.3)
 
-This section uses the source candidate. The published alpha.2 install above
-is unchanged; when alpha.3 is published, pin it with:
+The counted-block and support APIs below are part of the 0.2.0-alpha.3
+prerelease. If you haven't installed it above, pin it with:
 
 ```sh
 cargo add adelica@=0.2.0-alpha.3
