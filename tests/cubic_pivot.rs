@@ -98,8 +98,7 @@ fn heawood_has_no_safe_cubic_pivot() {
     let heawood = sparse(a);
     for &(i, _) in heawood.entries() {
         assert_eq!(
-            cubic_pivot(&heawood, [i / 7, i % 7], Field::Rational, Limits::default())
-                .unwrap_err(),
+            cubic_pivot(&heawood, [i / 7, i % 7], Field::Rational, Limits::default()).unwrap_err(),
             CubicPivotError::NoOverlap
         );
     }
@@ -149,7 +148,10 @@ fn exhaustive_signed_target_blocks_match_independent_minors() {
             match cubic_pivot(&matrix, [0, 0], field, Limits::default()) {
                 Ok(p) => {
                     assert!(p.overlaps >= 1);
-                    assert_eq!(1 + minor_rank(&p.residual, field), minor_rank(&matrix, field));
+                    assert_eq!(
+                        1 + minor_rank(&p.residual, field),
+                        minor_rank(&matrix, field)
+                    );
                 }
                 Err(CubicPivotError::NoOverlap) => {
                     assert!((1..3).all(|r| (1..3).all(|c| a[r][c] == 0)));
