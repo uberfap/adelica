@@ -59,7 +59,8 @@ pub use exact::{
 
 mod sensitivity;
 pub use sensitivity::{
-    ExpressionSensitivity, FrozenPolicyTransfer, LogMagnitude, ScalarAdjoints, SensitivityError,
+    CoordinateGradient, CoordinateSensitivityError, ExpressionSensitivity, FrozenPolicyTransfer,
+    LogMagnitude, ScalarAdjoints, SensitivityError,
 };
 
 mod gap;
@@ -67,4 +68,16 @@ pub use gap::{
     RankProfileMismatch, SpectralGapCell, SpectralGapContribution, SpectralGapCut,
     SpectralGapDiagnostics, SpectralGapEquality, SpectralGapError, SpectralGapLimits,
     SpectralGapRefinement, spectral_gap_diagnostics,
+};
+
+mod minimum_rank;
+pub use minimum_rank::{
+    MinRankBounds, MinRankBoundsError, MinRankBoundsLimits, MinRankTreeEdge, MinRankWitness,
+    expression_minimum_rank_bounds,
+};
+
+mod certified_gap;
+pub use certified_gap::{
+    CertifiedGapCut, CertifiedGapError, CertifiedGapLimits, CertifiedSmallCutMass,
+    CertifiedTwoTermGap, certified_small_cut_mass, certified_two_term_gap,
 };
