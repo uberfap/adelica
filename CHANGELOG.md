@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0-alpha.3 — unpublished candidate
+## 0.2.0-alpha.3 — 2026-12-20
 
 - Count nonzero entries of independent unweighted copy tensors exactly;
   estimate Frobenius norms without materializing dense tensors.
