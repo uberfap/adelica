@@ -58,7 +58,9 @@ leading bits and a discarded-bit check. A power of two returns its exact
 integer log. Otherwise let r = (s-1)/(s+1). Monotone endpoint evaluation
 encloses r in Q60. The exact value satisfies 0 <= r <= 1/3, and
 
-    ln s = 2 * sum_{j=0}^infinity r^(2j+1)/(2j+1).
+```text
+ln s = 2 * sum_{j=0}^infinity r^(2j+1)/(2j+1).
+```
 
 The first 20 terms use nonnegative directed Q60 integer multiply and
 division. The omitted positive tail is at most
@@ -88,9 +90,11 @@ For child costs h_i, counts c_i, and positive placement half-perimeter a,
 the real cost is H = a log2(sum_i c_i 2^(h_i/a)), not entrywise addition.
 Let C = sum_i c_i. Then
 
-    H >= min_i(h_i) + a log2 C
-    H >= h_i + a log2(c_i), for each i
-    H <= max_i(h_i) + a log2 C.
+```text
+H >= min_i(h_i) + a log2 C
+H >= h_i + a log2(c_i), for each i
+H <= max_i(h_i) + a log2 C.
+```
 
 The implementation also tightens these bounds using a 2^-16 exponent grid.
 For the upper bound let U=max_i u_i, where u_i is a child upper endpoint,
@@ -99,7 +103,9 @@ offset t_i from zero through 256 for which u_i + t_i A <= U, using an
 exact dyadic comparison. Then (h_i-U)/a <= -t_i. The mass
 M_up = sum_i c_i 2^(-t_i) is at least one (some child attains U) and
 
-    H <= U + a log2 M_up <= U + A log2 M_up.
+```text
+H <= U + a log2 M_up <= U + A log2 M_up.
+```
 
 For the lower bound let L=max_i l_i and B be the lower endpoint of a.
 Use the least grid offset t_i from zero through 256 with l_i+t_i B >= L,
@@ -107,13 +113,15 @@ or omit the term if no such offset exists. Retained terms obey
 (h_i-L)/a >= -t_i, including the case B=0 (only terms at the anchor are
 retained). The mass M_low is at least one and
 
-    H >= L + a log2 M_low >= L + B log2 M_low.
+```text
+H >= L + a log2 M_low >= L + B log2 M_low.
+```
 
 For an offset t=k+f, with integer k and 0 <= f < 1, factor the weight as
 2^-k exp(-f ln 2). The integer shift is exact. Enclose u=f ln 2 in Q60
 using the logarithm procedure above. Since 0 <= u < 1, the alternating
-power series for exp(-u) has decreasing term magnitudes. Its 21st
-partial sum is a lower bound and its 20th an upper bound. Each positive
+power series for exp(-u) has decreasing term magnitudes. The sum through
+degree 21 is a lower bound and the sum through degree 20 is an upper bound. Each positive
 term is enclosed by directed Q60 multiplication and integer division;
 subtract its upper endpoint for a lower partial sum, and subtract its
 lower endpoint for an upper partial sum. Intersect the answer with
