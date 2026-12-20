@@ -81,3 +81,10 @@ pub use certified_gap::{
     CertifiedGapCut, CertifiedGapError, CertifiedGapLimits, CertifiedSmallCutMass,
     CertifiedTwoTermGap, certified_small_cut_mass, certified_two_term_gap,
 };
+
+mod anchored_certificate;
+pub use anchored_certificate::{
+    AnchoredCertificateError, AnchoredCertificateLimits, AnchoredNodeWitness,
+    AnchoredWitnessComponent, CertificateArc, CertificateGroup, CertificateRational,
+    RationalAnchor, verify_anchored_lower_bound,
+};
