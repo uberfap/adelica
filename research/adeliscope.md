@@ -2,6 +2,15 @@
 
 Draft for independent review. No novelty claim, release commitment or change to the adelica API. See the [model and examples](../README.md), [anchored verifier example](../examples/anchored_certificate.rs) and [Arithmetic tensor geometry](https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026). The arguments below concern the restricted grammar defined here.
 
+
+## Round-three continuation
+
+- [Research handover](adeliscope-round-3-handover.md)
+- [Gemini's independent review](gemini-round-3-reply.md)
+- [Checked results, corrections and further proofs](adeliscope-round-3-results.md)
+
+The original draft below is retained for provenance. Use the checked results for the current proved/conjectural distinction.
+
 ## A candidate sharp comparison
 
 Use distinct labeled planar sites, base-two logs and unordered proper cuts. Write $h(P)$ for convex hull half-perimeter (distance on a pair, zero on a singleton). Integrate lines with normal angle in $[0,\pi)$ and signed offset using $d\theta\,dt/2$. Let $\lambda_A$ be the mass inducing cut $A$. Lines through sites are null. Restricting lines to a child placement preserves its proper cut masses. By the width formula the total mass is $h(P)$ and the mass separating a pair is its distance.
