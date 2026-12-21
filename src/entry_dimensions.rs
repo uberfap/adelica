@@ -85,7 +85,7 @@ impl TensorProduct {
     /// # Examples
     ///
     /// ```
-    /// use adelica::{Point, TensorProduct};
+    /// use tensor_geometry::{Point, TensorProduct};
     ///
     /// let points = [(0., 0.), (1., 0.), (2., 0.)]
     ///     .map(|(x, y)| Point::new(x, y).unwrap());
@@ -120,7 +120,7 @@ impl TensorProduct {
     /// # Examples
     ///
     /// ```
-    /// use adelica::{Point, TensorProduct};
+    /// use tensor_geometry::{Point, TensorProduct};
     ///
     /// let mut tensor = TensorProduct::new([Point::new(0., 0.).unwrap(); 2]);
     /// tensor.add_index(&[0, 1], 4).unwrap();

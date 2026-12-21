@@ -1,4 +1,4 @@
-use adelica::{Point, TensorError, TensorProduct};
+use tensor_geometry::{Point, TensorError, TensorProduct};
 
 fn sites(count: usize) -> Vec<Point> {
     vec![Point::new(0., 0.).unwrap(); count]

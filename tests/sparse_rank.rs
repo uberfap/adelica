@@ -1,7 +1,7 @@
-use adelica::explicit::{
+use tensor_geometry::explicit::{
     Error as ExplicitError, Field, Limits, Resource, SparseMatrix, SparseTensor,
 };
-use adelica::sparse_rank::{Error, LimitsForAnalysis, Strategy, rank};
+use tensor_geometry::sparse_rank::{Error, LimitsForAnalysis, Strategy, rank};
 
 const FIELDS: [Field; 3] = [Field::Rational, Field::F2, Field::F3];
 const STRATEGIES: [Strategy; 3] = [

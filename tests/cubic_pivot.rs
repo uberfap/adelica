@@ -1,4 +1,4 @@
-use adelica::explicit::{
+use tensor_geometry::explicit::{
     CubicPivotError, Error, Field, Limits, Resource, SparseMatrix, SparseTensor, cubic_pivot,
 };
 
@@ -164,7 +164,7 @@ fn exhaustive_signed_target_blocks_match_independent_minors() {
 
 #[test]
 fn same_support_sign_flip_controls_the_leaf_cascade() {
-    use adelica::sparse_rank::{LimitsForAnalysis, Strategy, rank};
+    use tensor_geometry::sparse_rank::{LimitsForAnalysis, Strategy, rank};
 
     const LAYERS: usize = 8;
     const DIM: usize = 2 * LAYERS + 9;

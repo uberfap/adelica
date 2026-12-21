@@ -4,7 +4,7 @@
 
 ## Project naming
 
-Always write the project name as `adelica` in lowercase, including at the start of sentences, in issues and pull requests, and in release titles. Use `adelica v<version>` for GitHub release titles and `v<version>` for Git tags.
+Always write the project name as `tensor-geometry` in lowercase, including at the start of sentences, in issues and pull requests, and in release titles. Use `tensor-geometry v<version>` for GitHub release titles and `v<version>` for Git tags.
 
 ## 1. Role and operating mandate
 

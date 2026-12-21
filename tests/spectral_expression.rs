@@ -1,8 +1,8 @@
-use adelica::expression::{
+use std::num::{NonZeroU32, NonZeroU128};
+use tensor_geometry::expression::{
     Arena, BlockTerm, CircuitError, ExpressionLimits, NodeId, Op, PlacementId, PlanResource,
 };
-use adelica::{Point, TensorProduct};
-use std::num::{NonZeroU32, NonZeroU128};
+use tensor_geometry::{Point, TensorProduct};
 
 fn p(x: f64, y: f64) -> Point {
     Point::new(x, y).unwrap()

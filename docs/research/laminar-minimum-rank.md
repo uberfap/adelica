@@ -93,5 +93,5 @@ checks the canonical first mask on deterministic nested DAGs against
 exhaustive cuts, including counted blocks, non-laminar diagnostics,
 masks wider than u128, and explicit budget failures.
 
-[research]: https://github.com/uberfap/adelica/pull/99
+[research]: https://github.com/uberfap/tensor-geometry/pull/99
 

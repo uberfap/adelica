@@ -1,9 +1,9 @@
-use adelica::{
+use std::num::NonZeroU32;
+use tensor_geometry::{
     Point,
     explicit::{BridgeLimits, DenseTensor, Field, Limits, materialize},
     expression::{Arena, Op},
 };
-use std::num::NonZeroU32;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let limits = Limits::default();

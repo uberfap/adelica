@@ -1,12 +1,12 @@
 //! Release-level public API oracles. The reference algorithms are independent
 //! of the tensor storage, rank, permutation, and materialization kernels.
-use adelica::Point;
-use adelica::explicit::{
+use std::num::{NonZeroU32, NonZeroU128};
+use tensor_geometry::Point;
+use tensor_geometry::explicit::{
     BridgeError, BridgeLimits, DenseTensor, Error, Field, Limits, Resource, Shape, SparseTensor,
     materialize,
 };
-use adelica::expression::{Arena, BlockTerm, CircuitError, Op};
-use std::num::{NonZeroU32, NonZeroU128};
+use tensor_geometry::expression::{Arena, BlockTerm, CircuitError, Op};
 
 /// Determinant by subset DP. Expand by assigning columns to successive rows;
 /// appending column j introduces one inversion per prior column above j.

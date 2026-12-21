@@ -1,4 +1,4 @@
-use adelica::{TwoErrorBoundInput, two_error_lower_bound};
+use tensor_geometry::{TwoErrorBoundInput, two_error_lower_bound};
 
 fn wire() -> TwoErrorBoundInput {
     TwoErrorBoundInput {

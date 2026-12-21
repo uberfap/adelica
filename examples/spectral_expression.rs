@@ -1,6 +1,6 @@
-use adelica::Point;
-use adelica::expression::{Arena, BlockTerm, Op};
 use std::num::NonZeroU128;
+use tensor_geometry::Point;
+use tensor_geometry::expression::{Arena, BlockTerm, Op};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let points = [0.0, 1.0, 3.0].map(|x| Point::new(x, 0.0).unwrap());

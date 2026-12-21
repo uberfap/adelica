@@ -4,7 +4,7 @@ Research-only benchmark for #129. Source it measures: `d50cf4a1ec06ed8e4337dca51
 
 ```sh
 cargo build --release --locked
-rustc --edition 2024 -O tools/cubic_pivot_benchmark.rs --extern adelica=target/release/libadelica.rlib -L dependency=target/release/deps -o target/cubic_pivot_benchmark
+rustc --edition 2024 -O tools/cubic_pivot_benchmark.rs --extern tensor_geometry=target/release/libtensor_geometry.rlib -L dependency=target/release/deps -o target/cubic_pivot_benchmark
 ./target/cubic_pivot_benchmark
 ```
 

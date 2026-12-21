@@ -2,6 +2,10 @@
 
 ## 0.5.0-alpha.2 — 2026-12-21
 
+- Rename the Cargo package to `tensor-geometry` and the Rust import to
+  `tensor_geometry`. [Earlier adelica releases](https://crates.io/crates/adelica/versions)
+  remain available under their original package name.
+
 - Add a caller-selected bounded exact cubic pivot over ℚ, F₂ and F₃.
   Return an exact sparse residual and count overlaps and cancellations.
 - Verify with same-support sign-flip controls that a chosen pivot can

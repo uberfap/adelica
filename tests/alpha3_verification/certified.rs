@@ -1,4 +1,5 @@
-use adelica::{
+use std::num::{NonZeroU32, NonZeroU128};
+use tensor_geometry::{
     Point,
     certified_costs::{
         CertificationLimits, Enclosure, EnclosureError, distance, evaluate_with_limits,
@@ -10,7 +11,6 @@ use adelica::{
     },
     planar_cuts::PlanarCutSeparation,
 };
-use std::num::{NonZeroU32, NonZeroU128};
 
 fn enclose(contains: Enclosure, key: &str) {
     let line = include_str!("certified.tsv")

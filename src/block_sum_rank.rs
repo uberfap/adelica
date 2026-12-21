@@ -110,7 +110,7 @@ impl PartialOrd for BlockSumRank {
 /// rank one and contributes one, just like any other rank-one block.
 ///
 /// ```
-/// use adelica::{Point, TensorProduct, block_sum_rank};
+/// use tensor_geometry::{Point, TensorProduct, block_sum_rank};
 ///
 /// let origin = Point::new(0.0, 0.0).unwrap();
 /// let mut a = TensorProduct::new([origin, origin]);

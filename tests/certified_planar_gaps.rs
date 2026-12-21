@@ -1,12 +1,12 @@
 use std::num::{NonZeroU32, NonZeroU128};
 
-use adelica::Point;
-use adelica::certified_costs::{Enclosure, EnclosureError};
-use adelica::expression::{
+use tensor_geometry::Point;
+use tensor_geometry::certified_costs::{Enclosure, EnclosureError};
+use tensor_geometry::expression::{
     Arena, BlockTerm, CertifiedGapError, CertifiedGapLimits, NodeId, Op, SpectralGapEquality,
     certified_small_cut_mass, certified_two_term_gap,
 };
-use adelica::planar_cuts::PlanarCutSeparation;
+use tensor_geometry::planar_cuts::PlanarCutSeparation;
 
 fn p(x: f64, y: f64) -> Point {
     Point::new(x, y).unwrap()

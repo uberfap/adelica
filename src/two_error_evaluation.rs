@@ -121,7 +121,7 @@ impl TensorProduct {
     /// [*Arithmetic tensor geometry*, Theorem 1.1, Eq. (1.1)]: https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf
     ///
     /// ```
-    /// use adelica::{FrobeniusResidual, Point, TensorProduct, TwoErrorDecomposition};
+    /// use tensor_geometry::{FrobeniusResidual, Point, TensorProduct, TwoErrorDecomposition};
     /// let mut tensor = TensorProduct::new([
     ///     Point::new(0.0, 0.0).unwrap(),
     ///     Point::new(3.0, 0.0).unwrap(),

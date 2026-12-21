@@ -1,15 +1,15 @@
 //! Synthetic public-API comparison, not a general-expression benchmark.
-use adelica::{
+use std::{
+    hint::black_box,
+    num::NonZeroU32,
+    time::{Duration, Instant},
+};
+use tensor_geometry::{
     Point,
     expression::{
         Arena, ExactInvariant, InvariantLimits, LaminarMinRankLimits, NodeId, Op,
         expression_cut_rank, expression_minimum_rank_laminar,
     },
-};
-use std::{
-    hint::black_box,
-    num::NonZeroU32,
-    time::{Duration, Instant},
 };
 
 fn cluster(arena: &mut Arena, sites: &[usize]) -> NodeId {

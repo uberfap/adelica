@@ -1,4 +1,4 @@
-use adelica::{
+use tensor_geometry::{
     FrobeniusResidual::{Absolute, Log2},
     Point, TensorProduct, TwoErrorDecomposition,
     TwoErrorEvaluationError::ErrorBudgetExhausted,

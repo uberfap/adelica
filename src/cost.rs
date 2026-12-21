@@ -70,7 +70,7 @@ pub fn site_cost(sites: &[Point], values: u32) -> Option<f64> {
 /// Results remain floating-point estimates and may depend on input order.
 ///
 /// ```
-/// use adelica::{Point, product_cost};
+/// use tensor_geometry::{Point, product_cost};
 /// let wire = [Point::new(0.0, 0.0).unwrap(), Point::new(3.0, 4.0).unwrap()];
 /// assert_eq!(product_cost([(&wire[..], 2), (&wire[..], 4)]), Some(15.0));
 /// ```

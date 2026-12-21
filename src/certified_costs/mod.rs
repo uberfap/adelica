@@ -7,7 +7,7 @@
 //! A 3–4–5 wire length has an exact enclosure:
 //!
 //! ```
-//! use adelica::{Point, certified_costs::distance};
+//! use tensor_geometry::{Point, certified_costs::distance};
 //! let a = Point::new(0.0, 0.0).unwrap();
 //! let b = Point::new(3.0, 4.0).unwrap();
 //! let d = distance(a, b).unwrap();

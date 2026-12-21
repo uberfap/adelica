@@ -1,9 +1,9 @@
 //! Reproducible synthetic cycle scaling: cargo run --release --example min_cut_scale
-use adelica::{MinCutLimits, Point, TensorProduct};
 use std::{
     hint::black_box,
     time::{Duration, Instant},
 };
+use tensor_geometry::{MinCutLimits, Point, TensorProduct};
 
 fn median(count: usize, mut run: impl FnMut()) -> Duration {
     run(); // Warm up outside the measured trials.

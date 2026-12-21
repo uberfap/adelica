@@ -2,8 +2,8 @@
 //!
 //! Run with `cargo run --release --example cut_scan`. Timing includes the
 //! scan and witness construction but excludes graph creation and validation.
-use adelica::{Point, TensorProduct};
 use std::time::{Duration, Instant};
+use tensor_geometry::{Point, TensorProduct};
 
 fn cycle(n: usize, copies: usize) -> TensorProduct {
     let sites: Vec<_> = (0..n).map(|i| Point::new(i as f64, 0.).unwrap()).collect();

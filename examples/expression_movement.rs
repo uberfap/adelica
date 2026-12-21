@@ -1,7 +1,7 @@
-use adelica::Point;
-use adelica::expression::{Arena, BlockTerm, NodeId, Op, SensitivityError};
 use std::error::Error;
 use std::num::{NonZeroU32, NonZeroU128};
+use tensor_geometry::Point;
+use tensor_geometry::expression::{Arena, BlockTerm, NodeId, Op, SensitivityError};
 
 fn triangle(y: f64) -> Result<(Arena, NodeId), Box<dyn Error>> {
     let mut arena = Arena::new(vec![

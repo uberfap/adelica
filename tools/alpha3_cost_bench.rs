@@ -1,9 +1,9 @@
 //! Copy to a clean adelica consumer's src/main.rs. Run in release mode.
 //! Reports process-hot medians for this one triangle; no general speed claim.
 
-use adelica::Point;
-use adelica::certified_costs::evaluate;
-use adelica::expression::{Arena, BlockTerm, CertifiedGapLimits, Op, certified_two_term_gap};
+use tensor_geometry::Point;
+use tensor_geometry::certified_costs::evaluate;
+use tensor_geometry::expression::{Arena, BlockTerm, CertifiedGapLimits, Op, certified_two_term_gap};
 use std::hint::black_box;
 use std::num::{NonZeroU32, NonZeroU128};
 use std::time::Instant;

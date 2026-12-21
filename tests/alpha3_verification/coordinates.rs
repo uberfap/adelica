@@ -1,8 +1,8 @@
-use adelica::{
+use std::num::{NonZeroU32, NonZeroU128};
+use tensor_geometry::{
     Point,
     expression::{Arena, BlockTerm, CoordinateSensitivityError, NodeId, Op, SensitivityError},
 };
-use std::num::{NonZeroU32, NonZeroU128};
 
 type XY = (f64, f64);
 const P: [XY; 5] = [(0., 0.), (3., 0.), (0., 4.), (5., 6.), (7., 8.)];

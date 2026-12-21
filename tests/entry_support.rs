@@ -1,4 +1,4 @@
-use adelica::{Point, TensorProduct};
+use tensor_geometry::{Point, TensorProduct};
 
 fn sites(count: usize) -> Vec<Point> {
     (0..count)

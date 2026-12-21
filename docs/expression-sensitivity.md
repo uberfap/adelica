@@ -3,7 +3,7 @@
 Refs #47 and #66. This is the production slice of the grouped entropy-flow
 experiment in #73, with the exact-real identities in #52 and #62. It uses
 the nonzero, structured planar tensor expression model documented in
-[`adelica::expression`](https://docs.rs/adelica/latest/adelica/expression/).
+[`tensor_geometry::expression`](https://docs.rs/adelica/latest/adelica/expression/).
 No tensor is expanded, and a count is a count of separate full blocks,
 not a coefficient.
 

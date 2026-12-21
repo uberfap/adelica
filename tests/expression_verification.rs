@@ -1,7 +1,7 @@
 //! Independent gates for the 0.3 planar expression work. The initial
 //! reference also calibrates against the existing 0.2.0 consumer surface.
 
-use adelica::{Point, TensorProduct, spectral_direct_sum_cost};
+use tensor_geometry::{Point, TensorProduct, spectral_direct_sum_cost};
 #[path = "expression_verification/oracle.rs"]
 mod oracle;
 use oracle::{Dense, angular_masses, canonical, close, integrated_rank};

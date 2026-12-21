@@ -248,7 +248,7 @@ impl TensorProduct {
     /// # Examples
     ///
     /// ```
-    /// use adelica::{MinCutLimits, Point, TensorProduct};
+    /// use tensor_geometry::{MinCutLimits, Point, TensorProduct};
     /// let mut tensor = TensorProduct::new(vec![Point::new(0.0, 0.0).unwrap(); 3]);
     /// tensor.add_index(&[0, 1], 3)?;
     /// tensor.add_index(&[1, 2], 5)?;

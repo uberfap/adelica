@@ -2,7 +2,7 @@
 //! Usage: cargo run --release --locked -- 9
 //! Deterministic heterogeneous-support minimum search and geometric sweep.
 
-use adelica::{
+use tensor_geometry::{
     MinCutLimits, Point, TensorProduct,
     planar_cuts::{PlanarCutBudget, planar_cuts},
 };

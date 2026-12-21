@@ -1,4 +1,4 @@
-use adelica::{Direction, Point, TensorProduct};
+use tensor_geometry::{Direction, Point, TensorProduct};
 
 fn p(x: f64, y: f64) -> Point {
     Point::new(x, y).unwrap()

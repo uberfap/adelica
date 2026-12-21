@@ -1,4 +1,4 @@
-use adelica::{Point, convex_hull, product_cost, semiperimeter, site_cost};
+use tensor_geometry::{Point, convex_hull, product_cost, semiperimeter, site_cost};
 
 fn p(x: f64, y: f64) -> Point {
     Point::new(x, y).unwrap()

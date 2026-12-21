@@ -64,11 +64,11 @@ The exact production source passed 122 tests and doctests in both debug and
 release on Linux, strict Clippy and rustdoc, regenerated numerical fixtures,
 a 49-file package, and seven clean-consumer examples.
 
-Research: [#57](https://github.com/uberfap/adelica/pull/57) proves the equality
+Research: [#57](https://github.com/uberfap/tensor-geometry/pull/57) proves the equality
 criterion for the integrated log-rank upper bound: exactness of all children
-and proportional profiles on positive-weight cuts. [#52](https://github.com/uberfap/adelica/pull/52)
+and proportional profiles on positive-weight cuts. [#52](https://github.com/uberfap/tensor-geometry/pull/52)
 derives weighted entropy and variance formulas and a sharp seminorm bound
 for fixed circuits on matched labeled displacements. The generalized engine
-[#51](https://github.com/uberfap/adelica/pull/51) and exact-invariant visitor
-[#58](https://github.com/uberfap/adelica/pull/58) remain an isolated experiment.
+[#51](https://github.com/uberfap/tensor-geometry/pull/51) and exact-invariant visitor
+[#58](https://github.com/uberfap/tensor-geometry/pull/58) remain an isolated experiment.
 These are restricted results and not a general tensor spectrum evaluator.

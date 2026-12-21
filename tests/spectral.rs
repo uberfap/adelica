@@ -1,4 +1,4 @@
-use adelica::{Point, SpectralError, TensorProduct, spectral_direct_sum_cost};
+use tensor_geometry::{Point, SpectralError, TensorProduct, spectral_direct_sum_cost};
 
 fn p(x: f64, y: f64) -> Point {
     Point::new(x, y).unwrap()

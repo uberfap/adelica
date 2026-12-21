@@ -1,13 +1,13 @@
 //! Use the same verifier for an attained bound and an unattained infimum.
 
-use adelica::Point;
-use adelica::expression::{
+use std::error::Error;
+use std::num::{NonZeroU32, NonZeroU128};
+use tensor_geometry::Point;
+use tensor_geometry::expression::{
     AnchoredCertificateLimits, AnchoredNodeWitness, AnchoredWitnessComponent, Arena, BlockTerm,
     CertificateArc, CertificateGroup, CertificateRational as Q, Op, RationalAnchor, SiteId,
     verify_anchored_lower_bound,
 };
-use std::error::Error;
-use std::num::{NonZeroU32, NonZeroU128};
 
 fn horizontal(toward: SiteId, away: SiteId) -> Vec<CertificateArc> {
     vec![

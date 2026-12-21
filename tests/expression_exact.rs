@@ -1,11 +1,11 @@
-use adelica::{
+use std::num::{NonZeroU32, NonZeroU128, NonZeroUsize};
+use tensor_geometry::{
     Point,
     expression::{
         Arena, BlockTerm, InvariantError, InvariantLimits, NodeId, Op, PlacementId,
         expression_cut_rank, expression_invariants, expression_support_count,
     },
 };
-use std::num::{NonZeroU32, NonZeroU128, NonZeroUsize};
 
 fn arena_with_placement(n: usize) -> (Arena, PlacementId) {
     // Reverse the coordinate order so canonical IDs do not simply follow x.

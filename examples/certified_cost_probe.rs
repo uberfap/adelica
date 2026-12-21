@@ -1,10 +1,10 @@
-use adelica::Point;
-use adelica::certified_costs::{
-    Enclosure, EnclosureError, distance, evaluate, half_perimeter, log2_integer,
-};
-use adelica::expression::{Arena, BlockTerm, Op};
 use std::io::{BufRead, Write};
 use std::num::{NonZeroU32, NonZeroU128};
+use tensor_geometry::Point;
+use tensor_geometry::certified_costs::{
+    Enclosure, EnclosureError, distance, evaluate, half_perimeter, log2_integer,
+};
+use tensor_geometry::expression::{Arena, BlockTerm, Op};
 
 fn number(word: &str) -> f64 {
     f64::from_bits(u64::from_str_radix(word, 16).unwrap())

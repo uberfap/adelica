@@ -1,4 +1,4 @@
-use adelica::{Point, TensorProduct, product_cost};
+use tensor_geometry::{Point, TensorProduct, product_cost};
 
 fn point(x: f64) -> Point {
     Point::new(x, 0.).unwrap()

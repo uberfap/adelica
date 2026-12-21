@@ -128,5 +128,5 @@ trials when both paths run. The larger cases report absolute sweep
 measurements rather than extrapolating an exhaustive speedup. See the
 linked PR's benchmark checkpoint for machine-specific measurements.
 
-[derivation]: https://github.com/uberfap/adelica/pull/64
-[prototype]: https://github.com/uberfap/adelica/pull/71
+[derivation]: https://github.com/uberfap/tensor-geometry/pull/64
+[prototype]: https://github.com/uberfap/tensor-geometry/pull/71

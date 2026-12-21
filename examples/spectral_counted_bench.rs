@@ -1,7 +1,9 @@
-use adelica::{Point, TensorProduct, spectral_counted_direct_sum_cost, spectral_direct_sum_cost};
 use std::hint::black_box;
 use std::num::NonZeroU128;
 use std::time::Instant;
+use tensor_geometry::{
+    Point, TensorProduct, spectral_counted_direct_sum_cost, spectral_direct_sum_cost,
+};
 
 fn sample(batch_size: usize, mut run: impl FnMut() -> f64) -> f64 {
     let start = Instant::now();

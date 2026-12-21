@@ -2,11 +2,11 @@
 //! checks. Enable on a candidate containing these public APIs.
 
 use super::{diagonal_blocks, exact_rank, flatten, index, point, tensor};
-use adelica::{
+use std::num::NonZeroU128;
+use tensor_geometry::{
     FrobeniusResidual, SpectralError, TensorProduct, TwoErrorDecomposition,
     TwoErrorEvaluationError, spectral_counted_direct_sum_cost, spectral_direct_sum_cost,
 };
-use std::num::NonZeroU128;
 
 fn nz(n: u128) -> NonZeroU128 {
     NonZeroU128::new(n).unwrap()

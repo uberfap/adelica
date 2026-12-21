@@ -1,7 +1,7 @@
 //! Seeded, bounded adversarial tests independent of the production hull,
 //! projection, and crossing-index rank methods.
 
-use adelica::{Point, TensorProduct};
+use tensor_geometry::{Point, TensorProduct};
 
 fn draw(seed: &mut u64, modulus: u32) -> u32 {
     // Fixed LCG, so the exact cases are platform independent.
@@ -69,11 +69,15 @@ fn seeded_integer_geometry_survives_extreme_binary_similarities() {
                 coords.map(|(x, y)| point(scale * f64::from(64 - y), scale * f64::from(32 + x)));
             points.rotate_left(case % 6);
             near(
-                adelica::semiperimeter(&points).unwrap() / scale,
+                tensor_geometry::semiperimeter(&points).unwrap() / scale,
                 half,
                 format_args!("case {case}, exponent {exponent}"),
             );
-            near(adelica::diameter(&points).unwrap() / scale, diameter, case);
+            near(
+                tensor_geometry::diameter(&points).unwrap() / scale,
+                diameter,
+                case,
+            );
         }
     }
 }

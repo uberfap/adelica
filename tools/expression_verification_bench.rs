@@ -2,7 +2,7 @@
 //! Run: cargo run --release --locked -- 9
 //! Timings are process-hot whole API calls using the named workloads.
 
-use adelica::{
+use tensor_geometry::{
     Point,
     expression::{
         Arena, BlockTerm, InvariantError, InvariantLimits, NodeId, Op, expression_cut_rank,
@@ -16,7 +16,7 @@ use std::{
 
 type Case = (&'static str, Arena, Vec<NodeId>, usize, f64, bool);
 
-fn make_arena() -> (Arena, adelica::expression::PlacementId) {
+fn make_arena() -> (Arena, tensor_geometry::expression::PlacementId) {
     let a = Point::new(0.0, 0.0).unwrap();
     let b = Point::new(3.0, 4.0).unwrap();
     let mut arena = Arena::new(vec![a, b]).unwrap();

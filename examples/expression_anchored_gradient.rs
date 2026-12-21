@@ -1,7 +1,7 @@
-use adelica::Point;
-use adelica::expression::{Arena, BlockTerm, NodeId, Op};
 use std::error::Error;
 use std::num::{NonZeroU32, NonZeroU128};
+use tensor_geometry::Point;
+use tensor_geometry::expression::{Arena, BlockTerm, NodeId, Op};
 
 const LENGTH: f64 = 8.;
 const LOWER: f64 = LENGTH / 4.;

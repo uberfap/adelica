@@ -40,7 +40,7 @@ pub struct TwoErrorBoundInput {
 /// ambient entries. With α = β = 1/16, the expression is 7.5 − 3log₂(3).
 ///
 /// ```
-/// use adelica::{TwoErrorBoundInput, two_error_lower_bound};
+/// use tensor_geometry::{TwoErrorBoundInput, two_error_lower_bound};
 /// let bound = two_error_lower_bound(TwoErrorBoundInput {
 ///     shared_index_cost: 12.0,
 ///     diameter: 3.0,

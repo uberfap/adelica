@@ -1,12 +1,12 @@
 use super::{Dense, decimal};
-use adelica::{
+use std::num::{NonZeroU32, NonZeroU128};
+use tensor_geometry::{
     Point,
     expression::{
         Arena, BlockTerm, NodeId, Op, SensitivityError, SpectralGapEquality, SpectralGapError,
         SpectralGapLimits, spectral_gap_diagnostics,
     },
 };
-use std::num::{NonZeroU32, NonZeroU128};
 
 #[derive(Clone, Copy)]
 enum Side {

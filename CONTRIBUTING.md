@@ -1,8 +1,8 @@
-# Contributing to adelica
+# Contributing to tensor-geometry
 
 Start from current `main`. Link substantial work to an issue and keep each
-commit focused. Label each issue by type and use lowercase `adelica` throughout.
-Keep changes focused on the [current release scope](https://github.com/uberfap/adelica/issues/10).
+commit focused. Label each issue by type and use lowercase `tensor-geometry` throughout.
+Keep changes focused on the [current release scope](https://github.com/uberfap/tensor-geometry/issues/10).
 
 ## Mathematical changes
 
@@ -38,7 +38,7 @@ manifest and lockfile, date the changelog and check the exact commit on both
 platforms. Inspect `cargo package --locked --list` and run `cargo package --locked`.
 
 With release authorization, use the exact merge subject
-`Release adelica v<version>` on a PR that changes the package version in
+`Release tensor-geometry v<version>` on a PR that changes the package version in
 Cargo.toml. The publish workflow checks the subject, sources, current main,
 install command and changelog before uploading. The top changelog entry
 becomes the release notes. Do not edit an existing tag.

@@ -2,9 +2,9 @@
 //!
 //! Build and run from the repository root:
 //! cargo build --locked --release --lib
-//! rustc --edition 2024 -O tools/bench_explicit_rank.rs --extern adelica=target/release/libadelica.rlib -o target/explicit-rank-bench
+//! rustc --edition 2024 -O tools/bench_explicit_rank.rs --extern tensor_geometry=target/release/libtensor_geometry.rlib -o target/explicit-rank-bench
 //! ./target/explicit-rank-bench
-use adelica::explicit::{DenseTensor, Field, Limits, SparseTensor};
+use tensor_geometry::explicit::{DenseTensor, Field, Limits, SparseTensor};
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 

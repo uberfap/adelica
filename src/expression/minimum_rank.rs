@@ -369,7 +369,7 @@ fn tree_witness(
 /// # Examples
 ///
 /// ```
-/// use adelica::{Point, expression::{Arena, Op, MinRankBoundsLimits, expression_minimum_rank_bounds}};
+/// use tensor_geometry::{Point, expression::{Arena, Op, MinRankBoundsLimits, expression_minimum_rank_bounds}};
 /// use std::num::NonZeroU32;
 /// let mut arena = Arena::new(vec![Point::new(0.0, 0.0).unwrap(), Point::new(1.0, 0.0).unwrap()])?;
 /// let ab = arena.placement(&[arena.site(0)?, arena.site(1)?])?;

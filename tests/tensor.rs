@@ -1,4 +1,4 @@
-use adelica::{Point, TensorError, TensorProduct};
+use tensor_geometry::{Point, TensorError, TensorProduct};
 
 fn sites() -> [Point; 4] {
     [(0., 0.), (3., 0.), (3., 4.), (0., 4.)].map(|(x, y)| Point::new(x, y).unwrap())

@@ -1,11 +1,11 @@
-use adelica::{
+use std::num::{NonZeroU32, NonZeroU128, NonZeroUsize};
+use tensor_geometry::{
     Point,
     expression::{
         Arena, BlockTerm, CircuitError, InvariantError, MinRankBounds, MinRankBoundsError,
         MinRankBoundsLimits, NodeId, Op, expression_cut_rank, expression_minimum_rank_bounds,
     },
 };
-use std::num::{NonZeroU32, NonZeroU128, NonZeroUsize};
 
 #[derive(Clone, Debug)]
 struct Form {
@@ -358,7 +358,7 @@ fn charged_limits_and_exact_rank_beyond_u128() {
         expression_minimum_rank_bounds(
             &plan,
             MinRankBoundsLimits {
-                exact: adelica::expression::InvariantLimits {
+                exact: tensor_geometry::expression::InvariantLimits {
                     max_work: 0,
                     ..base.exact
                 },
@@ -371,7 +371,7 @@ fn charged_limits_and_exact_rank_beyond_u128() {
         expression_minimum_rank_bounds(
             &plan,
             MinRankBoundsLimits {
-                exact: adelica::expression::InvariantLimits {
+                exact: tensor_geometry::expression::InvariantLimits {
                     max_limbs: NonZeroUsize::new(4).unwrap(),
                     ..base.exact
                 },

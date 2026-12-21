@@ -1,4 +1,4 @@
-use adelica::{BlockSumRank, CutRank, Point, TensorProduct, block_sum_rank};
+use tensor_geometry::{BlockSumRank, CutRank, Point, TensorProduct, block_sum_rank};
 
 fn rank(factors: impl IntoIterator<Item = u32>) -> CutRank {
     let point = Point::new(0.0, 0.0).unwrap();

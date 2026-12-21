@@ -1,11 +1,11 @@
 //! Explain the strict spectral gap of the padded AB/AC binary-wire sum.
 
-use adelica::Point;
-use adelica::expression::{
-    Arena, BlockTerm, Op, SpectralGapEquality, SpectralGapLimits, spectral_gap_diagnostics,
-};
 use std::error::Error;
 use std::num::{NonZeroU32, NonZeroU128};
+use tensor_geometry::Point;
+use tensor_geometry::expression::{
+    Arena, BlockTerm, Op, SpectralGapEquality, SpectralGapLimits, spectral_gap_diagnostics,
+};
 
 fn close(value: Option<f64>, expected: f64) {
     assert!((value.expect("finite estimate") - expected).abs() < 1e-12);
