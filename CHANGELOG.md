@@ -4,7 +4,7 @@
 
 - Replay paired anchored placement certificates for units, diagonals, lifts,
   products and powers, using exact rational feasibility and an outward-rounded
-  upper bound. Counted direct sums are not yet supported by the upper evaluator.
+  upper bound. One reachable counted direct sum is supported.
 
 ## 0.5.0
 

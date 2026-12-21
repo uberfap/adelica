@@ -1,3 +1,5 @@
+mod counted;
+
 use super::*;
 
 /// A proposed coordinate for one free root site.
@@ -223,6 +225,7 @@ fn evaluate_upper(
         .plan_with_limits(&[root], limits.plan)
         .map_err(map_circuit)?;
     let mut upper = scratch(plan.node_ids().len(), Q::ZERO).map_err(Error::Upper)?;
+    let mut seen_block = false;
     for (i, &id) in plan.node_ids().iter().enumerate() {
         let view = arena.node(id).map_err(map_circuit)?;
         let child_value = |child| {
@@ -231,7 +234,10 @@ fn evaluate_upper(
             )
         };
         if matches!(view.op, Op::BlockSum { .. }) {
-            return Err(Error::Unsupported(id));
+            if seen_block {
+                return Err(Error::Unsupported(id));
+            }
+            seen_block = true;
         }
         upper[i] = (|| -> Check<Q> {
             work.charge(1)?;
@@ -256,7 +262,16 @@ fn evaluate_upper(
                     }
                     h.mul(log2_upper(cardinality.get(), &mut work)?)
                 }
-                Op::BlockSum { .. } => unreachable!("checked above"),
+                Op::BlockSum { terms } => {
+                    work.charge(terms.len())?;
+                    let support = arena.placement_sites(view.placement)?;
+                    let scale = half_perimeter(support, sites, &points, &mut work)?;
+                    let mut inputs = scratch(terms.len(), (Q::ZERO, 0))?;
+                    for (input, term) in inputs.iter_mut().zip(terms) {
+                        *input = (child_value(term.child)?, term.copies.get());
+                    }
+                    counted::upper(scale, &inputs, &mut work)
+                }
             }
         })()
         .map_err(Error::Upper)?;
@@ -272,7 +287,7 @@ fn evaluate_upper(
 ///
 /// Both witnesses use the same arena, root and exact anchors. Stored binary64
 /// positions are ignored. The upper cost is recomputed for units, diagonals,
-/// lifts, products and powers; counted direct sums are not yet supported.
+/// lifts, products, powers, and at most one reachable counted direct sum.
 /// Each side gets its own copy of the supplied limits. All upper arithmetic
 /// is exact rational or rounded upward using integer arithmetic.
 ///

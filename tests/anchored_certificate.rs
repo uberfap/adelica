@@ -714,14 +714,67 @@ fn replay_checks_attainment_gap_and_collision_policy() {
 }
 
 #[test]
-fn replay_reports_unsupported_block_sum_separately() {
+fn replay_certifies_one_counted_block_at_exact_optimum() {
+    use tensor_geometry::expression::{
+        PlacementDomain, RationalFreeSite, verify_anchored_placement_gap,
+    };
+    let f = fixture(true, p(6., 0.));
+    let result = verify_anchored_placement_gap(
+        &f.arena,
+        f.root,
+        &f.anchors,
+        &[f.policy],
+        &[RationalFreeSite {
+            site: f.sites[1],
+            point: [Q::integer(6), Q::ZERO],
+        }],
+        PlacementDomain::Distinct,
+        Limits::default(),
+    )
+    .unwrap();
+    assert_eq!(result.lower, Q::integer(22));
+    assert_eq!(result.upper, Q::integer(22));
+    assert!(result.proves_attainment());
+}
+
+#[test]
+fn replay_rejects_a_second_reachable_counted_block() {
     use tensor_geometry::expression::{
         PlacementDomain, PlacementReplayError, RationalFreeSite, verify_anchored_placement_gap,
     };
-    let f = fixture(true, p(6., 0.));
-    assert!(matches!(verify_anchored_placement_gap(
-        &f.arena, f.root, &f.anchors, &[f.policy],
-        &[RationalFreeSite {site: f.sites[1], point: [Q::integer(6), Q::ZERO]}],
-        PlacementDomain::Distinct, Limits::default(),
-    ), Err(PlacementReplayError::Unsupported(node)) if node == f.root));
+    let mut f = fixture(true, p(6., 0.));
+    let full = f.arena.placement(&f.sites).unwrap();
+    let outer = f
+        .arena
+        .push(
+            full,
+            Op::BlockSum {
+                terms: vec![BlockTerm {
+                    child: f.root,
+                    copies: NonZeroU128::new(1).unwrap(),
+                }],
+            },
+        )
+        .unwrap();
+    f.policy.nodes.push(Local::BlockSum {
+        node: outer,
+        groups: vec![Group {
+            probability: Q::ONE,
+            log2_lower: Q::ZERO,
+        }],
+        arcs: vec![],
+    });
+    let outcome = verify_anchored_placement_gap(
+        &f.arena,
+        outer,
+        &f.anchors,
+        &[f.policy],
+        &[RationalFreeSite {
+            site: f.sites[1],
+            point: [Q::integer(6), Q::ZERO],
+        }],
+        PlacementDomain::Distinct,
+        Limits::default(),
+    );
+    assert!(matches!(outcome, Err(PlacementReplayError::Unsupported(node)) if node == outer));
 }

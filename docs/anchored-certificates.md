@@ -151,8 +151,9 @@ For diagonals the upper evaluator constructs the convex hull with checked
 rational predicates. Perfect-square distances and power-of-two logarithms
 are exact. Other square roots are rounded up to a binary grid; the upper
 logarithm uses the bit length of the exact 32nd power. The remaining supported
-nodes only add, lift, or multiply by positive integers. Counted direct sums
-return an unsupported-node error. Arithmetic and resource errors produce no
+nodes only add, lift, or multiply by positive integers. One reachable counted
+direct sum supports exact dyadic accumulation or an outward-rounded grid;
+a second counted direct sum returns an unsupported-node error. Arithmetic and resource errors produce no
 bound; an ordinary floating-point estimate is never substituted.
 
 The resulting interval brackets the infimum, and its width bounds the
