@@ -605,3 +605,9 @@ pub fn verify_anchored_lower_bound(
     }
     Ok(value)
 }
+
+mod replay;
+pub use replay::{
+    PlacementDomain, PlacementReplayError, RationalFreeSite, VerifiedPlacementGap,
+    verify_anchored_placement_gap,
+};

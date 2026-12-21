@@ -137,3 +137,25 @@ a future bounded big-rational representation; this implementation never
 silently converts a failed exact check to floating point.
 
 [Sion]: https://msp.org/pjm/1958/8-1/pjm-v8-n1-p14-p.pdf
+
+## Paired placement replay
+
+`verify_anchored_placement_gap` checks the lower witness unchanged and
+recomputes an upper bound at a proposed rational placement. Supply exactly
+one coordinate for each free root label. Anchors are supplied only once to
+the shared problem, so the upper witness cannot move an anchor. The distinct
+domain rejects coincident labels; the relaxed domain evaluates the same
+expression at a collision without merging its tensor factors.
+
+For diagonals the upper evaluator constructs the convex hull with checked
+rational predicates. Perfect-square distances and power-of-two logarithms
+are exact. Other square roots are rounded up to a binary grid; the upper
+logarithm uses the bit length of the exact 32nd power. The remaining supported
+nodes only add, lift, or multiply by positive integers. Counted direct sums
+return an unsupported-node error. Arithmetic and resource errors produce no
+bound; an ordinary floating-point estimate is never substituted.
+
+The resulting interval brackets the infimum, and its width bounds the
+suboptimality of the supplied placement. Exact equality of its endpoints
+proves attainment in the requested domain. Positive width does not certify
+that the placement is suboptimal or that it attains the infimum.

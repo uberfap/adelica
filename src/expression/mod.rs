@@ -86,7 +86,8 @@ mod anchored_certificate;
 pub use anchored_certificate::{
     AnchoredCertificateError, AnchoredCertificateLimits, AnchoredNodeWitness,
     AnchoredWitnessComponent, CertificateArc, CertificateGroup, CertificateRational,
-    RationalAnchor, verify_anchored_lower_bound,
+    PlacementDomain, PlacementReplayError, RationalAnchor, RationalFreeSite, VerifiedPlacementGap,
+    verify_anchored_lower_bound, verify_anchored_placement_gap,
 };
 
 mod laminar_rank;

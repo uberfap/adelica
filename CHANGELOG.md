@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Replay paired anchored placement certificates for units, diagonals, lifts,
+  products and powers, using exact rational feasibility and an outward-rounded
+  upper bound. Counted direct sums are not yet supported by the upper evaluator.
+
 ## 0.5.0
 
 The first stable release under the `tensor-geometry` name. The Rust import is
