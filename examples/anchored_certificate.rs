@@ -1,7 +1,7 @@
 //! Use the same verifier for an attained bound and an unattained infimum.
 
-use adelica::Point;
-use adelica::expression::{
+use tensor_geometry::Point;
+use tensor_geometry::expression::{
     AnchoredCertificateLimits, AnchoredNodeWitness, AnchoredWitnessComponent, Arena, BlockTerm,
     CertificateArc, CertificateGroup, CertificateRational as Q, Op, RationalAnchor, SiteId,
     verify_anchored_lower_bound,

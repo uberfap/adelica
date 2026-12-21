@@ -1,7 +1,7 @@
 //! Exact rank bounds: when a bottleneck certifies the value, and when it does not.
 
-use adelica::Point;
-use adelica::expression::{
+use tensor_geometry::Point;
+use tensor_geometry::expression::{
     Arena, BlockTerm, InvariantLimits, MinRankBoundsLimits, NodeId, Op, PlacementId,
     expression_cut_rank, expression_minimum_rank_bounds,
 };

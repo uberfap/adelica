@@ -1,4 +1,4 @@
-use adelica::{
+use tensor_geometry::{
     MinCutError, MinCutLimits, Point, TensorProduct,
     expression::{Arena, BlockTerm, InvariantLimits, Op, expression_cut_rank},
 };

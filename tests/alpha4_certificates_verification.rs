@@ -1,5 +1,5 @@
-use adelica::Point;
-use adelica::expression::{
+use tensor_geometry::Point;
+use tensor_geometry::expression::{
     AnchoredCertificateError as E, AnchoredCertificateLimits as L, AnchoredNodeWitness as W,
     AnchoredWitnessComponent as C, Arena, BlockTerm, CertificateArc as Arc, CertificateGroup as G,
     CertificateRational as Q, Op, RationalAnchor as A, verify_anchored_lower_bound as verify,
@@ -288,8 +288,8 @@ fn bounded_anchor_work_is_never_replaced_by_a_rounded_answer() {
 
 #[test]
 fn canonical_laminar_answer_matches_exhaustion_and_materialized_fields() {
-    use adelica::explicit::{BridgeLimits, Field, Limits, materialize};
-    use adelica::expression::{
+    use tensor_geometry::explicit::{BridgeLimits, Field, Limits, materialize};
+    use tensor_geometry::expression::{
         LaminarMinRankError, LaminarMinRankLimits, expression_minimum_rank_laminar,
     };
 

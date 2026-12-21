@@ -1,7 +1,7 @@
 //! Run with cargo run --example projection_cut_check.
-use adelica::{Direction, Point, TensorProduct};
+use tensor_geometry::{Direction, Point, TensorProduct};
 
-fn main() -> Result<(), adelica::TensorError> {
+fn main() -> Result<(), tensor_geometry::TensorError> {
     let sites = [(0., 0.), (3., 0.), (0., 4.)].map(|(x, y)| Point::new(x, y).unwrap());
     let mut t = TensorProduct::new(sites);
     t.add_index(&[0, 1, 2], 2)?;

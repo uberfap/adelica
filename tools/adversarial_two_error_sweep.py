@@ -17,7 +17,7 @@ from adversarial_two_error_oracle import Case, absolute_sign, decimal_margin, si
 
 
 classify = """// Generated independent cutoff matrix.
-use adelica::{FrobeniusResidual, Point, TensorProduct, TwoErrorDecomposition};
+use tensor_geometry::{FrobeniusResidual, Point, TensorProduct, TwoErrorDecomposition};
 type Probe = (&'static [u32], u64, u64, bool, u64, i32);
 const CASES: &[Probe] = &[
 """

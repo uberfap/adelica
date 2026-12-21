@@ -3,8 +3,8 @@
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 
-use adelica::Point;
-use adelica::planar_cuts::{
+use tensor_geometry::Point;
+use tensor_geometry::planar_cuts::{
     PlanarCut, PlanarCutBudget, PlanarCutSeparation, planar_cut_measure, planar_cuts,
 };
 

@@ -1,5 +1,5 @@
-use adelica::Point;
-use adelica::expression::{Arena, BlockTerm, Op};
+use tensor_geometry::Point;
+use tensor_geometry::expression::{Arena, BlockTerm, Op};
 use std::num::NonZeroU128;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

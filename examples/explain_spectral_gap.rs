@@ -1,7 +1,7 @@
 //! Explain the strict spectral gap of the padded AB/AC binary-wire sum.
 
-use adelica::Point;
-use adelica::expression::{
+use tensor_geometry::Point;
+use tensor_geometry::expression::{
     Arena, BlockTerm, Op, SpectralGapEquality, SpectralGapLimits, spectral_gap_diagnostics,
 };
 use std::error::Error;

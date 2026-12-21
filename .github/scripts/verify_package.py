@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 from pathlib import Path, PurePosixPath
 import subprocess
 import tarfile
@@ -17,7 +18,7 @@ def metadata(root, *options):
 
 def check_payload(files, package):
     if any(d["kind"] != "dev" for d in package["dependencies"]):
-        raise SystemExit("Packaged adelica has a production dependency")
+        raise SystemExit("Packaged tensor-geometry has a production dependency")
     roots = {"src", "tests", "examples"}
     top_files = {
         "Cargo.toml", "Cargo.toml.orig", "Cargo.lock", "README.md", "LICENSE",
@@ -61,8 +62,8 @@ def main():
             parser.error("--compat-readme-rev requires a full lowercase Git SHA")
     root = Path(__file__).resolve().parents[2]
     workspace = metadata(root, "--locked", "--no-deps")
-    version = next(p["version"] for p in workspace["packages"] if p["name"] == "adelica")
-    prefix = f"adelica-{version}"
+    version = next(p["version"] for p in workspace["packages"] if p["name"] == "tensor-geometry")
+    prefix = f"tensor-geometry-{version}"
     package_dir = Path(workspace["target_directory"]) / "package"
     dependency = {"version": f"={version}"}
     if not args.registry_sha:
@@ -73,13 +74,13 @@ def main():
         consumer = Path(tmp)
         spec = ", ".join(f"{key} = {json.dumps(value)}" for key, value in dependency.items())
         (consumer / "Cargo.toml").write_text(
-            '[package]\nname = "adelica_consumer"\nversion = "0.0.0"\nedition = "2024"\n'
-            f'[dependencies]\nadelica = {{ {spec} }}\n[workspace]\n', encoding="utf-8"
+            '[package]\nname = "tensor_geometry_consumer"\nversion = "0.0.0"\nedition = "2024"\n'
+            f'[dependencies]\ntensor-geometry = {{ {spec} }}\n[workspace]\n', encoding="utf-8"
         )
         (consumer / "src").mkdir()
         main_rs = consumer / "src" / "main.rs"
         main_rs.write_text("fn main() {}", encoding="utf-8")
-        package = next(p for p in metadata(consumer)["packages"] if p["name"] == "adelica")
+        package = next(p for p in metadata(consumer)["packages"] if p["name"] == "tensor-geometry")
         directory = Path(package["manifest_path"]).parent
         if args.registry_sha:
             check_payload((file.relative_to(directory) for file in directory.rglob("*") if file.is_file()), package)
@@ -112,13 +113,13 @@ def main():
             if not old_examples:
                 raise SystemExit("No Rust examples found in the compatibility README")
             compatibility_counts.append((rev, len(old_examples)))
-            examples.extend(old_examples)
+            examples.extend(re.sub(r"\badelica(?=::)", "tensor_geometry", block) for block in old_examples)
         main_rs.write_text(
             "fn main() {\n" + "\n".join("{" + body + "}" for body in examples) + "\n}",
             encoding="utf-8",
         )
         subprocess.run(["cargo", "run", "--release", "--locked", "--offline"], cwd=consumer, check=True)
-        print(f"Verified adelica {version} and {current_count} packaged examples")
+        print(f"Verified tensor-geometry {version} and {current_count} packaged examples")
         for rev, count in compatibility_counts:
             print(f"Verified {count} compatibility examples at {rev}")
 

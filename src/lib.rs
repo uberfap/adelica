@@ -47,7 +47,7 @@ pub use two_error_evaluation::{
 /// A shared bit at the vertices of a unit equilateral triangle costs 1.5.
 ///
 /// ```
-/// assert_eq!(adelica::shared_index_cost(1.5, 2), Some(1.5));
+/// assert_eq!(tensor_geometry::shared_index_cost(1.5, 2), Some(1.5));
 /// ```
 pub fn shared_index_cost(semiperimeter: f64, values: u32) -> Option<f64> {
     if values == 0 || !semiperimeter.is_finite() || semiperimeter < 0.0 {

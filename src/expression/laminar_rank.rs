@@ -290,7 +290,7 @@ fn set_side(
 /// # Examples
 ///
 /// ```
-/// use adelica::{Point, expression::{Arena, LaminarMinRankLimits, Op, expression_minimum_rank_laminar}};
+/// use tensor_geometry::{Point, expression::{Arena, LaminarMinRankLimits, Op, expression_minimum_rank_laminar}};
 /// use std::num::NonZeroU32;
 ///
 /// let mut arena = Arena::new(vec![Point::new(0.0, 0.0).unwrap(), Point::new(1.0, 0.0).unwrap()])?;

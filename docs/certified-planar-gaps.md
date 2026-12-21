@@ -1,6 +1,6 @@
 # Certified cut gaps on at most three sites
 
-This deliberately narrow certificate is for a checked adelica expression
+This deliberately narrow certificate is for a checked tensor-geometry expression
 on at most three labeled sites, with a root full-block sum of exactly two
 counted terms and no further block sums below it. The children may use
 units, shared-index diagonals, lifts, independent products and powers.
@@ -123,4 +123,4 @@ against 760-digit Decimal controls, including a subnormal gap and a
 huge counted imbalance. These numerical cases supplement, rather than
 replace, the endpoint arguments above.
 
-[derivation]: https://github.com/uberfap/adelica/pull/64
+[derivation]: https://github.com/uberfap/tensor-geometry/pull/64

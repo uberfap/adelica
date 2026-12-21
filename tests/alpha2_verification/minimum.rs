@@ -1,4 +1,4 @@
-use adelica::{MinCutError, MinCutLimits, Point, TensorProduct};
+use tensor_geometry::{MinCutError, MinCutLimits, Point, TensorProduct};
 use std::cmp::Ordering;
 use std::num::NonZeroUsize;
 

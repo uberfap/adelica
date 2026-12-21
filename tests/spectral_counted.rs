@@ -1,4 +1,4 @@
-use adelica::{
+use tensor_geometry::{
     Point, SpectralError, TensorProduct, spectral_counted_direct_sum_cost, spectral_direct_sum_cost,
 };
 use std::num::NonZeroU128;

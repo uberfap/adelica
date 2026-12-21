@@ -1,8 +1,8 @@
-use adelica::Point;
-use adelica::explicit::{
+use tensor_geometry::Point;
+use tensor_geometry::explicit::{
     BridgeError, BridgeLimits, Error, Limits, Resource, SparseTensor, materialize,
 };
-use adelica::expression::{
+use tensor_geometry::expression::{
     Arena, BlockTerm, CircuitError, InvariantLimits, Op, PlanResource, expression_invariants,
 };
 use std::num::{NonZeroU32, NonZeroU128};

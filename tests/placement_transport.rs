@@ -1,4 +1,4 @@
-use adelica::{Point, TensorProduct, placement_transport_cost};
+use tensor_geometry::{Point, TensorProduct, placement_transport_cost};
 
 fn p(x: f64, y: f64) -> Point {
     Point::new(x, y).unwrap()

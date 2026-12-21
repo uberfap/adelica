@@ -1,5 +1,5 @@
-use adelica::Point;
-use adelica::expression::{
+use tensor_geometry::Point;
+use tensor_geometry::expression::{
     AnchoredCertificateError as Error, AnchoredCertificateLimits as Limits,
     AnchoredNodeWitness as Local, AnchoredWitnessComponent as Component, Arena, BlockTerm,
     CertificateArc as Arc, CertificateGroup as Group, CertificateRational as Q, NodeId, Op,
@@ -494,7 +494,7 @@ fn benchmark_small_verified_witnesses() {
 
 #[test]
 fn log_comparisons_keep_full_u128_multiplicities_and_typed_limb_errors() {
-    use adelica::expression::InvariantError;
+    use tensor_geometry::expression::InvariantError;
     use std::num::NonZeroUsize;
 
     let mut arena = Arena::new(vec![p(0., 0.), p(0., 1.)]).unwrap();

@@ -1,8 +1,8 @@
 //! Certify the strict AB/AC triangle gap, then inspect a coordinate gradient.
 
-use adelica::Point;
-use adelica::certified_costs::{CertificationLimits, evaluate_with_limits};
-use adelica::expression::{
+use tensor_geometry::Point;
+use tensor_geometry::certified_costs::{CertificationLimits, evaluate_with_limits};
+use tensor_geometry::expression::{
     Arena, BlockTerm, CertifiedGapLimits, Op, SpectralGapEquality, certified_two_term_gap,
 };
 use std::error::Error;

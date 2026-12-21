@@ -1,5 +1,5 @@
 use super::{Dense, flags};
-use adelica::{
+use tensor_geometry::{
     Point,
     expression::{Arena, BlockTerm, InvariantLimits, Op, expression_cut_rank},
 };

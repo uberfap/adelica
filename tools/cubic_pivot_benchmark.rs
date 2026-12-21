@@ -1,6 +1,6 @@
 //! Compare same-support cubic-cascade controls; matrix construction is untimed.
-use adelica::explicit::{Field, Limits, SparseMatrix, SparseTensor, cubic_pivot};
-use adelica::sparse_rank::{LimitsForAnalysis, Report, Strategy, rank};
+use tensor_geometry::explicit::{Field, Limits, SparseMatrix, SparseTensor, cubic_pivot};
+use tensor_geometry::sparse_rank::{LimitsForAnalysis, Report, Strategy, rank};
 use std::hint::black_box;
 use std::time::Instant;
 

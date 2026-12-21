@@ -1,5 +1,5 @@
-use adelica::Point;
-use adelica::expression::{
+use tensor_geometry::Point;
+use tensor_geometry::expression::{
     Arena, BlockTerm, CircuitError, NodeId, Op, PlacementId, SensitivityError,
 };
 use std::num::{NonZeroU32, NonZeroU128};

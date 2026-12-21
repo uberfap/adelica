@@ -1,4 +1,4 @@
-use adelica::{BlockSumRank, CutRank, Point, TensorProduct, block_sum_rank};
+use tensor_geometry::{BlockSumRank, CutRank, Point, TensorProduct, block_sum_rank};
 use std::num::NonZeroU128;
 
 fn count(value: u128) -> NonZeroU128 {

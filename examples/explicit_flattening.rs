@@ -1,4 +1,4 @@
-use adelica::{
+use tensor_geometry::{
     Point,
     explicit::{BridgeLimits, DenseTensor, Field, Limits, materialize},
     expression::{Arena, Op},

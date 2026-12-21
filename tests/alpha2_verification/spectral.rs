@@ -1,5 +1,5 @@
 use super::{Dense, decimal};
-use adelica::{
+use tensor_geometry::{
     Point,
     expression::{
         Arena, BlockTerm, NodeId, Op, SensitivityError, SpectralGapEquality, SpectralGapError,

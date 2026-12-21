@@ -4,7 +4,7 @@
 //! exact integer elimination. It does not derive ranks from crossing
 //! supports or compare products of those supports.
 
-use adelica::{Point, TensorError, TensorProduct, block_sum_rank};
+use tensor_geometry::{Point, TensorError, TensorProduct, block_sum_rank};
 
 #[derive(Clone, Debug)]
 struct Index {
@@ -283,19 +283,19 @@ fn high_precision_geometry_and_spectral_fixtures() {
             })
             .collect();
         close(
-            adelica::semiperimeter(&sites).unwrap(),
+            tensor_geometry::semiperimeter(&sites).unwrap(),
             case.half,
             case.name,
         );
-        close(adelica::diameter(&sites).unwrap(), case.diameter, case.name);
+        close(tensor_geometry::diameter(&sites).unwrap(), case.diameter, case.name);
         close(
-            adelica::spectral_direct_sum_cost(&blocks).unwrap(),
+            tensor_geometry::spectral_direct_sum_cost(&blocks).unwrap(),
             case.spectral,
             case.name,
         );
         blocks.reverse();
         close(
-            adelica::spectral_direct_sum_cost(&blocks).unwrap(),
+            tensor_geometry::spectral_direct_sum_cost(&blocks).unwrap(),
             case.spectral,
             case.name,
         );
@@ -318,7 +318,7 @@ fn directional_sweep_agrees_with_integer_projections_and_dense_ranks() {
             let raw =
                 coordinates.map(|(x, y)| i64::from(u) * i64::from(x) + i64::from(v) * i64::from(y));
             let norm = (f64::from(u).powi(2) + f64::from(v).powi(2)).sqrt();
-            let direction = adelica::Direction::new(u.into(), v.into()).unwrap();
+            let direction = tensor_geometry::Direction::new(u.into(), v.into()).unwrap();
             let mut sorted = [0, 1, 2, 3];
             sorted.sort_unstable_by_key(|&i| (raw[i], i));
             for (a, b) in [(0b0011, 0b1100), (0b1111, 0b0111), (0b0101, 0b1001)] {
@@ -383,8 +383,8 @@ fn planar_cost_is_invariant_under_site_relabeling_and_rigid_motion() {
             transformed.cut_rank(&moved_cut).unwrap().checked_value(),
         );
     }
-    let original_direction = adelica::Direction::new(3., 4.).unwrap();
-    let transformed_direction = adelica::Direction::new(-4., 3.).unwrap();
+    let original_direction = tensor_geometry::Direction::new(3., 4.).unwrap();
+    let transformed_direction = tensor_geometry::Direction::new(-4., 3.).unwrap();
     assert_eq!(
         original.swept_cost(original_direction),
         transformed.swept_cost(transformed_direction),

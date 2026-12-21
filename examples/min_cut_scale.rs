@@ -1,5 +1,5 @@
 //! Reproducible synthetic cycle scaling: cargo run --release --example min_cut_scale
-use adelica::{MinCutLimits, Point, TensorProduct};
+use tensor_geometry::{MinCutLimits, Point, TensorProduct};
 use std::{
     hint::black_box,
     time::{Duration, Instant},

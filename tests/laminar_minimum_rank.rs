@@ -1,4 +1,4 @@
-use adelica::{
+use tensor_geometry::{
     Point,
     expression::{
         Arena, BlockTerm, ExactInvariant, InvariantError, InvariantLimits, LaminarMinRankError,
@@ -16,7 +16,7 @@ fn arena(n: usize) -> Arena {
     .unwrap()
 }
 
-fn placement(arena: &mut Arena, sites: &[usize]) -> adelica::expression::PlacementId {
+fn placement(arena: &mut Arena, sites: &[usize]) -> tensor_geometry::expression::PlacementId {
     let ids: Vec<_> = sites.iter().map(|&i| arena.site(i).unwrap()).collect();
     arena.placement(&ids).unwrap()
 }

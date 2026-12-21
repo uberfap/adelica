@@ -1,7 +1,7 @@
 //! Compare spectral cost and a known planar cut integral for two binary wires.
 
-use adelica::Point;
-use adelica::expression::{
+use tensor_geometry::Point;
+use tensor_geometry::expression::{
     Arena, BlockTerm, InvariantLimits, Op, expression_cut_rank, expression_invariants,
 };
 use std::error::Error;

@@ -1,5 +1,5 @@
 //! Synthetic public-API comparison, not a general-expression benchmark.
-use adelica::{
+use tensor_geometry::{
     Point,
     expression::{
         Arena, ExactInvariant, InvariantLimits, LaminarMinRankLimits, NodeId, Op,

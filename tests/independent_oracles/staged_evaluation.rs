@@ -2,7 +2,7 @@
 //! checks. Enable on a candidate containing these public APIs.
 
 use super::{diagonal_blocks, exact_rank, flatten, index, point, tensor};
-use adelica::{
+use tensor_geometry::{
     FrobeniusResidual, SpectralError, TensorProduct, TwoErrorDecomposition,
     TwoErrorEvaluationError, spectral_counted_direct_sum_cost, spectral_direct_sum_cost,
 };

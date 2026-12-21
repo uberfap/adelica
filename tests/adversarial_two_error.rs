@@ -4,7 +4,7 @@
 //! Near-boundary rejection may report uncertainty rather than exact failure.
 //! Independent derivations: tools/adversarial_two_error_oracle.py.
 
-use adelica::{
+use tensor_geometry::{
     FrobeniusResidual, Point, TensorProduct, TwoErrorDecomposition, TwoErrorEvaluationError,
 };
 

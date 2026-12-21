@@ -1,8 +1,8 @@
-use adelica::planar_cuts::{
+use tensor_geometry::planar_cuts::{
     PlanarCut, PlanarCutBudget, PlanarCutError, PlanarCutMeasure, PlanarCutSeparation,
     planar_cut_measure, planar_cuts,
 };
-use adelica::{Point, semiperimeter};
+use tensor_geometry::{Point, semiperimeter};
 
 const BIG: PlanarCutBudget = PlanarCutBudget {
     max_pairs: 1024,

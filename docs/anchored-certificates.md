@@ -1,7 +1,7 @@
 # Exact lower-bound certificates for anchored placement
 
-Scope: [#95](https://github.com/uberfap/adelica/issues/95),
-[#98](https://github.com/uberfap/adelica/pull/98). This verifier is separate
+Scope: [#95](https://github.com/uberfap/tensor-geometry/issues/95),
+[#98](https://github.com/uberfap/tensor-geometry/pull/98). This verifier is separate
 from the 0.4.0-alpha.1 explicit-tensor release. It does not search for a witness
 or add a placement optimizer.
 
@@ -83,7 +83,7 @@ linear functional is the anchor work computed by the checker, independent
 of the placement of free labels. This proves soundness without invoking
 a strong-duality or density result.
 
-The stronger [#98](https://github.com/uberfap/adelica/pull/98) completeness
+The stronger [#98](https://github.com/uberfap/tensor-geometry/pull/98) completeness
 argument uses [Sion's minimax theorem][Sion] on the compact dual force
 body and the affine slice. It also checks a subtle extra step: density
 of rational forces in the unconstrained body alone does not imply

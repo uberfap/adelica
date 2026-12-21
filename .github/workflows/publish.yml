@@ -20,9 +20,9 @@ concurrency:
 jobs:
   checks:
     if: >-
-      github.repository == 'uberfap/adelica' && github.ref == 'refs/heads/main' &&
+      (github.repository == 'uberfap/adelica' || github.repository == 'uberfap/tensor-geometry') && github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
-       startsWith(github.event.head_commit.message, 'Release adelica v'))
+       startsWith(github.event.head_commit.message, 'Release tensor-geometry v'))
     uses: ./.github/workflows/ci.yml
 
   publish:
@@ -42,15 +42,15 @@ jobs:
           REQUESTED: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name=="adelica") | .version')
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[] | select(.name=="tensor-geometry") | .version')
           if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
             test "$REQUESTED" = "$version"
           else
-            test "$(git log -1 --format=%s)" = "Release adelica v$version"
+            test "$(git log -1 --format=%s)" = "Release tensor-geometry v$version"
           fi
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
           test "$(awk '/^## / {print $2; exit}' CHANGELOG.md)" = "$version"
-          grep -Fqx "cargo add adelica@=$version" README.md
+          grep -Fqx "cargo add tensor-geometry@=$version" README.md
           if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
             test "$(git rev-parse "refs/tags/v$version^{commit}")" = "$GITHUB_SHA"
           fi
@@ -62,8 +62,13 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
           VERSION: ${{ steps.package.outputs.version }}
         run: |
-          index="$RUNNER_TEMP/adelica-index"
-          curl -fsS --retry 3 -o "$index" https://index.crates.io/ad/el/adelica
+          index="$RUNNER_TEMP/tensor-geometry-index"
+          status=$(curl -sS --retry 3 -o "$index" -w '%{http_code}' https://index.crates.io/te/ns/tensor-geometry)
+          case "$status" in
+            200) ;;
+            404) : > "$index" ;; # First publish: no index entry yet.
+            *) echo "::error::Crates.io index returned HTTP $status"; exit 1 ;;
+          esac
           if jq -es --arg v "$VERSION" 'any(.[]; .vers == $v)' "$index" >/dev/null; then
             echo "Version exists. Checking its provenance before tagging."
             exit 0
@@ -113,12 +118,12 @@ jobs:
           notes="$RUNNER_TEMP/notes.md"
           awk '/^## / {if (found) exit; found=1; next} found' CHANGELOG.md > "$notes"
           test -s "$notes"
-          echo "[crates.io](https://crates.io/crates/adelica/$VERSION)" >> "$notes"
+          echo "[crates.io](https://crates.io/crates/tensor-geometry/$VERSION)" >> "$notes"
           if ! gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" "${flags[@]}" \
-              --title "adelica $tag" --notes-file "$notes"
+              --title "tensor-geometry $tag" --notes-file "$notes"
           fi
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
           gh release view "$tag" -R "$GITHUB_REPOSITORY" --json name,isDraft,isPrerelease | \
-            jq -e --argjson pre "$prerelease" --arg title "adelica $tag" \
+            jq -e --argjson pre "$prerelease" --arg title "tensor-geometry $tag" \
               '(.isDraft == false) and (.isPrerelease == $pre) and (.name == $title)'

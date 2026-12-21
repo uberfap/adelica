@@ -1,5 +1,5 @@
-use adelica::explicit::{Field, Limits, SparseTensor};
-use adelica::sparse_rank::{LimitsForAnalysis, Strategy, rank};
+use tensor_geometry::explicit::{Field, Limits, SparseTensor};
+use tensor_geometry::sparse_rank::{LimitsForAnalysis, Strategy, rank};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let limits = Limits::default();

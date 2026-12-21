@@ -1,37 +1,35 @@
-# adelica
+# tensor-geometry
 
-[![crates.io](https://img.shields.io/crates/v/adelica?color=black)](https://crates.io/crates/adelica)
-[![CI](https://github.com/uberfap/adelica/actions/workflows/ci.yml/badge.svg)](https://github.com/uberfap/adelica/actions/workflows/ci.yml)
-[![License MIT](https://img.shields.io/badge/license-MIT-black)](https://github.com/uberfap/adelica/blob/main/LICENSE)
+[![crates.io](https://img.shields.io/crates/v/tensor-geometry?color=black) ](https://crates.io/crates/tensor-geometry)
+[![CI](https://github.com/uberfap/tensor-geometry/actions/workflows/ci.yml/badge.svg)](https://github.com/uberfap/tensor-geometry/actions/workflows/ci.yml)
+[![License MIT](https://img.shields.io/badge/license-MIT-black)](https://github.com/uberfap/tensor-geometry/blob/main/LICENSE)
 
 **Arithmetic tensor geometry in Rust**
 
-adelica is a dependency-free library that computes exact flattening ranks
+tensor-geometry is a dependency-free library that computes exact flattening ranks
 across cuts and estimates the geometric cost of sharing indices across
 planar sites. Specify which sites share each index and how many values
 it can take. The library computes from those inputs without building a
 dense tensor.
 
-[Interactive example](https://uberfap.github.io/adelica/) · [API documentation](https://docs.rs/adelica) · [Examples](https://github.com/uberfap/adelica/tree/main/examples)
+[Interactive example](https://uberfap.github.io/adelica/) · [API documentation](https://docs.rs/tensor-geometry) · [Examples](https://github.com/uberfap/tensor-geometry/tree/main/examples)
 
-[Stable release](https://github.com/uberfap/adelica/releases/tag/v0.4.0) · [Roadmap](https://github.com/uberfap/adelica/issues) · [Contributing](https://github.com/uberfap/adelica/blob/main/CONTRIBUTING.md)
+[Past adelica releases](https://crates.io/crates/adelica/versions) · [Roadmap](https://github.com/uberfap/tensor-geometry/issues) · [Contributing](CONTRIBUTING.md)
 
 ## Install
 
-Add [adelica 0.4.0](https://crates.io/crates/adelica/0.4.0) to a Rust project.
+The library was previously published as `adelica`. Older versions remain available
+under that name. To migrate to the renamed crate, change the Cargo dependency
+to `tensor-geometry` and Rust imports from `adelica::` to `tensor_geometry::`.
+The minimum supported Rust version is 1.85.
+
+To install this prerelease after it is published:
 
 ```sh
-cargo add adelica@=0.4.0
+cargo add tensor-geometry@=0.5.0-alpha.2
 ```
 
-To try the [0.5.0-alpha.2 prerelease](https://crates.io/crates/adelica/0.5.0-alpha.2), pin it explicitly:
-
-```sh
-cargo add adelica@=0.5.0-alpha.2
-```
-
-Requires Rust 1.85 or newer. Existing `TensorProduct` consumers can update
-the version pin without migrating to the expression API.
+The current tree can be tested locally with `cargo test --locked`.
 
 ## Why does the cut matter?
 
@@ -40,7 +38,7 @@ bit. A and B also share a separate four-valued index. Which site you
 isolate changes the rank, even though the geometry stays the same.
 
 ```rust
-use adelica::{Point, TensorProduct};
+use tensor_geometry::{Point, TensorProduct};
 
 let sites = [(0., 0.), (3., 0.), (0., 4.)].map(|(x, y)| Point::new(x, y).unwrap());
 let mut tensor = TensorProduct::new(sites);
@@ -89,7 +87,7 @@ is 3. Sharing a single binary index across all three sites gives a geometric
 cost of 1.5. An index with four possible values doubles that cost.
 
 ```rust
-use adelica::shared_index_cost;
+use tensor_geometry::shared_index_cost;
 
 assert_eq!(shared_index_cost(1.5, 2), Some(1.5));
 assert_eq!(shared_index_cost(1.5, 4), Some(3.0));
@@ -118,7 +116,7 @@ The cost alone does not establish that a particular network can realize the shar
 Supply coordinates to compute the hull and cost together.
 
 ```rust
-use adelica::{Point, convex_hull, product_cost, semiperimeter, site_cost};
+use tensor_geometry::{Point, convex_hull, product_cost, semiperimeter, site_cost};
 
 let rectangle = [(0., 0.), (3., 0.), (3., 4.), (0., 4.), (1., 1.)]
     .map(|(x, y)| Point::new(x, y).unwrap());
@@ -147,7 +145,7 @@ The argument limits how many cuts may be examined. For three sites there
 are three distinct nontrivial cuts, since swapping sides preserves rank.
 
 ```rust
-use adelica::{Point, TensorProduct};
+use tensor_geometry::{Point, TensorProduct};
 
 let sites = [(0., 0.), (3., 0.), (0., 4.)].map(|(x, y)| Point::new(x, y).unwrap());
 let mut tensor = TensorProduct::new(sites);
@@ -207,7 +205,7 @@ From the source checkout, run `cargo run --example projection_cut_check` to
 see the individual gaps and angular integration.
 
 ```rust
-use adelica::{Direction, Point, TensorProduct};
+use tensor_geometry::{Direction, Point, TensorProduct};
 
 let sites = [(0., 0.), (3., 0.), (0., 4.)].map(|(x, y)| Point::new(x, y).unwrap());
 let mut t = TensorProduct::new(sites);
@@ -261,7 +259,7 @@ This uses spectral additivity before taking the logarithm; it is not a
 flattening-rank estimate.
 
 ```rust
-use adelica::{Point, TensorProduct, spectral_direct_sum_cost};
+use tensor_geometry::{Point, TensorProduct, spectral_direct_sum_cost};
 
 let sites = [Point::new(0., 0.).unwrap(), Point::new(1., 0.).unwrap()];
 let mut first = TensorProduct::new(sites);
@@ -288,7 +286,7 @@ At positive scale Δ the counted value is
 For a two-site placement the exact matrix rank gives a separate check:
 
 ```rust
-use adelica::{BlockSumRank, FrobeniusResidual, Point, TensorProduct, TwoErrorDecomposition,
+use tensor_geometry::{BlockSumRank, FrobeniusResidual, Point, TensorProduct, TwoErrorDecomposition,
     spectral_counted_direct_sum_cost};
 use std::num::NonZeroU128;
 
@@ -345,7 +343,7 @@ extensions, overlapping products, positive powers, and counted
 full-block sums. A sum needs the same declared placement on each term:
 lift first if a term lives on fewer sites.
 
-The expression API is under `adelica::expression`. It keeps labels separate
+The expression API is under `tensor_geometry::expression`. It keeps labels separate
 from geometric points, rejects inputs with coincident coordinates rather
 than identifying their tensor factors, and does not change the original
 `TensorProduct` API. A plan for several roots shares traversal; each
@@ -357,7 +355,7 @@ total-memory guarantees.
 A two-site binary wire has spectral cost 1 and exact flattening rank 2:
 
 ```rust
-use adelica::{Point, expression::{Arena, InvariantLimits, Op, expression_cut_rank}};
+use tensor_geometry::{Point, expression::{Arena, InvariantLimits, Op, expression_cut_rank}};
 use std::num::NonZeroU32;
 
 let mut arena = Arena::new(vec![Point::new(0., 0.).unwrap(), Point::new(1., 0.).unwrap()]).unwrap();
@@ -400,7 +398,7 @@ For a supported expression `root` in `arena`, inspect an exact witness and
 the estimated costs separately:
 
 ```rust
-use adelica::{Point, expression::{Arena, Op, SpectralGapEquality, SpectralGapLimits, spectral_gap_diagnostics}};
+use tensor_geometry::{Point, expression::{Arena, Op, SpectralGapEquality, SpectralGapLimits, spectral_gap_diagnostics}};
 use std::num::NonZeroU32;
 
 let mut arena = Arena::new(vec![Point::new(0., 0.).unwrap(), Point::new(1., 0.).unwrap()]).unwrap();
@@ -432,7 +430,7 @@ It distinguishes proved overflow from an unresolved upper bound and exhausted
 work. For example, a 3–4–5 distance is enclosed exactly:
 
 ```rust
-use adelica::{Point, certified_costs::distance};
+use tensor_geometry::{Point, certified_costs::distance};
 
 let origin = Point::new(0., 0.).unwrap();
 let point = Point::new(3., 4.).unwrap();
@@ -462,11 +460,11 @@ does not exhaust all cuts or solve general nonlinear optimization.
 
 ## Explicit tensors
 
-adelica provides checked dense and sparse tensors, flattening across any
+tensor-geometry provides checked dense and sparse tensors, flattening across any
 bipartition, and exact rank with an explicit choice of field.
 
 ```rust
-use adelica::explicit::{DenseTensor, Field, Limits};
+use tensor_geometry::explicit::{DenseTensor, Field, Limits};
 
 let limits = Limits::default();
 let tensor = DenseTensor::new(&[3, 3], &[1, 1, 0, 1, 0, 1, 0, 1, 1], limits).unwrap();
@@ -520,7 +518,7 @@ canonical cut with exhaustive search and independently flatten its explicit
 tensor over ℚ, F₂ and F₃.
 
 ```rust
-use adelica::{Point, expression::{Arena, LaminarMinRankLimits, Op, expression_minimum_rank_laminar}};
+use tensor_geometry::{Point, expression::{Arena, LaminarMinRankLimits, Op, expression_minimum_rank_laminar}};
 use std::num::NonZeroU32;
 
 let mut arena = Arena::new(vec![Point::new(0., 0.).unwrap(), Point::new(1., 0.).unwrap()]).unwrap();
@@ -565,8 +563,8 @@ arbitrary explicit tensors nor solve placement optimization automatically.
 Use stable Rust with Cargo to test the current source and open the API documentation.
 
 ```sh
-git clone https://github.com/uberfap/adelica.git
-cd adelica
+git clone https://github.com/uberfap/tensor-geometry.git
+cd tensor-geometry
 cargo test --locked
 cargo doc --locked --no-deps --open
 cargo run --locked --release --example cut_scan
@@ -578,6 +576,6 @@ of the returned partitions against the known minimum and maximum.
 ## Reference
 
 OpenAI, [*Arithmetic tensor geometry*](https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026)
-(December 11, 2026). adelica is an independent implementation of selected definitions.
+(December 11, 2026). tensor-geometry is an independent implementation of selected definitions.
 
-[MIT](https://github.com/uberfap/adelica/blob/main/LICENSE) © 2026 uberfap
+[MIT](https://github.com/uberfap/tensor-geometry/blob/main/LICENSE) © 2026 uberfap

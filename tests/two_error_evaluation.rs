@@ -1,4 +1,4 @@
-use adelica::{
+use tensor_geometry::{
     FrobeniusResidual, Point, TensorProduct, TwoErrorBoundInput, TwoErrorDecomposition,
     TwoErrorEvaluationError, two_error_lower_bound,
 };

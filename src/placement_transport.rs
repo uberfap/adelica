@@ -32,7 +32,7 @@ fn move_cost(from: Point, to: Point, dimension: u32) -> Option<f64> {
 /// [preprint]: https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026
 ///
 /// ```
-/// use adelica::{Point, placement_transport_cost};
+/// use tensor_geometry::{Point, placement_transport_cost};
 ///
 /// let origin = Point::new(0.0, 0.0).unwrap();
 /// let target = Point::new(3.0, 4.0).unwrap();

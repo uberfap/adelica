@@ -1,5 +1,5 @@
 use super::{angular_masses, canonical, decimal, flags};
-use adelica::{
+use tensor_geometry::{
     Point,
     planar_cuts::{
         PlanarCutBudget, PlanarCutError, PlanarCutSeparation, planar_cut_measure, planar_cuts,

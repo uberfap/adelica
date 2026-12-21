@@ -2,7 +2,7 @@
 //! API is present, or in an exact weighted-rank PR overlay.
 
 use super::{diagonal_blocks, exact_rank, flatten, index, partition, point, tensor};
-use adelica::{BlockSumRank, block_sum_rank};
+use tensor_geometry::{BlockSumRank, block_sum_rank};
 use std::num::NonZeroU128;
 
 fn nz(n: u128) -> NonZeroU128 {

@@ -20,7 +20,7 @@ use crate::{Point, TensorProduct, convex_hull};
 /// [Arithmetic tensor geometry, §3.2 and Theorem 1.1]: https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf
 ///
 /// ```
-/// use adelica::{Point, diameter, semiperimeter};
+/// use tensor_geometry::{Point, diameter, semiperimeter};
 ///
 /// let rectangle = [(0., 0.), (3., 0.), (3., 4.), (0., 4.)]
 ///     .map(|(x, y)| Point::new(x, y).unwrap());

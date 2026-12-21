@@ -1,4 +1,4 @@
-use adelica::{CutLimit, Point, TensorProduct};
+use tensor_geometry::{CutLimit, Point, TensorProduct};
 
 fn product(n: usize) -> TensorProduct {
     TensorProduct::new(vec![Point::new(0., 0.).unwrap(); n])

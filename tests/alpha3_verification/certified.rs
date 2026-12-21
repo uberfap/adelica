@@ -1,4 +1,4 @@
-use adelica::{
+use tensor_geometry::{
     Point,
     certified_costs::{
         CertificationLimits, Enclosure, EnclosureError, distance, evaluate_with_limits,

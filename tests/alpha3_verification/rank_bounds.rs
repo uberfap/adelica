@@ -1,5 +1,5 @@
 use super::{ADVERSARY, Dense, PAIRS, XY, bit, cut_flags, other_component, sum_of_wire_products};
-use adelica::{
+use tensor_geometry::{
     Point,
     expression::{
         Arena, BlockTerm, InvariantError, InvariantLimits, MinRankBounds, MinRankBoundsError,

@@ -1,6 +1,6 @@
 //! Bounded independent alpha.3 witnesses; builds on the released alpha.2 API.
 
-use adelica::{
+use tensor_geometry::{
     Point,
     expression::{Arena, BlockTerm, InvariantLimits, NodeId, Op, expression_cut_rank},
 };

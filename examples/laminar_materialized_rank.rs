@@ -1,6 +1,6 @@
 //! Compare a canonical laminar cut with independent dense matrix elimination.
 
-use adelica::{
+use tensor_geometry::{
     Point,
     explicit::{BridgeLimits, Field, Limits, materialize},
     expression::{

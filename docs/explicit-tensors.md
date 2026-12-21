@@ -1,6 +1,6 @@
-# Explicit tensors in adelica
+# Explicit tensors in tensor-geometry
 
-The 0.4.0-alpha.1 integration promotes the bounded ordinary-linear-algebra prototype from #97. The stored entries are signed integers; choosing a rank field is a separate operation. Arbitrary explicit tensors are not inputs to adelica's spectral functionals.
+The 0.4.0-alpha.1 integration promotes the bounded ordinary-linear-algebra prototype from #97. The stored entries are signed integers; choosing a rank field is a separate operation. Arbitrary explicit tensors are not inputs to tensor-geometry's spectral functionals.
 
 ## Storage contract
 

@@ -1,4 +1,4 @@
-use adelica::{
+use tensor_geometry::{
     Point,
     expression::{
         Arena, BlockTerm, CircuitError, InvariantError, MinRankBounds, MinRankBoundsError,
@@ -358,7 +358,7 @@ fn charged_limits_and_exact_rank_beyond_u128() {
         expression_minimum_rank_bounds(
             &plan,
             MinRankBoundsLimits {
-                exact: adelica::expression::InvariantLimits {
+                exact: tensor_geometry::expression::InvariantLimits {
                     max_work: 0,
                     ..base.exact
                 },
@@ -371,7 +371,7 @@ fn charged_limits_and_exact_rank_beyond_u128() {
         expression_minimum_rank_bounds(
             &plan,
             MinRankBoundsLimits {
-                exact: adelica::expression::InvariantLimits {
+                exact: tensor_geometry::expression::InvariantLimits {
                     max_limbs: NonZeroUsize::new(4).unwrap(),
                     ..base.exact
                 },

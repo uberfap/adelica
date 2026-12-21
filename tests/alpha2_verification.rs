@@ -1,7 +1,7 @@
 //! Independent controls for alpha.2, with no new production APIs required
 //! by this test entry point until candidate adapters are enabled.
 
-use adelica::{
+use tensor_geometry::{
     Point,
     expression::{Arena, BlockTerm, InvariantLimits, Op, expression_cut_rank},
 };

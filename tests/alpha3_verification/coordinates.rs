@@ -1,4 +1,4 @@
-use adelica::{
+use tensor_geometry::{
     Point,
     expression::{Arena, BlockTerm, CoordinateSensitivityError, NodeId, Op, SensitivityError},
 };

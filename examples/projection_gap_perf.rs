@@ -1,7 +1,7 @@
 //! Focused projection-gap output benchmark. Run with `cargo run --release
 //! --example projection_gap_perf -- 9` (argument = number of samples).
 
-use adelica::{Direction, Point, TensorProduct};
+use tensor_geometry::{Direction, Point, TensorProduct};
 use std::{hint::black_box, time::Instant};
 
 #[derive(Clone, Copy)]

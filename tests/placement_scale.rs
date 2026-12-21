@@ -1,4 +1,4 @@
-use adelica::{Point, TensorProduct, diameter, semiperimeter};
+use tensor_geometry::{Point, TensorProduct, diameter, semiperimeter};
 
 fn p(x: f64, y: f64) -> Point {
     Point::new(x, y).unwrap()

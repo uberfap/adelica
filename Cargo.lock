@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "adelica"
+name = "tensor-geometry"
 version = "0.5.0-alpha.2"

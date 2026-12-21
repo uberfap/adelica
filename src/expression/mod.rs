@@ -19,8 +19,8 @@
 //! three independent copies has cost `5 * log2(2 * 3)`.
 //!
 //! ```
-//! use adelica::Point;
-//! use adelica::expression::{Arena, BlockTerm, CircuitError, Op};
+//! use tensor_geometry::Point;
+//! use tensor_geometry::expression::{Arena, BlockTerm, CircuitError, Op};
 //! use std::num::{NonZeroU32, NonZeroU128};
 //!
 //! # fn main() -> Result<(), CircuitError> {

@@ -1,8 +1,8 @@
-use adelica::Point;
-use adelica::certified_costs::{
+use tensor_geometry::Point;
+use tensor_geometry::certified_costs::{
     Enclosure, EnclosureError, distance, evaluate, half_perimeter, log2_integer,
 };
-use adelica::expression::{Arena, BlockTerm, Op};
+use tensor_geometry::expression::{Arena, BlockTerm, Op};
 use std::io::{BufRead, Write};
 use std::num::{NonZeroU32, NonZeroU128};
 

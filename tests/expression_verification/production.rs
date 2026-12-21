@@ -3,7 +3,7 @@
 //! The tensors and flattenings come from the separate oracle module.
 
 use super::{Dense, XY, angular_masses, close, integrated_rank, triangle};
-use adelica::{
+use tensor_geometry::{
     Point, TensorProduct,
     expression::{
         Arena, BlockTerm, CircuitError, ExpressionLimits, InvariantError, InvariantLimits, Op,

@@ -3,7 +3,7 @@
 //! This is an empirical comparison on explicit shared-index examples,
 //! NOT a replication of another sample or a general optimization workflow.
 
-use adelica::{
+use tensor_geometry::{
     Point,
     expression::{
         Arena, BlockTerm, MinRankBoundsLimits, NodeId, Op, expression_minimum_rank_bounds,
