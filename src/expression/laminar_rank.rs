@@ -46,6 +46,8 @@ pub enum LaminarMinRankError {
         first: PlacementId,
         second: PlacementId,
     },
+    /// An exceptional placement is repeated or is not a proper effective support.
+    InvalidException { placement: PlacementId },
     /// A checked expression view is invalid.
     Circuit(CircuitError),
     /// An exact calculation or logical work limit failed.
@@ -67,6 +69,9 @@ impl fmt::Display for LaminarMinRankError {
                     first.index(),
                     second.index()
                 )
+            }
+            Self::InvalidException { placement } => {
+                write!(f, "invalid exceptional placement {}", placement.index())
             }
             Self::Circuit(error) => write!(f, "invalid expression plan: {error}"),
             Self::Exact(error) => write!(f, "cannot evaluate laminar minimum rank: {error}"),
@@ -107,7 +112,7 @@ pub struct LaminarMinRank {
     pub side: Vec<bool>,
     /// Exact minimum nontrivial cut rank.
     pub rank: ExactInvariant,
-    /// Number of candidate ranks evaluated, bounded by sites minus one.
+    /// Number of candidate ranks evaluated by the query.
     pub candidates_evaluated: usize,
 }
 
@@ -169,7 +174,7 @@ fn root_index(root: &[SiteId], site: SiteId, work: &mut Work) -> Result<usize, I
         .map_err(|_| InvariantError::PlacementMismatch)
 }
 
-fn groups<'a>(
+fn collect_groups<'a>(
     plan: &ExpressionPlan<'a>,
     placement: PlacementId,
     sites: &'a [SiteId],
@@ -210,38 +215,71 @@ fn groups<'a>(
     groups.dedup_by_key(|group| group.placement);
     debug_assert_eq!(groups[0].placement, placement);
 
+    Ok(groups)
+}
+
+fn adopt_group(
+    groups: &[Group<'_>],
+    child: usize,
+    sites: &[SiteId],
+    owners: &mut [usize],
+    work: &mut Work,
+) -> Result<usize, LaminarMinRankError> {
+    let support = groups[child].sites;
+    let parent = owners[root_index(sites, support[0], work)?];
+    for &site in &support[1..] {
+        let owner = owners[root_index(sites, site, work)?];
+        if owner != parent {
+            // The smaller owner cannot contain the other's sampled site, and
+            // cannot be contained in the new group by the insertion order.
+            let smaller = if groups[owner].sites.len() < groups[parent].sites.len() {
+                owner
+            } else {
+                parent
+            };
+            return Err(LaminarMinRankError::CrossingSupports {
+                first: groups[smaller].placement,
+                second: groups[child].placement,
+            });
+        }
+    }
+    for &site in support {
+        owners[root_index(sites, site, work)?] = child;
+    }
+    Ok(parent)
+}
+
+fn hierarchy(
+    groups: &[Group<'_>],
+    sites: &[SiteId],
+    work: &mut Work,
+) -> Result<(Vec<usize>, Vec<usize>), LaminarMinRankError> {
+    work.charge(sites.len())?;
+    work.charge(groups.len())?;
+    let mut owners = vec![0; sites.len()];
+    let mut parents = Vec::with_capacity(groups.len());
+    parents.push(0);
+    for child in 1..groups.len() {
+        parents.push(adopt_group(groups, child, sites, &mut owners, work)?);
+    }
+    Ok((parents, owners))
+}
+
+fn groups<'a>(
+    plan: &ExpressionPlan<'a>,
+    placement: PlacementId,
+    sites: &'a [SiteId],
+    work: &mut Work,
+) -> Result<Vec<Group<'a>>, LaminarMinRankError> {
+    let mut groups = collect_groups(plan, placement, sites, work)?;
     work.charge(sites.len())?;
     let mut owners = vec![0; sites.len()];
     let anchor = sites[0];
-
     for child in 1..groups.len() {
         let support = groups[child].sites;
-        let parent = owners[root_index(sites, support[0], work)?];
-        for &site in &support[1..] {
-            let owner = owners[root_index(sites, site, work)?];
-            if owner != parent {
-                // Both owners are earlier laminar groups. The smaller of
-                // the two (either if equal) includes its sampled site but
-                // excludes the other's: the other owner is either
-                // disjoint or a strict ancestor. It cannot be contained
-                // in the new group, by insertion order and deduplication.
-                let smaller = if groups[owner].sites.len() < groups[parent].sites.len() {
-                    owner
-                } else {
-                    parent
-                };
-                return Err(LaminarMinRankError::CrossingSupports {
-                    first: groups[smaller].placement,
-                    second: groups[child].placement,
-                });
-            }
-        }
+        let parent = adopt_group(&groups, child, sites, &mut owners, work)?;
         groups[parent].consider_child(support, anchor);
-        for &site in support {
-            owners[root_index(sites, site, work)?] = child;
-        }
     }
-
     work.charge(sites.len())?;
     for (site, parent) in sites.iter().zip(owners) {
         groups[parent].consider_child(std::slice::from_ref(site), anchor);
@@ -363,4 +401,227 @@ pub fn expression_minimum_rank_laminar(
         side,
         candidates_evaluated: groups.len(),
     }))
+}
+
+/// Find the canonical first exact minimum proper cut when removing the supplied
+/// exceptional supports leaves a laminar family.
+///
+/// Each exception must be a distinct, reachable effective proper support, identified
+/// by its placement in the same arena. The rank objective still includes all
+/// supports. The first root site anchors the zero side. For `n` sites and `k`
+/// exceptions, at most `(n - 1) * 2^k + (3^k - 2^k)` ranks are evaluated.
+/// This bound does not include finding an exception list. Use the ordinary
+/// laminar query for an empty list. Budget exhaustion never returns a partial
+/// optimum.
+///
+/// # Errors
+///
+/// An invalid or duplicate exception, a crossing pair among the remaining
+/// supports, an invalid query, or exhaustion of a configured resource.
+pub fn expression_minimum_rank_almost_laminar(
+    plan: &ExpressionPlan<'_>,
+    exceptions: &[PlacementId],
+    limits: LaminarMinRankLimits,
+) -> Result<Option<LaminarMinRank>, LaminarMinRankError> {
+    if exceptions.is_empty() {
+        return expression_minimum_rank_laminar(plan, limits);
+    }
+    let &[root] = plan.roots() else {
+        return Err(LaminarMinRankError::RootCount {
+            actual: plan.roots().len(),
+        });
+    };
+    let arena = plan.arena();
+    let placement = arena.node(root)?.placement;
+    let sites = arena.placement_sites(placement)?;
+    if sites.len() < 2 {
+        return Err(LaminarMinRankError::InvalidException {
+            placement: exceptions[0],
+        });
+    }
+
+    // Reserve room for pins, hierarchy/leaf state, the current and best
+    // masks and exception references, in addition to the ordinary query.
+    let extra = sites
+        .len()
+        .checked_mul(64)
+        .and_then(|n| plan.node_ids().len().checked_mul(64)?.checked_add(n))
+        .and_then(|n| exceptions.len().checked_mul(32)?.checked_add(n))
+        .ok_or(LaminarMinRankError::ScratchLimit)?;
+    let available = limits
+        .max_scratch_bytes
+        .checked_sub(extra)
+        .ok_or(LaminarMinRankError::ScratchLimit)?;
+    check_scratch(
+        sites.len(),
+        plan.node_ids().len(),
+        LaminarMinRankLimits {
+            max_scratch_bytes: available,
+            ..limits
+        },
+    )?;
+    let mut work = Work::new(limits.exact);
+    let mut groups = collect_groups(plan, placement, sites, &mut work)?;
+    let mut removed = Vec::with_capacity(exceptions.len());
+    for &exception in exceptions {
+        work.charge(groups.len())?;
+        let i = groups.iter().position(|g| g.placement == exception);
+        let Some(i) = i.filter(|&i| i > 0) else {
+            return Err(LaminarMinRankError::InvalidException {
+                placement: exception,
+            });
+        };
+        removed.push(groups.remove(i).sites);
+    }
+    let (parents, owners) = hierarchy(&groups, sites, &mut work)?;
+    let m = groups.len();
+    let branches = u32::try_from(removed.len())
+        .ok()
+        .and_then(|n| 3usize.checked_pow(n))
+        .ok_or(InvariantError::WorkLimit)?;
+    work.charge(branches)?;
+
+    let mut pass = RankPass::new(plan, &mut work)?;
+    let mut pins = vec![0u8; sites.len()];
+    let mut flags = vec![0u8; m];
+    let mut chosen = vec![false; m];
+    let mut candidates: Vec<Option<&[SiteId]>> = vec![None; m];
+    let mut side = vec![false; sites.len()];
+    let mut best: Option<LaminarMinRank> = None;
+    let mut evaluations = 0usize;
+
+    for mut branch in 0..branches {
+        work.charge(sites.len())?;
+        pins.fill(0);
+        pins[0] = 1;
+        let mut valid = true;
+        for support in &removed {
+            work.charge(1)?;
+            let pin = [0, 1, 2][branch % 3];
+            branch /= 3;
+            if pin == 0 {
+                continue;
+            }
+            for &site in *support {
+                let j = root_index(sites, site, &mut work)?;
+                pins[j] |= pin;
+                if pins[j] == 3 {
+                    valid = false;
+                    break;
+                }
+            }
+            if !valid {
+                break;
+            }
+        }
+        if !valid {
+            continue;
+        }
+        work.charge(sites.len())?;
+        work.charge(m)?;
+        flags.fill(0);
+        for (&pin, &owner) in pins.iter().zip(&owners) {
+            flags[owner] |= pin;
+        }
+        for i in (1..m).rev() {
+            let child = flags[i];
+            flags[parents[i]] |= child;
+        }
+        if flags[0] & 2 != 0 {
+            work.charge(m)?;
+            work.charge(sites.len())?;
+            chosen[0] = false;
+            for i in 1..m {
+                chosen[i] = chosen[parents[i]] || flags[i] == 2;
+            }
+            for ((bit, &pin), &owner) in side.iter_mut().zip(&pins).zip(&owners) {
+                *bit = chosen[owner] || pin == 2;
+            }
+            count_candidate(
+                &mut pass,
+                sites,
+                &side,
+                &mut work,
+                &mut best,
+                &mut evaluations,
+            )?;
+        } else {
+            work.charge(m)?;
+            work.charge(sites.len())?;
+            candidates.fill(None);
+            for i in 1..m {
+                if flags[i] == 0 {
+                    consider_candidate(&mut candidates[parents[i]], groups[i].sites);
+                }
+            }
+            for ((site, &pin), &owner) in sites.iter().zip(&pins).zip(&owners) {
+                if pin == 0 {
+                    consider_candidate(&mut candidates[owner], std::slice::from_ref(site));
+                }
+            }
+            for selected in candidates.iter().flatten() {
+                work.charge(sites.len())?;
+                side.fill(false);
+                set_side(sites, selected, &mut side, true, &mut work)?;
+                count_candidate(
+                    &mut pass,
+                    sites,
+                    &side,
+                    &mut work,
+                    &mut best,
+                    &mut evaluations,
+                )?;
+            }
+        }
+    }
+    if let Some(result) = &mut best {
+        result.candidates_evaluated = evaluations;
+    }
+    Ok(best)
+}
+
+fn consider_candidate<'a>(candidate: &mut Option<&'a [SiteId]>, child: &'a [SiteId]) {
+    if candidate.is_none_or(|old| child.last() < old.last()) {
+        *candidate = Some(child);
+    }
+}
+
+fn count_candidate(
+    pass: &mut RankPass<'_, '_>,
+    sites: &[SiteId],
+    side: &[bool],
+    work: &mut Work,
+    best: &mut Option<LaminarMinRank>,
+    evaluations: &mut usize,
+) -> Result<(), LaminarMinRankError> {
+    work.charge(1)?;
+    *evaluations = evaluations
+        .checked_add(1)
+        .ok_or(InvariantError::WorkLimit)?;
+    let rank = pass.evaluate_actual(sites, side, work)?;
+    let better = if let Some(old) = best.as_ref() {
+        work.charge(1)?;
+        if rank.limbs_le().len() == old.rank.limbs_le().len() {
+            work.charge(rank.limbs_le().len())?;
+        }
+        match rank.cmp(&old.rank) {
+            Ordering::Less => true,
+            Ordering::Greater => false,
+            Ordering::Equal => {
+                work.charge(sites.len())?;
+                side.iter().rev().cmp(old.side.iter().rev()).is_lt()
+            }
+        }
+    } else {
+        true
+    };
+    if better {
+        work.charge(sites.len())?;
+        *best = Some(LaminarMinRank {
+            side: side.to_vec(),
+            rank,
+            candidates_evaluated: 0,
+        });
+    }
+    Ok(())
 }

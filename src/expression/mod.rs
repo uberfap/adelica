@@ -91,5 +91,6 @@ pub use anchored_certificate::{
 
 mod laminar_rank;
 pub use laminar_rank::{
-    LaminarMinRank, LaminarMinRankError, LaminarMinRankLimits, expression_minimum_rank_laminar,
+    LaminarMinRank, LaminarMinRankError, LaminarMinRankLimits,
+    expression_minimum_rank_almost_laminar, expression_minimum_rank_laminar,
 };

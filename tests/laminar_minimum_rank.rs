@@ -537,3 +537,93 @@ fn candidate_local_inactivity_is_exact_and_overflow_is_not_skipped_globally() {
         Err(LaminarMinRankError::Exact(InvariantError::LimbLimit))
     ));
 }
+
+#[test]
+fn supplied_exceptions_match_exhaustive_canonical_masks() {
+    use tensor_geometry::expression::expression_minimum_rank_almost_laminar;
+    for n in 4..=8 {
+        for seed in 0..24 {
+            let mut a = arena(n);
+            let universe: Vec<_> = (0..n).collect();
+            let pair_a = [0, 1 + seed % (n - 2)];
+            let pair_b = [1 + (seed / 2) % (n - 2), n - 1];
+            let mut children = Vec::new();
+            for start in (0..n - 1).step_by(2) {
+                children.push(diagonal(&mut a, &[start, start + 1], 2));
+            }
+            children.push(diagonal(&mut a, &pair_a, (2 + seed % 5) as u32));
+            children.push(diagonal(&mut a, &pair_b, (3 + seed % 7) as u32));
+            let x = placement(&mut a, &pair_a);
+            let y = placement(&mut a, &pair_b);
+            let p = placement(&mut a, &universe);
+            let root = a.push(p, Op::Product { children }).unwrap();
+            let plan = a.plan(&[root]).unwrap();
+            let result = expression_minimum_rank_almost_laminar(
+                &plan,
+                &[x, y],
+                LaminarMinRankLimits::default(),
+            )
+            .unwrap()
+            .unwrap();
+            assert_eq!((result.rank, result.side), exhaustive(&a, root, n));
+            assert!(result.candidates_evaluated <= 4 * (n - 1) + 5);
+        }
+    }
+}
+
+#[test]
+fn supplied_exceptions_validate_supports_and_limits() {
+    use tensor_geometry::expression::expression_minimum_rank_almost_laminar;
+    let mut a = arena(4);
+    let p = placement(&mut a, &[0, 1, 2, 3]);
+    let x = placement(&mut a, &[0, 1]);
+    let neutral = placement(&mut a, &[0, 2]);
+    let left = diagonal(&mut a, &[0, 1], 3);
+    let right = diagonal(&mut a, &[1, 2], 7);
+    let unit = diagonal(&mut a, &[0, 2], 1);
+    let root = a
+        .push(
+            p,
+            Op::Product {
+                children: vec![left, right, unit],
+            },
+        )
+        .unwrap();
+    let plan = a.plan(&[root]).unwrap();
+    let limits = LaminarMinRankLimits::default();
+    assert!(matches!(
+        expression_minimum_rank_almost_laminar(&plan, &[], limits),
+        Err(LaminarMinRankError::CrossingSupports { .. })
+    ));
+    for input in [&[neutral][..], &[p], &[x, x]] {
+        assert!(matches!(
+            expression_minimum_rank_almost_laminar(&plan, input, limits),
+            Err(LaminarMinRankError::InvalidException { .. })
+        ));
+    }
+    assert!(matches!(
+        expression_minimum_rank_almost_laminar(
+            &plan,
+            &[x],
+            LaminarMinRankLimits {
+                max_scratch_bytes: 0,
+                ..limits
+            }
+        ),
+        Err(LaminarMinRankError::ScratchLimit)
+    ));
+    assert!(matches!(
+        expression_minimum_rank_almost_laminar(
+            &plan,
+            &[x],
+            LaminarMinRankLimits {
+                exact: InvariantLimits {
+                    max_work: 0,
+                    ..limits.exact
+                },
+                ..limits
+            }
+        ),
+        Err(LaminarMinRankError::Exact(InvariantError::WorkLimit))
+    ));
+}

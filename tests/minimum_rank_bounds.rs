@@ -266,15 +266,15 @@ fn guarded_products_certify_the_true_optimum() {
         let guards: Vec<_> = (3..n)
             .map(|i| {
                 Form::new(
-                    2 | 1 << i,
-                    FormOp::Power(Box::new(Form::diagonal(2 | 1 << i, 2)), (k + 1) as u128),
+                    2 | (1 << i),
+                    FormOp::Power(Box::new(Form::diagonal(2 | (1 << i), 2)), (k + 1) as u128),
                 )
             })
             .collect();
         let terms = [3u16, 6u16]
             .into_iter()
             .map(|base| {
-                let triangles = (3..n).map(|i| Form::diagonal(base | 1 << i, 2));
+                let triangles = (3..n).map(|i| Form::diagonal(base | (1 << i), 2));
                 (
                     1,
                     Form::new(
@@ -556,13 +556,13 @@ fn complementary_lower_bounds_match_small_closed_form_families() {
 
     for k in 1..=5 {
         let n = k + 3;
-        let guards = (3..n).flat_map(|i| std::iter::repeat_n((2 | 1 << i, 2), k + 1));
+        let guards = (3..n).flat_map(|i| std::iter::repeat_n((2 | (1 << i), 2), k + 1));
         let product_a = guards
             .clone()
-            .chain((3..n).map(|i| (3 | 1 << i, 2)))
+            .chain((3..n).map(|i| (3 | (1 << i), 2)))
             .collect::<Vec<_>>();
         let product_c = guards
-            .chain((3..n).map(|i| (6 | 1 << i, 2)))
+            .chain((3..n).map(|i| (6 | (1 << i), 2)))
             .collect::<Vec<_>>();
         let terms = [
             Summand {

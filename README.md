@@ -513,6 +513,14 @@ proper cut rank and, among ties, the first root-local mask. It applies
 only when the effective shared-index supports and counted block-sum
 placements are jointly laminar: any two overlapping supports must be
 nested. A crossing gives a structural error, not a heuristic answer.
+When a few effective supports cross, call
+`expression_minimum_rank_almost_laminar` with their placement IDs. The solver
+checks that the remainder is laminar and evaluates the original full expression,
+including the exceptions. It returns the same exact rank and canonical first cut
+as exhaustive search for this checked class. Search grows exponentially in the
+number of exceptions; the work, scratch and limb limits are still enforced.
+The function does not discover the exception list.
+
 Run `cargo run --example laminar_materialized_rank` to compare the
 canonical cut with exhaustive search and independently flatten its explicit
 tensor over ℚ, F₂ and F₃.
