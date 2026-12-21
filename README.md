@@ -23,10 +23,10 @@ under that name. To migrate to the renamed crate, change the Cargo dependency
 to `tensor-geometry` and Rust imports from `adelica::` to `tensor_geometry::`.
 The minimum supported Rust version is 1.85.
 
-To try the 0.5.0 release candidate after it is published:
+Install the stable release:
 
 ```sh
-cargo add tensor-geometry@=0.5.0-rc.1
+cargo add tensor-geometry@=0.5.0
 ```
 
 The current tree can be tested locally with `cargo test --locked`.

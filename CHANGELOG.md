@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.5.0
+
+The first stable release under the `tensor-geometry` name. The Rust import is
+`tensor_geometry`; [earlier adelica releases](https://crates.io/crates/adelica/versions)
+remain available under their original package name.
+
+- Compute the canonical exact minimum-rank proper cut when callers supply
+  the exceptional effective supports and the remaining family is laminar.
+  The solver checks the support structure and uses explicit resource limits.
+- Use opt-in sparse component decomposition, degree-one peeling and exact
+  cycle handling over ℚ, F₂ and F₃. An explicit, bounded cubic pivot is
+  available without changing default rank dispatch.
+- Keep existing anchored lower-certificate verification and distinguish
+  lower bounds from feasible upper points and attainment. Automatic pivot
+  selection, exception discovery and anytime placement refinement remain
+  experimental.
+- Promote the release candidate’s Rust source unchanged. Rust 1.85 support,
+  zero production dependencies and no unsafe Rust remain.
+
 ## 0.5.0-rc.1 — Release candidate
 
 - Freeze the 0.5.0 API: opt-in sparse component decomposition and exact
