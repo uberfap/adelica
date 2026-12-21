@@ -12,7 +12,7 @@ planar sites. Specify which sites share each index and how many values
 it can take. The library computes from those inputs without building a
 dense tensor.
 
-[Interactive example](https://uberfap.github.io/adelica/) · [API documentation](https://docs.rs/tensor-geometry) · [Examples](https://github.com/uberfap/tensor-geometry/tree/main/examples)
+[Interactive example](https://uberfap.github.io/tensor-geometry/) · [API documentation](https://docs.rs/tensor-geometry) · [Examples](https://github.com/uberfap/tensor-geometry/tree/main/examples)
 
 [Past adelica releases](https://crates.io/crates/adelica/versions) · [Roadmap](https://github.com/uberfap/tensor-geometry/issues) · [Contributing](CONTRIBUTING.md)
 
