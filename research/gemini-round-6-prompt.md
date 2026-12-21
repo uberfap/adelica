@@ -1,0 +1,3 @@
+# Gemini round 6 prompt
+
+For planar sites X, let κ(X) be the Crofton integral of 1/(shortest pair distance across the line), with dμ = ½ dθ dt. Repeating one fixed finite cluster on a triangular lattice disk cannot beat the candidate constant √(π√3/2) in κ/√|X|: fixed-scale segments cover almost every long line by irrational-line recurrence, while vanishing-scale segments cost too much. Can you prove or refute the same lower bound when each lattice cell instead chooses between two fixed cluster patterns at different internal scales, with no periodicity assumed? Give one rigorous bound or counterexample. No code.
