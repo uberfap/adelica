@@ -1,6 +1,6 @@
-# adeliscope round 12: disk equality obstruction and microscopic rigidity
+# Spectral Tensor Geometry round 12: disk equality obstruction and microscopic rigidity
 
-[Archived Gemini reply](gemini-round-12-reply.md) · [Round 11 equality consequence](adeliscope-round-11-results.md) · [Next short prompt](gemini-round-13-prompt.md)
+[Archived Gemini reply](gemini-round-12-reply.md) · [Round 11 equality consequence](spectral-tensor-geometry-round-11-results.md) · [Next short prompt](gemini-round-13-prompt.md)
 
 ## Audit of the disk equality question
 

@@ -1,6 +1,6 @@
-# adeliscope round 14: quantitative triangular patches
+# Spectral Tensor Geometry round 14: quantitative triangular patches
 
-[Archived Gemini reply](gemini-round-14-reply.md) · [Round 13 six-neighbor theorem](adeliscope-round-13-results.md) · [Next bundled prompt](gemini-round-15-prompt.md)
+[Archived Gemini reply](gemini-round-14-reply.md) · [Round 13 six-neighbor theorem](spectral-tensor-geometry-round-13-results.md) · [Next bundled prompt](gemini-round-15-prompt.md)
 
 ## Audit of the fixed-radius proof
 

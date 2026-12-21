@@ -1,6 +1,6 @@
-# adeliscope round 9: sharp planar asymptotic minimum
+# Spectral Tensor Geometry round 9: sharp planar asymptotic minimum
 
-[Archived Gemini reply](gemini-round-9-reply.md) · [Round 8 compact sharp bound](adeliscope-round-8-results.md) · [Independent audit prompt](gemini-round-10-prompt.md)
+[Archived Gemini reply](gemini-round-9-reply.md) · [Round 8 compact sharp bound](spectral-tensor-geometry-round-8-results.md) · [Independent audit prompt](gemini-round-10-prompt.md)
 
 **Result.** Subject to the previously proved bounded-occupancy compact theorem (round 8), the proof below establishes the unrestricted sharp limit
 \[

@@ -1,6 +1,6 @@
 # Gemini round 10 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent response](adeliscope-round-10-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent response](spectral-tensor-geometry-round-10-results.md).
 
 Steps 1–4 are valid as written. The first real gap appears at the transition from Step 4 to Step 5, when you try to apply the compact sharp theorem and the two-piece overlap bound to the extracted balls B_i without guaranteeing that the witness endpoints lie inside the retained sets.
 1. Audit of Steps 1–4 (Pass)

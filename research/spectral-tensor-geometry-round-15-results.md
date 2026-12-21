@@ -1,6 +1,6 @@
-# adeliscope round 15: sharp root-aligned error and compact κ patches
+# Spectral Tensor Geometry round 15: sharp root-aligned error and compact κ patches
 
-[Archived Gemini reply](gemini-round-15-reply.md) · [Round 14 free-rotation bound](adeliscope-round-14-results.md) · [Next bundled prompt](gemini-round-16-prompt.md)
+[Archived Gemini reply](gemini-round-15-reply.md) · [Round 14 free-rotation bound](spectral-tensor-geometry-round-14-results.md) · [Next bundled prompt](gemini-round-16-prompt.md)
 
 ## The spiral claim is valid for root-edge alignment only
 

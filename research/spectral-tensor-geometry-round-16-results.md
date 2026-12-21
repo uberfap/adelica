@@ -1,6 +1,6 @@
-# adeliscope round 16: approaching the square-root patch-radius threshold
+# Spectral Tensor Geometry round 16: approaching the square-root patch-radius threshold
 
-[Archived Gemini reply](gemini-round-16-reply.md) · [Round 14 linear patch error](adeliscope-round-14-results.md) · [Next bundled prompt](gemini-round-17-prompt.md)
+[Archived Gemini reply](gemini-round-16-reply.md) · [Round 14 linear patch error](spectral-tensor-geometry-round-14-results.md) · [Next bundled prompt](gemini-round-17-prompt.md)
 
 ## Audit
 

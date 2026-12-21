@@ -1,6 +1,6 @@
-# adeliscope round 7: remove per-motif packing assumptions
+# Spectral Tensor Geometry round 7: remove per-motif packing assumptions
 
-[Archived Gemini reply](gemini-round-7-reply.md) · [Round 6 subset-shadow proof](adeliscope-round-6-results.md) · [Round 8 prompt](gemini-round-8-prompt.md)
+[Archived Gemini reply](gemini-round-7-reply.md) · [Round 6 subset-shadow proof](spectral-tensor-geometry-round-6-results.md) · [Round 8 prompt](gemini-round-8-prompt.md)
 
 ## Audit and repair of the coloring example
 

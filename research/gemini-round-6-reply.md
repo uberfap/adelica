@@ -1,6 +1,6 @@
 # Gemini round 6 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent audit](adeliscope-round-6-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent audit](spectral-tensor-geometry-round-6-results.md).
 
 Status: Proved under the two conditions below (common segment overlap in the two cell hulls, and s_2\sqrt{\max(k_1,k_2)} \le 1—in particular, whenever k_1 = k_2 = k and the larger-scale cluster respects the unit-cell packing bound s_2 \le 1/\sqrt{k}). No periodicity is assumed for the cell choices.
 Setup

@@ -1,6 +1,6 @@
-# adeliscope round 3 — checked results and proof notes
+# Spectral Tensor Geometry round 3 — checked results and proof notes
 
-Companion to the [handover](adeliscope-round-3-handover.md) and [archived Gemini reply](gemini-round-3-reply.md). These are independent mathematical deductions in the stated grammar and witness model. No novelty, implementation, or measured runtime is claimed. Background: [Arithmetic tensor geometry](https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026).
+Companion to the [handover](spectral-tensor-geometry-round-3-handover.md) and [archived Gemini reply](gemini-round-3-reply.md). These are independent mathematical deductions in the stated grammar and witness model. No novelty, implementation, or measured runtime is claimed. Background: [Arithmetic tensor geometry](https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026).
 
 ## Multiscale lower bound — proved
 

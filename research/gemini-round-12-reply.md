@@ -1,6 +1,6 @@
 # Gemini round 12 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent response](adeliscope-round-12-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent response](spectral-tensor-geometry-round-12-results.md).
 
 Status: Cannot be closed from the two stated assumptions alone via inner compact approximation. Below is what inner compact approximation does prove, the exact obstruction where Blaschke compactness fails, and the minimal extra ingredient that closes the theorem.
 1. Rigorous Lemma (What Inner Compact Approximation Gives)

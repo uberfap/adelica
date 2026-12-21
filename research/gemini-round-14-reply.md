@@ -1,6 +1,6 @@
 # Gemini round 14 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent audit](adeliscope-round-14-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent audit](spectral-tensor-geometry-round-14-results.md).
 
 Status: Proved. For every fixed radius R > 0 and every \eta > 0, all but o(n) sites x_0 \in X_n have the property that, after a suitable rotation around x_0, the shifted packing \widetilde{X} = \rho_0(X_n - x_0) agrees with the unit triangular lattice \Lambda = \mathbb{Z} + \mathbb{Z}\omega (\omega = e^{i\pi/3}) on the closed disk \overline{B(0, R)} to within positional error \eta—with no extra sites anywhere inside \overline{B(0, R)}, and with exact cardinality matching whenever no point of \Lambda lies on the boundary circle \partial B(0, R).
 Step 1: Quantitative Geometry of a Single \varepsilon-Good Site

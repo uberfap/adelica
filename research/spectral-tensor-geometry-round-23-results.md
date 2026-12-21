@@ -1,6 +1,6 @@
-# adeliscope round 23: sharper convex threshold loss
+# Spectral Tensor Geometry round 23: sharper convex threshold loss
 
-[Archived Gemini reply](gemini-round-23-reply.md) · [Round 22 threshold bounds](adeliscope-round-22-results.md) · [Next bundled prompt](gemini-round-24-prompt.md)
+[Archived Gemini reply](gemini-round-23-reply.md) · [Round 22 threshold bounds](spectral-tensor-geometry-round-22-results.md) · [Next bundled prompt](gemini-round-24-prompt.md)
 
 Write \(M_\lambda(E)\) for Crofton mass of lines with \(E\)-slice length greater than \(\lambda\), and \(M(E)\) for raw mean shadow.
 

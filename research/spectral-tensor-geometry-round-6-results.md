@@ -1,6 +1,6 @@
-# adeliscope round 6: independent audit and subset-shadow theorem
+# Spectral Tensor Geometry round 6: independent audit and subset-shadow theorem
 
-[Archived Gemini reply](gemini-round-6-reply.md) · [Round 5 results](adeliscope-round-5-results.md) · [Round 7 prompt](gemini-round-7-prompt.md)
+[Archived Gemini reply](gemini-round-6-reply.md) · [Round 5 results](spectral-tensor-geometry-round-5-results.md) · [Round 7 prompt](gemini-round-7-prompt.md)
 
 ## Audit
 

@@ -1,12 +1,12 @@
-# adeliscope research handover — round 3
+# Spectral Tensor Geometry research handover — round 3
 
-Condensed reconstruction of the supplied research handover, not a verbatim transcript. See [the initial draft](adeliscope.md) and [round-three review](gemini-round-3-reply.md). Independent deductions and corrections are separated in [round-three results](adeliscope-round-3-results.md). Neither manuscript makes a novelty or publication claim.
+Condensed reconstruction of the supplied research handover, not a verbatim transcript. See [the initial draft](spectral-tensor-geometry.md) and [round-three review](gemini-round-3-reply.md). Independent deductions and corrections are separated in [round-three results](spectral-tensor-geometry-round-3-results.md). Neither manuscript makes a novelty or publication claim.
 
 ## Model and two manuscript tracks
 
 Use labeled planar sites X. Support cost h(P) is convex hull half-perimeter, distance on a pair, zero on a singleton. Crofton lines use normal angle in [0,π) and offset t with measure dθ dt/2. Unordered proper cut A has mass λ_A; the total mass is Δ=h(V), the mass separating a pair is its Euclidean distance, and the mass splitting P is h(P). Trivial restricted cuts always have rank 1.
 
-The finite expression DAG allows units, shared diagonals (cost h(P) log₂ d), trivial extensions, independent products on possibly overlapping supports, positive powers, and counted full-block direct sums on a common placement P. Products multiply cut ranks and add costs. Full-block sums have proper rank Σ m_j r_j(A) and cost Δ_P log₂ Σ m_j 2^(S_j/Δ_P), with the collapsed placement extension. No arbitrary contractions or ordinary tensor addition. Set I=Σ λ_A log₂ r(A), δ_A=min distance across A, κ=Σ λ_A/δ_A. Paper I studies sharp comparison and geometry of κ; Paper II studies anchored convex optimization, force-flow duality and exact rational certificates. adeliscope is an application proposal, not a shipped solver.
+The finite expression DAG allows units, shared diagonals (cost h(P) log₂ d), trivial extensions, independent products on possibly overlapping supports, positive powers, and counted full-block direct sums on a common placement P. Products multiply cut ranks and add costs. Full-block sums have proper rank Σ m_j r_j(A) and cost Δ_P log₂ Σ m_j 2^(S_j/Δ_P), with the collapsed placement extension. No arbitrary contractions or ordinary tensor addition. Set I=Σ λ_A log₂ r(A), δ_A=min distance across A, κ=Σ λ_A/δ_A. Paper I studies sharp comparison and geometry of κ; Paper II studies anchored convex optimization, force-flow duality and exact rational certificates. Spectral Tensor Geometry is an application proposal, not a shipped solver.
 
 ## Spectral comparison and sharpness
 

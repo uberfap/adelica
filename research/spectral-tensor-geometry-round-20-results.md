@@ -1,6 +1,6 @@
-# adeliscope round 20: endpoint audit and finite-size marked smoothing
+# Spectral Tensor Geometry round 20: endpoint audit and finite-size marked smoothing
 
-[Archived Gemini reply](gemini-round-20-reply.md) · [Round 19 endpoint proof](adeliscope-round-19-results.md) · [Next bundled prompt](gemini-round-21-prompt.md)
+[Archived Gemini reply](gemini-round-20-reply.md) · [Round 19 endpoint proof](spectral-tensor-geometry-round-19-results.md) · [Next bundled prompt](gemini-round-21-prompt.md)
 
 ## Endpoint: independent audit supports the proof
 

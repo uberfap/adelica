@@ -1,6 +1,6 @@
-# adeliscope round 5: independent audit
+# Spectral Tensor Geometry round 5: independent audit
 
-[Archived Gemini reply](gemini-round-5-reply.md) · [Round 4 results](adeliscope-round-4-results.md) · [Round 6 prompt](gemini-round-6-prompt.md)
+[Archived Gemini reply](gemini-round-5-reply.md) · [Round 4 results](spectral-tensor-geometry-round-4-results.md) · [Round 6 prompt](gemini-round-6-prompt.md)
 
 ## Thickening and packing
 

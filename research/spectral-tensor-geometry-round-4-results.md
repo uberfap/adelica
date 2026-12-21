@@ -1,6 +1,6 @@
-# adeliscope round 4: independent audit
+# Spectral Tensor Geometry round 4: independent audit
 
-[Archived Gemini reply](gemini-round-4-reply.md) · [Round 3 results](adeliscope-round-3-results.md)
+[Archived Gemini reply](gemini-round-4-reply.md) · [Round 3 results](spectral-tensor-geometry-round-3-results.md)
 
 ## Mean shadow: the general inequality is already proved
 

@@ -1,6 +1,6 @@
 # Gemini round 11 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent response](adeliscope-round-11-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent response](spectral-tensor-geometry-round-11-results.md).
 
 There is a genuine gap at the exact step you flagged: passing from positive 2D spatial density q_t(z) > 0 to positive 1D line-slice mass \int q_t(L_{\theta, s})\,d\tau > 0 in order to invoke Karasev–Petrunin–Plakhov (KPP).
 1. What Does Follow from Strong L^2 Convergence

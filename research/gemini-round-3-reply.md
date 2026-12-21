@@ -1,6 +1,6 @@
 # Gemini round-three mathematical review
 
-Archived from the user-supplied reply. Some display equations in the supplied text appear as blank lines; consult the [checked research notes](adeliscope-round-3-results.md) for restored formulas, corrections and status. This is not a novelty, execution or implementation claim.
+Archived from the user-supplied reply. Some display equations in the supplied text appear as blank lines; consult the [checked research notes](spectral-tensor-geometry-round-3-results.md) for restored formulas, corrections and status. This is not a novelty, execution or implementation claim.
 
 Methodological note: I do not have live web access or code execution in this session, so I did not inspect the live GitHub branch or preprint and did not run numerical code. All proofs, explicit constants, and audits below are derived strictly from the self-contained model in your prompt.
 1. Audit of the Dyadic MST + Crofton Second-Moment Proof — PROVED

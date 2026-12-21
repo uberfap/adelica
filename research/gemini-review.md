@@ -1,6 +1,6 @@
-# Independent mathematical review of adelica and adeliscope
+# Independent mathematical review of adelica and Spectral Tensor Geometry
 
-Act as a skeptical research mathematician. Give proofs or counterexamples, prioritize the first three problems, and pursue the strongest results you can establish. Skip product advice. Read the [draft](https://github.com/uberfap/adelica/blob/49e798ca767527135d68c6cbee6d7ea1063847c4/research/adeliscope.md), [source](https://github.com/uberfap/adelica/tree/49e798ca767527135d68c6cbee6d7ea1063847c4) and [preprint](https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026) if accessible. State what you actually inspected. The following model suffices for an independent derivation.
+Act as a skeptical research mathematician. Give proofs or counterexamples, prioritize the first three problems, and pursue the strongest results you can establish. Skip product advice. Read the [draft](https://github.com/uberfap/adelica/tree/49e798ca767527135d68c6cbee6d7ea1063847c4/research), [source](https://github.com/uberfap/adelica/tree/49e798ca767527135d68c6cbee6d7ea1063847c4) and [preprint](https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026) if accessible. State what you actually inspected. The following model suffices for an independent derivation.
 
 Use n distinct labeled planar sites. Write h for convex hull half-perimeter, distance on a pair and zero on a singleton. Unordered proper cut A has line mass λ_A under dθ dt / 2 for normal angle in [0,π) and signed offset t. Ignore lines through sites. Define I = Σ λ_A log₂ r(A), where r is flattening rank. Trivial restricted cuts always have rank one.
 

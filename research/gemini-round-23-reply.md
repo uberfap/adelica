@@ -1,6 +1,6 @@
 # Gemini round 23 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent audit](adeliscope-round-23-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent audit](spectral-tensor-geometry-round-23-results.md).
 
 1. Explicit Uniform Modulus for Finite Unions of Convex Sets — Proved (and Quantitative)
 Before tackling arbitrary measurable E \subset B_R, we can prove a completely explicit bound for any union of m convex sets E = \bigcup_{i=1}^m C_i \subset B_R of total area A = \vert{}E\vert{} \ge a > 0, with no lower bound on the individual component areas \vert{}C_i\vert{}.

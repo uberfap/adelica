@@ -1,6 +1,6 @@
-# adeliscope round 22: explicit threshold shadow bounds
+# Spectral Tensor Geometry round 22: explicit threshold shadow bounds
 
-[Archived Gemini reply](gemini-round-22-reply.md) · [Round 21 qualitative uniform threshold](adeliscope-round-21-results.md) · [Next bundled prompt](gemini-round-23-prompt.md)
+[Archived Gemini reply](gemini-round-22-reply.md) · [Round 21 qualitative uniform threshold](spectral-tensor-geometry-round-21-results.md) · [Next bundled prompt](gemini-round-23-prompt.md)
 
 Write \(M_\lambda(E)=\mu\{L:\mathcal H^1(E\cap L)>\lambda\}\) for the threshold Crofton shadow, with \(d\mu=\tfrac12\,d\theta\,dt\).
 

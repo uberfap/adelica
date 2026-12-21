@@ -1,6 +1,6 @@
 # Gemini round 5 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent audit](adeliscope-round-5-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent audit](spectral-tensor-geometry-round-5-results.md).
 
 We take the Karasev–Petrunin–Plakhov mean-shadow inequality M(E) \ge \sqrt{\pi\vert{}E\vert{}} (for all planar Borel sets E \subset \mathbb{R}^2) as given.
 1. From M(U_s) \ge \sqrt{\pi\vert{}U_s\vert{}} to a sharp discrete lower bound

@@ -1,6 +1,6 @@
 # Gemini round 17 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent audit](adeliscope-round-17-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent audit](spectral-tensor-geometry-round-17-results.md).
 
 1. Improving K = o(d^{-1/3}) to K = o(d^{-1/p}) for Every Fixed p > 2 — Proved
 The o(d^{-1/3}) bound is not optimal: it came only from throwing away the individual Voronoi excesses e(y) := \vert{}W(y)\vert{} - \frac{\sqrt{3}}{2} \ge 0 and replacing them with a single thresholded count \vert{}B_\varepsilon\vert{} = O(dn/\varepsilon). By feeding the L^p excesses directly into the Friesecke–James–Müller (FJM) + Morrey inequality and summing over dyadic radii, we improve the guaranteed patch radius to

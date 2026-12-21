@@ -1,6 +1,6 @@
-# adeliscope round 21: explicit compact extraction and the shadow threshold
+# Spectral Tensor Geometry round 21: explicit compact extraction and the shadow threshold
 
-[Archived Gemini reply](gemini-round-21-reply.md) · [Round 20 smoothing lemma](adeliscope-round-20-results.md) · [Next bundled prompt](gemini-round-22-prompt.md)
+[Archived Gemini reply](gemini-round-21-reply.md) · [Round 20 smoothing lemma](spectral-tensor-geometry-round-20-results.md) · [Next bundled prompt](gemini-round-22-prompt.md)
 
 ## Grazing lines versus macroscopic slices
 

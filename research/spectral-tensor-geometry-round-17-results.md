@@ -1,6 +1,6 @@
-# adeliscope round 17: microscopic rigidity for unrestricted κ near-minimizers
+# Spectral Tensor Geometry round 17: microscopic rigidity for unrestricted κ near-minimizers
 
-[Archived Gemini reply](gemini-round-17-reply.md) · [Round 16 patch-radius proof](adeliscope-round-16-results.md) · [Round 9 sharp asymptotic](adeliscope-round-9-results.md) · [Next bundled prompt](gemini-round-18-prompt.md)
+[Archived Gemini reply](gemini-round-17-reply.md) · [Round 16 patch-radius proof](spectral-tensor-geometry-round-16-results.md) · [Round 9 sharp asymptotic](spectral-tensor-geometry-round-9-results.md) · [Next bundled prompt](gemini-round-18-prompt.md)
 
 ## Audit
 

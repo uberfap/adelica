@@ -1,6 +1,6 @@
 # Gemini round 5 prompt
 
-**adeliscope, round 5: prove the discrete bridge, not the projection theorem.** No code or repo access needed. Work through the tasks in order; give a proof or explicit obstruction, not just heuristics.
+**Spectral Tensor Geometry, round 5: prove the discrete bridge, not the projection theorem.** No code or repo access needed. Work through the tasks in order; give a proof or explicit obstruction, not just heuristics.
 
 Karasev–Petrunin–Plakhov, [arXiv:2606.10608v2](https://arxiv.org/abs/2606.10608), already prove the mean-shadow inequality for all planar Borel sets: (M(E)=\tfrac12\int_0^\pi|\pi_\theta E|\,d\theta\ge\sqrt{\pi |E|}). It uses actual projections. If you cannot open the paper, take this theorem as given.
 

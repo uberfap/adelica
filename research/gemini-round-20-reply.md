@@ -1,6 +1,6 @@
 # Gemini round 20 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent audit](adeliscope-round-20-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent audit](spectral-tensor-geometry-round-20-results.md).
 
 1. Independent Audit of the Non-Circular Doubling Proof — Valid (with one explicit minor condition on the buffer)
 The doubling argument genuinely removes the circularity from the previous round. Here is the line-by-line audit of the three load-bearing steps:

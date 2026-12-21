@@ -1,6 +1,6 @@
-# adeliscope round 11: essential shadow and an equality consequence
+# Spectral Tensor Geometry round 11: essential shadow and an equality consequence
 
-[Archived Gemini audit](gemini-round-11-reply.md) · [Round 6 density-point argument](adeliscope-round-6-results.md) · [Compact theorem](adeliscope-round-8-results.md) · [Next prompt](gemini-round-12-prompt.md)
+[Archived Gemini audit](gemini-round-11-reply.md) · [Round 6 density-point argument](spectral-tensor-geometry-round-6-results.md) · [Compact theorem](spectral-tensor-geometry-round-8-results.md) · [Next prompt](gemini-round-12-prompt.md)
 
 ## Raw and essential projections: the distinction is real, but already accounted for
 

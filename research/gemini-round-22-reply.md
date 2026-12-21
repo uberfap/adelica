@@ -1,6 +1,6 @@
 # Gemini round 22 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent audit](adeliscope-round-22-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent audit](spectral-tensor-geometry-round-22-results.md).
 
 1. Uniform \sqrt{\pi\vert{}E\vert{}} - \omega(\lambda) Bound — Disproved without a Diameter/Perimeter Bound
 For any fixed a > 0 and any fixed \lambda > 0, no uniform modulus \omega(\lambda) \to 0 exists over all bounded measurable (even convex) sets E \subset \mathbb{R}^2 with \vert{}E\vert{} = a: the Crofton mass of lines with E-slice length greater than \lambda can be driven all the way to 0 while \vert{}E\vert{} = a remains fixed.

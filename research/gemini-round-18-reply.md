@@ -1,6 +1,6 @@
 # Gemini round 18 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent audit](adeliscope-round-18-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent audit](spectral-tensor-geometry-round-18-results.md).
 
 1. The Endpoint K = o(d^{-1/2}) — Unresolved via L^p FJM + Morrey; Exact Quantitative Gap Isolated
 Let d = \frac{1}{n}\sum_{y\in X_n} e(y) be the mean truncated Voronoi excess (e(y) = \vert{}W(y)\vert{} - \frac{\sqrt{3}}{2} \in [0, C_0]). Below is what our current tools prove rigorously, what fails at the endpoint K = o(d^{-1/2}), and why mesh compatibility is already safe once the patch error is small.

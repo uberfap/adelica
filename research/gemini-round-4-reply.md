@@ -1,6 +1,6 @@
 # Gemini round 4 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent audit](adeliscope-round-4-results.md) for what holds up.
+Archived as received; blank display equations are left as supplied. See the [independent audit](spectral-tensor-geometry-round-4-results.md) for what holds up.
 
 Scope note: As requested, no repository or code execution is used here. All proofs and audits below are self-contained.
 1. The projection-average inequality M(E) \ge \sqrt{\pi \vert{}E\vert{}}

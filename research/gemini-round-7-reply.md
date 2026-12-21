@@ -1,6 +1,6 @@
 # Gemini round 7 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent audit](adeliscope-round-7-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent audit](spectral-tensor-geometry-round-7-results.md).
 
 Status: The close-intercell-pair mechanism fails (F(d_1) can be identically 0 even when k_1 s_1^2 > 1); the sharp lower bound \liminf_{R\to\infty}\kappa(X_R)/\sqrt{\vert{}X_R\vert{}} \ge \sqrt{\pi\sqrt{3}/2} itself is neither violated by this construction nor proved in full generality.
 1. Explicit Counterexample to Close-Intercell-Pair Enforcement

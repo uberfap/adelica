@@ -1,15 +1,15 @@
 # Spectral Tensor Geometry: archived research notes
 
-> **Archived research snapshot.** The active programme is named **Spectral Tensor Geometry**. Its notes and manuscript drafts live in the private research workspace. This branch is retained for provenance; the library and its release history are unchanged. The final pre-migration snapshot is [`fd4b040c5ac9`](https://github.com/uberfap/adelica/tree/fd4b040c5ac9ca260c1f274f48ab4886e2f797bf/research).
+> **Archived research snapshot.** The active programme is named **Spectral Tensor Geometry**. Its notes and manuscript drafts live in the private research workspace. This branch is retained for provenance; the library and its release history are unchanged. For the original wording of the archived reviews and prompts, use the pre-migration snapshot [`fd4b040c5ac9`](https://github.com/uberfap/adelica/tree/fd4b040c5ac9ca260c1f274f48ab4886e2f797bf/research).
 
 Draft for independent review. No novelty claim, release commitment or change to the adelica API. See the [model and examples](../README.md), [anchored verifier example](../examples/anchored_certificate.rs) and [Arithmetic tensor geometry](https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026). The arguments below concern the restricted grammar defined here.
 
 
 ## Round-three continuation
 
-- [Research handover](adeliscope-round-3-handover.md)
+- [Research handover](spectral-tensor-geometry-round-3-handover.md)
 - [Gemini's independent review](gemini-round-3-reply.md)
-- [Checked results, corrections and further proofs](adeliscope-round-3-results.md)
+- [Checked results, corrections and further proofs](spectral-tensor-geometry-round-3-results.md)
 
 The original draft below is retained for provenance. Use the checked results for the current proved/conjectural distinction.
 

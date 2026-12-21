@@ -1,6 +1,6 @@
 # Gemini round 16 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent audit](adeliscope-round-16-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent audit](spectral-tensor-geometry-round-16-results.md).
 
 1. Audit of the Linear O(K\varepsilon) Bound and the Mesh Induction
 Status: Proved (for a free global rotation Q_K \in SO(2) on the ball B_K), and the order O(K\varepsilon) is sharp.

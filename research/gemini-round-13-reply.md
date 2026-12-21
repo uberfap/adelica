@@ -1,6 +1,6 @@
 # Gemini round 13 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent audit](adeliscope-round-13-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent audit](spectral-tensor-geometry-round-13-results.md).
 
 Status: Proved. For every fixed \varepsilon > 0, all but o(n) sites of X_n must have a neighbor within distance 1 + \varepsilon. The proof gives an explicit linear density penalty for every site lacking such a neighbor.
 Setup

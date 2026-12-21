@@ -1,6 +1,6 @@
 # Gemini round 21 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent audit](adeliscope-round-21-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent audit](spectral-tensor-geometry-round-21-results.md).
 
 1. Quantitative Substitute for the Density-One / Positive-Slice Step
 Status: Proved (for the smoothed spatial density q_{t, r}), with all factors of r/R tracked explicitly.

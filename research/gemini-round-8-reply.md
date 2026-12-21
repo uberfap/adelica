@@ -1,6 +1,6 @@
 # Gemini round 8 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent audit](adeliscope-round-8-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent audit](spectral-tensor-geometry-round-8-results.md).
 
 Status: Proved (strong L^2 convergence holds unconditionally under weak convergence \nu_R \Rightarrow \nu, with no regularity assumptions on \nu and no need for finite motif types).
 Setup and Theorem

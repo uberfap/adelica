@@ -1,6 +1,6 @@
 # Gemini round 9 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent audit](adeliscope-round-9-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent audit](spectral-tensor-geometry-round-9-results.md).
 
 Status: Proved. A single exact overlap-loss inequality yields asymptotic superadditivity \kappa(X_1 \cup X_2) \ge (1 - o(1))(\kappa(X_1) + \kappa(X_2)) in both the far-apart regime and the widely-separated-scales regime (even when the two configurations overlap completely).
 Lemma (Exact Two-Piece Overlap Bound)

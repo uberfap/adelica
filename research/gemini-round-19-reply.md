@@ -1,6 +1,6 @@
 # Gemini round 19 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent audit](adeliscope-round-19-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent audit](spectral-tensor-geometry-round-19-results.md).
 
 1. The Interior O(E) Estimate and Mesh Construction at K = o(d^{-1/2})
 First, verify why the interior bound is genuinely scale-free: on a built, orientation-preserving triangular mesh u : H_K \to \mathbb{R}^2 with vertex edge strains \varepsilon_e = \ell_e - 1 \in [0, \varepsilon_0] and total strain E = \sum_e \varepsilon_e, each triangle T satisfies \vert{}\bar\partial u\vert{}_T\vert{} \le C\varepsilon_T and \operatorname{dist}(Du\vert{}_T, SO(2)) \le C\varepsilon_T.

@@ -1,6 +1,6 @@
-# adeliscope round 10: endpoint objection and a near-minimizer consequence
+# Spectral Tensor Geometry round 10: endpoint objection and a near-minimizer consequence
 
-[Archived Gemini audit](gemini-round-10-reply.md) · [Sharp-limit proof](adeliscope-round-9-results.md) · [Compact theorem](adeliscope-round-8-results.md) · [Next audit prompt](gemini-round-11-prompt.md)
+[Archived Gemini audit](gemini-round-10-reply.md) · [Sharp-limit proof](spectral-tensor-geometry-round-9-results.md) · [Compact theorem](spectral-tensor-geometry-round-8-results.md) · [Next audit prompt](gemini-round-11-prompt.md)
 
 ## The reported endpoint gap does not apply
 

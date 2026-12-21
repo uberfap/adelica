@@ -1,6 +1,6 @@
-# adeliscope round 13: truncated Voronoi cells and local lattice patches
+# Spectral Tensor Geometry round 13: truncated Voronoi cells and local lattice patches
 
-[Archived Gemini reply](gemini-round-13-reply.md) · [Round 12 packing penalty](adeliscope-round-12-results.md) · [Next short audit prompt](gemini-round-14-prompt.md)
+[Archived Gemini reply](gemini-round-13-reply.md) · [Round 12 packing penalty](spectral-tensor-geometry-round-12-results.md) · [Next short audit prompt](gemini-round-14-prompt.md)
 
 ## Two details in the alternate packing proof
 

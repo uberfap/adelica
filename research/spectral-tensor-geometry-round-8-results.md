@@ -1,6 +1,6 @@
-# adeliscope round 8: marked segments and bounded-occupancy placements
+# Spectral Tensor Geometry round 8: marked segments and bounded-occupancy placements
 
-[Archived Gemini reply](gemini-round-8-reply.md) · [Round 7 local packing argument](adeliscope-round-7-results.md) · [Round 9 prompt](gemini-round-9-prompt.md)
+[Archived Gemini reply](gemini-round-8-reply.md) · [Round 7 local packing argument](spectral-tensor-geometry-round-7-results.md) · [Round 9 prompt](gemini-round-9-prompt.md)
 
 ## Audit: marked-segment convergence is valid
 

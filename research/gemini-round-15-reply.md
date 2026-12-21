@@ -1,6 +1,6 @@
 # Gemini round 15 reply
 
-Archived as received; blank display equations are left as supplied. See the [independent audit](adeliscope-round-15-results.md).
+Archived as received; blank display equations are left as supplied. See the [independent audit](spectral-tensor-geometry-round-15-results.md).
 
 Status: Disproved for the root-aligned patch. The positional error bound obtained by tracking edge directions from the root cannot be improved to O(K\varepsilon): a smooth logarithmic spiral twist of the unit triangular lattice gives an explicit 1-separated packing where every vertex has exactly six (1+\varepsilon)-neighbors, yet the root-aligned patch has positional error \Omega(K\varepsilon \log K).
 (Remark: This counterexample specifically rules out the O(K\varepsilon) bound for the root-aligned patch. If the global rotation Q \in SO(2) is instead chosen freely for the entire ball of radius K—for instance, matching the outer boundary angle \theta(K) rather than the root angle \theta(0)—the spiral twist itself drops back to O(K\varepsilon) error.)

@@ -1,6 +1,6 @@
-# adeliscope round 18: a radius-independent interior estimate
+# Spectral Tensor Geometry round 18: a radius-independent interior estimate
 
-[Archived Gemini reply](gemini-round-18-reply.md) · [Round 17 qualitative transfer](adeliscope-round-17-results.md) · [Next bundled prompt](gemini-round-19-prompt.md)
+[Archived Gemini reply](gemini-round-18-reply.md) · [Round 17 qualitative transfer](spectral-tensor-geometry-round-17-results.md) · [Next bundled prompt](gemini-round-19-prompt.md)
 
 ## Audit and corrections
 

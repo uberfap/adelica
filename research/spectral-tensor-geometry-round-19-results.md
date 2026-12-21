@@ -1,6 +1,6 @@
-# adeliscope round 19: the square-root patch-radius endpoint
+# Spectral Tensor Geometry round 19: the square-root patch-radius endpoint
 
-[Archived Gemini reply](gemini-round-19-reply.md) · [Round 18 interior estimate](adeliscope-round-18-results.md) · [Next bundled audit](gemini-round-20-prompt.md)
+[Archived Gemini reply](gemini-round-19-reply.md) · [Round 18 interior estimate](spectral-tensor-geometry-round-18-results.md) · [Next bundled audit](gemini-round-20-prompt.md)
 
 **Result.** In a planar 1-separated packing let \(d=n^{-1}\sum_x \xi(x)\), where \(\xi(x)=|W_x|-\sqrt3/2\) is the truncated Voronoi excess. If \(K^2d\to0\), then almost every root has a triangular graph patch of radius \(K\) with vanishing positional error after one freely chosen rotation about that root. The proof gives error \(O(\tau)\) outside at most \(O(K^2dn/\tau)\) roots, for any sufficiently small \(\tau>0\). Combined with the vacancy construction from round 16, this reaches the little-oh endpoint and the vacancy obstruction is at a constant multiple of \(d^{-1/2}\).
 
