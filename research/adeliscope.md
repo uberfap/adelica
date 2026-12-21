@@ -1,6 +1,6 @@
-# adeliscope research notes
+# Spectral Tensor Geometry: archived research notes
 
-> **Archived research snapshot.** Active notes and manuscript drafts have moved to the private research workspace. This branch is retained for provenance; the library and its release history are unchanged. The final pre-migration snapshot is [`fd4b040c5ac9`](https://github.com/uberfap/adelica/tree/fd4b040c5ac9ca260c1f274f48ab4886e2f797bf/research).
+> **Archived research snapshot.** The active programme is named **Spectral Tensor Geometry**. Its notes and manuscript drafts live in the private research workspace. This branch is retained for provenance; the library and its release history are unchanged. The final pre-migration snapshot is [`fd4b040c5ac9`](https://github.com/uberfap/adelica/tree/fd4b040c5ac9ca260c1f274f48ab4886e2f797bf/research).
 
 Draft for independent review. No novelty claim, release commitment or change to the adelica API. See the [model and examples](../README.md), [anchored verifier example](../examples/anchored_certificate.rs) and [Arithmetic tensor geometry](https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026). The arguments below concern the restricted grammar defined here.
 
