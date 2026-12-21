@@ -1,9 +1,9 @@
+use std::num::{NonZeroU32, NonZeroU128};
 use tensor_geometry::Point;
 use tensor_geometry::expression::{
     Arena, BlockTerm, CircuitError, CoordinateSensitivityError, NodeId, Op, PlacementId,
     SensitivityError,
 };
-use std::num::{NonZeroU32, NonZeroU128};
 
 fn points(xs: &[(f64, f64)]) -> Vec<Point> {
     xs.iter().map(|&(x, y)| Point::new(x, y).unwrap()).collect()

@@ -1,3 +1,4 @@
+use std::num::{NonZeroU32, NonZeroU128};
 use tensor_geometry::Point;
 use tensor_geometry::explicit::{
     BridgeError, BridgeLimits, Error, Limits, Resource, SparseTensor, materialize,
@@ -5,7 +6,6 @@ use tensor_geometry::explicit::{
 use tensor_geometry::expression::{
     Arena, BlockTerm, CircuitError, InvariantLimits, Op, PlanResource, expression_invariants,
 };
-use std::num::{NonZeroU32, NonZeroU128};
 
 fn count(n: u128) -> NonZeroU128 {
     NonZeroU128::new(n).unwrap()

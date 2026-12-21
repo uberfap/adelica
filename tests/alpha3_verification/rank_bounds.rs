@@ -1,4 +1,5 @@
 use super::{ADVERSARY, Dense, PAIRS, XY, bit, cut_flags, other_component, sum_of_wire_products};
+use std::num::{NonZeroU32, NonZeroU128, NonZeroUsize};
 use tensor_geometry::{
     Point,
     expression::{
@@ -6,7 +7,6 @@ use tensor_geometry::{
         MinRankBoundsLimits, NodeId, Op, SiteId, expression_minimum_rank_bounds,
     },
 };
-use std::num::{NonZeroU32, NonZeroU128, NonZeroUsize};
 
 #[derive(Clone)]
 enum Form {

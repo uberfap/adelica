@@ -1,3 +1,4 @@
+use std::num::{NonZeroU32, NonZeroU128};
 use tensor_geometry::{
     Point,
     certified_costs::{
@@ -10,7 +11,6 @@ use tensor_geometry::{
     },
     planar_cuts::PlanarCutSeparation,
 };
-use std::num::{NonZeroU32, NonZeroU128};
 
 fn enclose(contains: Enclosure, key: &str) {
     let line = include_str!("certified.tsv")

@@ -1,3 +1,4 @@
+use std::num::{NonZeroU32, NonZeroU128};
 use tensor_geometry::Point;
 use tensor_geometry::certified_costs::{
     CertificationLimits, Enclosure, EnclosureError, distance, evaluate, evaluate_with_limits,
@@ -5,7 +6,6 @@ use tensor_geometry::certified_costs::{
     shared_index_with_limits,
 };
 use tensor_geometry::expression::{Arena, BlockTerm, Op};
-use std::num::{NonZeroU32, NonZeroU128};
 
 fn p(x: f64, y: f64) -> Point {
     Point::new(x, y).unwrap()

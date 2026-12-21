@@ -1,10 +1,10 @@
 use super::{Dense, flags};
+use std::collections::BTreeMap;
+use std::num::{NonZeroU32, NonZeroU128};
 use tensor_geometry::{
     Point,
     expression::{Arena, BlockTerm, InvariantLimits, Op, expression_cut_rank},
 };
-use std::collections::BTreeMap;
-use std::num::{NonZeroU32, NonZeroU128};
 
 #[test]
 fn raw_rank_need_not_be_submodular_with_or_without_a_unit_block() {

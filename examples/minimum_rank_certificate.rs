@@ -1,12 +1,12 @@
 //! Exact rank bounds: when a bottleneck certifies the value, and when it does not.
 
+use std::error::Error;
+use std::num::{NonZeroU32, NonZeroU128};
 use tensor_geometry::Point;
 use tensor_geometry::expression::{
     Arena, BlockTerm, InvariantLimits, MinRankBoundsLimits, NodeId, Op, PlacementId,
     expression_cut_rank, expression_minimum_rank_bounds,
 };
-use std::error::Error;
-use std::num::{NonZeroU32, NonZeroU128};
 
 fn product_on(
     arena: &mut Arena,

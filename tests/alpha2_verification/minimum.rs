@@ -1,6 +1,6 @@
-use tensor_geometry::{MinCutError, MinCutLimits, Point, TensorProduct};
 use std::cmp::Ordering;
 use std::num::NonZeroUsize;
+use tensor_geometry::{MinCutError, MinCutLimits, Point, TensorProduct};
 
 fn draw(seed: &mut u64, modulus: usize) -> usize {
     *seed = seed

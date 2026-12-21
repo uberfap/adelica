@@ -73,7 +73,11 @@ fn seeded_integer_geometry_survives_extreme_binary_similarities() {
                 half,
                 format_args!("case {case}, exponent {exponent}"),
             );
-            near(tensor_geometry::diameter(&points).unwrap() / scale, diameter, case);
+            near(
+                tensor_geometry::diameter(&points).unwrap() / scale,
+                diameter,
+                case,
+            );
         }
     }
 }

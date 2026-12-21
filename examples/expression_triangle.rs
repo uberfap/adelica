@@ -1,11 +1,11 @@
 //! Compare spectral cost and a known planar cut integral for two binary wires.
 
+use std::error::Error;
+use std::num::{NonZeroU32, NonZeroU128};
 use tensor_geometry::Point;
 use tensor_geometry::expression::{
     Arena, BlockTerm, InvariantLimits, Op, expression_cut_rank, expression_invariants,
 };
-use std::error::Error;
-use std::num::{NonZeroU32, NonZeroU128};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let points = [(0., 0.), (3., 0.), (0., 4.)].map(|(x, y)| Point::new(x, y).unwrap());

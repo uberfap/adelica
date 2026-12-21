@@ -287,7 +287,11 @@ fn high_precision_geometry_and_spectral_fixtures() {
             case.half,
             case.name,
         );
-        close(tensor_geometry::diameter(&sites).unwrap(), case.diameter, case.name);
+        close(
+            tensor_geometry::diameter(&sites).unwrap(),
+            case.diameter,
+            case.name,
+        );
         close(
             tensor_geometry::spectral_direct_sum_cost(&blocks).unwrap(),
             case.spectral,

@@ -1,12 +1,12 @@
 //! Certify the strict AB/AC triangle gap, then inspect a coordinate gradient.
 
+use std::error::Error;
+use std::num::{NonZeroU32, NonZeroU128};
 use tensor_geometry::Point;
 use tensor_geometry::certified_costs::{CertificationLimits, evaluate_with_limits};
 use tensor_geometry::expression::{
     Arena, BlockTerm, CertifiedGapLimits, Op, SpectralGapEquality, certified_two_term_gap,
 };
-use std::error::Error;
-use std::num::{NonZeroU32, NonZeroU128};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let points = [(0., 0.), (3., 0.), (0., 4.)].map(|(x, y)| Point::new(x, y).unwrap());

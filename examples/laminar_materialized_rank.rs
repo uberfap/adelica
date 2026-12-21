@@ -1,5 +1,6 @@
 //! Compare a canonical laminar cut with independent dense matrix elimination.
 
+use std::num::NonZeroU32;
 use tensor_geometry::{
     Point,
     explicit::{BridgeLimits, Field, Limits, materialize},
@@ -8,7 +9,6 @@ use tensor_geometry::{
         expression_minimum_rank_laminar,
     },
 };
-use std::num::NonZeroU32;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let points = [(0.0, 0.0), (3.0, 0.0), (0.0, 4.0)].map(|(x, y)| Point::new(x, y).unwrap());

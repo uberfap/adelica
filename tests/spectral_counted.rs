@@ -1,7 +1,7 @@
+use std::num::NonZeroU128;
 use tensor_geometry::{
     Point, SpectralError, TensorProduct, spectral_counted_direct_sum_cost, spectral_direct_sum_cost,
 };
-use std::num::NonZeroU128;
 
 fn p(x: f64, y: f64) -> Point {
     Point::new(x, y).unwrap()

@@ -1,11 +1,11 @@
 //! Independent controls for alpha.2, with no new production APIs required
 //! by this test entry point until candidate adapters are enabled.
 
+use std::num::{NonZeroU32, NonZeroU128};
 use tensor_geometry::{
     Point,
     expression::{Arena, BlockTerm, InvariantLimits, Op, expression_cut_rank},
 };
-use std::num::{NonZeroU32, NonZeroU128};
 
 #[path = "expression_verification/oracle.rs"]
 mod oracle;

@@ -3,6 +3,7 @@
 //! The tensors and flattenings come from the separate oracle module.
 
 use super::{Dense, XY, angular_masses, close, integrated_rank, triangle};
+use std::num::{NonZeroU32, NonZeroU128, NonZeroUsize};
 use tensor_geometry::{
     Point, TensorProduct,
     expression::{
@@ -10,7 +11,6 @@ use tensor_geometry::{
         PlanResource, expression_cut_rank, expression_invariants, expression_support_count,
     },
 };
-use std::num::{NonZeroU32, NonZeroU128, NonZeroUsize};
 
 fn d(x: usize) -> NonZeroU32 {
     NonZeroU32::new(u32::try_from(x).unwrap()).unwrap()

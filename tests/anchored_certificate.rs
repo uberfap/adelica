@@ -1,3 +1,4 @@
+use std::num::{NonZeroU32, NonZeroU128};
 use tensor_geometry::Point;
 use tensor_geometry::expression::{
     AnchoredCertificateError as Error, AnchoredCertificateLimits as Limits,
@@ -5,7 +6,6 @@ use tensor_geometry::expression::{
     CertificateArc as Arc, CertificateGroup as Group, CertificateRational as Q, NodeId, Op,
     RationalAnchor as Anchor, SiteId, verify_anchored_lower_bound as verify,
 };
-use std::num::{NonZeroU32, NonZeroU128};
 
 fn q(n: i128, d: i128) -> Q {
     Q::new(n, d).unwrap()
@@ -494,8 +494,8 @@ fn benchmark_small_verified_witnesses() {
 
 #[test]
 fn log_comparisons_keep_full_u128_multiplicities_and_typed_limb_errors() {
-    use tensor_geometry::expression::InvariantError;
     use std::num::NonZeroUsize;
+    use tensor_geometry::expression::InvariantError;
 
     let mut arena = Arena::new(vec![p(0., 0.), p(0., 1.)]).unwrap();
     let a = arena.site(0).unwrap();

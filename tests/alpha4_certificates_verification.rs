@@ -1,10 +1,10 @@
+use std::num::{NonZeroU32, NonZeroU128};
 use tensor_geometry::Point;
 use tensor_geometry::expression::{
     AnchoredCertificateError as E, AnchoredCertificateLimits as L, AnchoredNodeWitness as W,
     AnchoredWitnessComponent as C, Arena, BlockTerm, CertificateArc as Arc, CertificateGroup as G,
     CertificateRational as Q, Op, RationalAnchor as A, verify_anchored_lower_bound as verify,
 };
-use std::num::{NonZeroU32, NonZeroU128};
 
 fn q(n: i128, d: i128) -> Q {
     Q::new(n, d).unwrap()

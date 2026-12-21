@@ -1,5 +1,5 @@
-use tensor_geometry::{BlockSumRank, CutRank, Point, TensorProduct, block_sum_rank};
 use std::num::NonZeroU128;
+use tensor_geometry::{BlockSumRank, CutRank, Point, TensorProduct, block_sum_rank};
 
 fn count(value: u128) -> NonZeroU128 {
     NonZeroU128::new(value).unwrap()

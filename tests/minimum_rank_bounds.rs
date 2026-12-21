@@ -1,3 +1,4 @@
+use std::num::{NonZeroU32, NonZeroU128, NonZeroUsize};
 use tensor_geometry::{
     Point,
     expression::{
@@ -5,7 +6,6 @@ use tensor_geometry::{
         MinRankBoundsLimits, NodeId, Op, expression_cut_rank, expression_minimum_rank_bounds,
     },
 };
-use std::num::{NonZeroU32, NonZeroU128, NonZeroUsize};
 
 #[derive(Clone, Debug)]
 struct Form {

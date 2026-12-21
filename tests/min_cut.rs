@@ -1,8 +1,8 @@
+use std::num::{NonZeroU32, NonZeroU128, NonZeroUsize};
 use tensor_geometry::{
     MinCutError, MinCutLimits, Point, TensorProduct,
     expression::{Arena, BlockTerm, InvariantLimits, Op, expression_cut_rank},
 };
-use std::num::{NonZeroU32, NonZeroU128, NonZeroUsize};
 
 fn product(n: usize) -> TensorProduct {
     // All coordinates coincide; site identity, not geometry, matters.
