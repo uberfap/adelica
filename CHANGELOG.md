@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0-rc.1 — Release candidate
+
+- Freeze the 0.5.0 API: opt-in sparse component decomposition and exact
+  cycle/leaf reductions, a caller-selected bounded exact cubic pivot, and
+  canonical exact minimum-rank cuts with caller-supplied exceptional supports.
+- Keep ordinary sparse-rank dispatch and existing anchored placement lower
+  certificate APIs unchanged. Automatic exception discovery, automatic pivot
+  selection, and anytime placement refinement are not included.
+- Preserve Rust 1.85 support and zero production dependencies. Use
+  `tensor-geometry` as the Cargo package and `tensor_geometry` in Rust code.
+  [Earlier releases](https://crates.io/crates/adelica/versions) remain available.
+
 ## 0.5.0-alpha.2 — 2026-12-21
 
 - Rename the Cargo package to `tensor-geometry` and the Rust import to
