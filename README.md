@@ -69,6 +69,45 @@ product of the cardinalities crossing the cut. The exact factors remain
 available when the rank exceeds `u128`. This calculation does not determine
 the rank of an arbitrary tensor.
 
+### Exact minimum cuts with crossing supports
+
+The supports `AB` and `BC` overlap at `B`, but neither contains the other.
+With `BC` supplied as an exception, the solver checks that the remaining
+supports are laminar, then finds the canonical exact minimum cut of the
+**full** expression. The exception changes the search, not the rank being
+computed. Here the minimum is 2, at `A | BC`.
+
+```rust
+use std::num::NonZeroU32;
+use tensor_geometry::{Point, expression::{
+    Arena, LaminarMinRankLimits, Op, expression_minimum_rank_almost_laminar,
+}};
+
+let points = [(0., 0.), (1., 0.), (1., 1.)].map(|(x, y)| Point::new(x, y).unwrap());
+let mut arena = Arena::new(points.to_vec()).unwrap();
+let a = arena.site(0).unwrap();
+let b = arena.site(1).unwrap();
+let c = arena.site(2).unwrap();
+let ab = arena.placement(&[a, b]).unwrap();
+let bc = arena.placement(&[b, c]).unwrap();
+let all = arena.placement(&[a, b, c]).unwrap();
+
+let left = arena.push(ab, Op::Diagonal { cardinality: NonZeroU32::new(2).unwrap() }).unwrap();
+let right = arena.push(bc, Op::Diagonal { cardinality: NonZeroU32::new(3).unwrap() }).unwrap();
+let root = arena.push(all, Op::Product { children: vec![left, right] }).unwrap();
+
+let plan = arena.plan(&[root]).unwrap();
+let cut = expression_minimum_rank_almost_laminar(
+    &plan, &[bc], LaminarMinRankLimits::default(),
+).unwrap().unwrap();
+
+assert_eq!(cut.side, [false, true, true]); // A | BC
+assert_eq!(cut.rank.checked_value(), Some(2));
+```
+
+The caller supplies the exceptions and resource limits. The solver does not
+search for exceptions or handle arbitrary explicit tensors.
+
 ## Choose a calculation
 
 | Given | Use |
