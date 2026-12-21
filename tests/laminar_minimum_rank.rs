@@ -548,8 +548,8 @@ fn supplied_exceptions_match_exhaustive_canonical_masks() {
             let pair_a = [0, 1 + seed % (n - 2)];
             let pair_b = [1 + (seed / 2) % (n - 2), n - 1];
             let mut children = Vec::new();
-            for pair in universe.chunks_exact(2) {
-                children.push(diagonal(&mut a, pair, 2));
+            for start in (0..n - 1).step_by(2) {
+                children.push(diagonal(&mut a, &[start, start + 1], 2));
             }
             children.push(diagonal(&mut a, &pair_a, (2 + seed % 5) as u32));
             children.push(diagonal(&mut a, &pair_b, (3 + seed % 7) as u32));
