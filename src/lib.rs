@@ -14,6 +14,7 @@ pub mod explicit;
 pub mod expression;
 mod geometry;
 pub mod planar_cuts;
+pub mod planar_kappa;
 pub use geometry::{Point, convex_hull};
 mod min_cut;
 pub use min_cut::{MinCutError, MinCutLimits};
