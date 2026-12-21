@@ -1,0 +1,3 @@
+# Gemini round 10 prompt
+
+Audit this route to the sharp planar κ bound. Assume κ=O(√n). Dyadic nearest-neighbor counts mⱼ satisfy Σ√mⱼ=O(√n) by the short-segment second moment. Keep the K biggest bands; group comparable scales along a subsequence. In a group at scale r, any remainder of ≥ηn r-separated anchors with witness lengths ≤Cr contains δn sites in a ball of radius Tr√n: split inverse-distance overlaps at that radius and use F(Cr)≤Crκ. Extract finitely many such balls, merge nearby ones, apply the compact sharp theorem on each, and combine by overlap bounds. Find the first gap, especially if witness endpoints lie outside retained pieces. No code.
