@@ -104,6 +104,8 @@ pub use anchored_certificate::automatic_wire::{
     synthesize_two_anchor_wire_lower_witness,
 };
 
+pub mod placement_interchange;
+
 mod laminar_rank;
 pub use laminar_rank::{
     AutoLaminarMinRank, LaminarMinRank, LaminarMinRankError, LaminarMinRankLimits,

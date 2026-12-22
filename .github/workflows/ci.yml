@@ -82,6 +82,9 @@ jobs:
       - run: cargo +1.85.0 run --locked --release --example anchored_certificate
       - run: cargo +1.85.0 run --locked --release --example placement_gap
       - run: cargo +1.85.0 test --locked --release --example placement_gap
+      - name: Validate placement certificate interchange on Rust 1.85
+        run: cargo +1.85.0 test --locked --release --test placement_interchange
+      - run: cargo +1.85.0 run --locked --release --example placement_interchange
       - name: Validate new bounded geometry APIs on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test planar_kappa_mst --test certified_planar_cut_mass
       - run: cargo +1.85.0 run --locked --release --example single_site_search
