@@ -16,6 +16,7 @@ mod geometry;
 pub mod planar_cuts;
 pub mod planar_kappa;
 pub use geometry::{Point, convex_hull};
+pub mod metric_wires;
 mod min_cut;
 pub use min_cut::{MinCutError, MinCutLimits};
 mod placement_scale;
