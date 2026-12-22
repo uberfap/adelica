@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.7.0 — 2026-12-22
+
+Promote the fully verified release candidate’s Rust source unchanged.
+Existing defaults, Rust 1.85 support, zero production dependencies and no
+unsafe Rust remain unchanged.
+
+- Search several free placement sites within a caller-set work budget. Replay
+  rational candidates and report a certified gap; a positive gap does not
+  prove optimality.
+- Add an opt-in bounded automatic sparse-rank path over ℚ, F₂ and F₃. Combine
+  leaf and cycle reductions, replayable cubic pivots and exact-backend
+  fallback without changing ordinary rank dispatch.
+- Certify the Crofton-weighted integral of exact structured cut log-rank for
+  2–64 distinct i32-coordinate sites, with per-cut ranks, masses and crossing
+  witnesses. This does not certify geometric cost or the spectral gap.
+- Bound the exact minimum structured cut rank subject to terminal labels on
+  opposite sides. A closed bracket proves a canonical constrained optimum.
+- Synthesize replayable anchored placement lower witnesses for supported
+  products of power-of-two wires with two rational anchors at rational
+  distance. The returned placement is collision-relaxed.
+
 ## 0.7.0-rc.1 — 2026-12-22
 
 Release candidate for five additional opt-in certified and exact workflows.

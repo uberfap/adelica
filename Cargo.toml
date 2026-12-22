@@ -1,7 +1,7 @@
 [package]
 name = "tensor-geometry"
 # Keep this version synchronized with Cargo.lock and the release changelog.
-version = "0.7.0-rc.1"
+version = "0.7.0"
 edition = "2024"
 description = "Arithmetic tensor geometry for shared-index tensors in Rust, with exact cut ranks and planar spectral costs"
 license = "MIT"
