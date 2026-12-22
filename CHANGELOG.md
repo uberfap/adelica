@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add an opt-in exact planar κ tree sweep for up to 64 integer sites,
+  with the same certified intervals and crossing witnesses as the reference.
+
 - Replay paired anchored placement certificates for units, diagonals, lifts,
   products and powers, using exact rational feasibility and an outward-rounded
   upper bound. One reachable counted direct sum is supported.
