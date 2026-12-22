@@ -10,6 +10,8 @@ mod rank;
 mod rank_profile;
 mod storage;
 
+pub(crate) use storage::Budget as ExecutionBudget;
+
 pub use linear_solve::{LinearSolution, LinearSystem, LinearValue};
 pub use materialization::{BridgeError, BridgeLimits, Materialized, materialize};
 pub use rank::Field;
