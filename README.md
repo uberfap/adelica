@@ -8,31 +8,71 @@
 
 Slice, reshape, or combine signed tensors, and execute checked dense and
 sparse contraction networks. Describe a dense contraction with explicit
-einsum notation when you need to choose the output axis order.
+einsum notation when you need to choose the output axis order. The same
+restricted notation can run directly on sparse operands, and a support-aware
+planner can suggest an order for labeled sparse tensors.
 
 Compute exact matrix ranks, determinants, inverses, and solutions over ℚ
 or a validated prime field, and exchange integer and pattern data through
 Matrix Market coordinate text. Prime-field matrix operations are separate
-from signed tensor contraction.
+from signed tensor contraction. For larger exact values, use bounded signed
+integers or reconstruct an integer, fraction, or determinant from residues
+when a sufficient bound is available. Verify linear-system or rank claims
+independently when you already have witnesses.
 
 For shared-index tensors, compute ranks and counts without constructing
 entries. Supported planar models let you estimate spectral costs, enclose
 cut integrals, and exchange rational anchored placement certificates that
 a receiver can independently replay.
 
-[API docs] · [Interactive project page] · [Runnable examples] · [Changelog]
+[API docs] · [Interactive project page] · [Runnable examples] · [Changelog] · [Roadmap](https://github.com/uberfap/tensor-geometry/blob/main/ROADMAP.md)
 
 ## Install
 
 Latest stable:
 
 ```sh
-cargo add tensor-geometry@=0.10.0
+cargo add tensor-geometry@=0.11.0
 ```
 
 Requires Rust **1.85** or later. No production dependencies or unsafe Rust.
 The Cargo package is `tensor-geometry` and the Rust import is `tensor_geometry`.
 Versions published under the old name remain in the [adelica release archive].
+
+## Quick start: run einsum directly on sparse inputs
+
+Contract two sparse signed vectors into a scalar. The executor joins their
+stored coordinates without allocating dense operands. Here only coordinate
+2 matches, so the scalar is `-4 × 5 = -20`.
+
+```rust
+use tensor_geometry::{
+    einsum::{EinsumNetwork, EinsumParseLimits},
+    explicit::{Limits, SparseTensor},
+    network_execute::{SparseNetworkLimits, SparseNetworkOrder},
+};
+
+let limits = Limits::default();
+let left = SparseTensor::new(&[5], &[([0], 3), ([2], -4)], limits).unwrap();
+let right = SparseTensor::new(&[5], &[([2], 5), ([4], 1)], limits).unwrap();
+let dot = EinsumNetwork::parse(
+    "i,i->",
+    &[left.shape().extents(), right.shape().extents()],
+    EinsumParseLimits::default(),
+).unwrap();
+let result = dot
+    .execute_sparse(&[&left, &right], SparseNetworkOrder::Greedy, SparseNetworkLimits::default())
+    .unwrap();
+
+assert!(result.tensor.shape().extents().is_empty());
+assert_eq!(result.tensor.get(&[]).unwrap(), -20);
+assert_eq!(result.joined_products, 1);
+```
+
+See the [sparse einsum example][sparse-einsum-example] for a matrix product
+with an explicit output order, or use the
+[support-aware planner][sparsity-aware-example] to propose an alternative
+order for labeled sparse inputs.
 
 ## Quick start: contract a dense network with einsum
 
@@ -139,6 +179,9 @@ assert_eq!(matrix.rank(Field::F2, limits).unwrap(), 2);
 
 | If you want to… | Start with | Try `cargo run --locked --example …` |
 | --- | --- | --- |
+| Execute restricted sparse einsum or choose a support-aware order | [`einsum`][einsum-api] or [`network_plan`][network-plan-api] | [`sparse_einsum_network`][sparse-einsum-example], [`sparsity_aware_network`][sparsity-aware-example] |
+| Work with bounded large integers or reconstruct an exact value from residues | [`bigint`][big-integer-api] or [`modular_reconstruction`][modular-reconstruction-api] | [`bounded_big_integer`][big-integer-example], [`modular_reconstruction`][modular-reconstruction-example] |
+| Independently check a linear-algebra or exact rank claim | [`explicit`][explicit-api] | [`linear_algebra_certificate`][linear-algebra-certificate-example], [`rank_certificate`][rank-certificate-example] |
 | Compute exact matrix invariants or solve over a chosen prime | [`PrimeField`][prime-field-api] | [`prime_field_linear_algebra`][prime-field-example] |
 | Execute a pairwise sparse signed tensor network | [`network_execute`][network-execute-api] | [`sparse_network_execute`][sparse-network-example] |
 | Write a dense contraction with explicit index notation | [`einsum`][einsum-api] | [`einsum_network`][einsum-example] |
@@ -599,20 +642,25 @@ optimizer is not a distinct-site attaining placement.
   total process memory. Read each API's limits and whether it returns
   a valid open bracket, a best checked candidate or a typed error.
 
-## Unreleased: exact workflows in the development checkout
+## New in 0.11.0: exact numerical and sparse workflows
 
-These six opt-in additions are not part of the published 0.10.0 crate.
-Run the examples with `cargo run --locked --example NAME` from a checkout
-containing these changes. The stable install command above is unchanged.
+These six opt-in workflows are available in the stable crate. Run the
+linked examples with `cargo run --locked --example NAME` from the 0.11.0
+source checkout.
+
+The placement certificate writer now uses `tensor-geometry-placement 1`.
+The reader still accepts `tg-placement 1` with the same v1 grammar. If the
+receiver uses 0.10.0, send legacy-header text: that reader does not accept
+the new output header.
 
 | If you want to… | Example | Exact guarantee and scope |
 | --- | --- | --- |
-| Compute with bounded arbitrary-precision signed integers | [`bounded_big_integer`](examples/bounded_big_integer.rs) | Checked arithmetic, decimal interchange, and explicit limb, work, and byte budgets. This does not widen existing tensor coefficients or change existing solver dispatch. |
-| Reconstruct exact values from prime-field residues | [`modular_reconstruction`](examples/modular_reconstruction.rs) | Chinese remainder reconstruction of bounded signed integers or fractions, with independently checkable residue replay; an opt-in determinant path uses caller-supplied primes and a proved bound. Too little modulus information is not a result. |
-| Execute explicit einsum notation directly on sparse inputs | [`sparse_einsum_network`](examples/sparse_einsum_network.rs) | Check signed sparse operands and a pairwise schedule, then return canonical sparse entries in the written output order without densifying. The same restricted syntax applies; there is no mixed dense and sparse execution. |
-| Choose a contraction order using stored sparse support | [`sparsity_aware_network`](examples/sparsity_aware_network.rs) | Optional checked plan for labeled sparse signed operands, with exact original-pair match counts and conservative intermediate bounds. It neither changes the default order nor guarantees an optimal or executable order. |
-| Check a linear system or inverse witness from another solver | [`linear_algebra_certificate`](examples/linear_algebra_certificate.rs) | Independently verify a solution, inverse, or inconsistency witness against the original matrix and field. Versioned text binds the original problem; a solution witness does not prove uniqueness or rank. |
-| Certify an exact matrix rank from independent witnesses | [`rank_certificate`](examples/rank_certificate.rs) | An invertible minor proves a lower bound; a checked column-span relation proves an upper bound. Equality alone proves exact rank. Modular evidence gives only a lower bound on rational rank. These rank witnesses are in-memory and separate from the linear-algebra interchange format. |
+| Compute with bounded arbitrary-precision signed integers | [`bounded_big_integer`][big-integer-example] | Checked arithmetic, decimal interchange, and explicit limb, work, and byte budgets. This does not widen existing tensor coefficients or change existing solver dispatch. |
+| Reconstruct exact values from prime-field residues | [`modular_reconstruction`][modular-reconstruction-example] | Chinese remainder reconstruction of bounded signed integers or fractions, with independently checkable residue replay; an opt-in determinant path uses caller-supplied primes and a proved bound. Too little modulus information is not a result. |
+| Execute explicit einsum notation directly on sparse inputs | [`sparse_einsum_network`][sparse-einsum-example] | Check signed sparse operands and a pairwise schedule, then return canonical sparse entries in the written output order without densifying. The same restricted syntax applies; there is no mixed dense and sparse execution. |
+| Choose a contraction order using stored sparse support | [`sparsity_aware_network`][sparsity-aware-example] | Optional checked plan for labeled sparse signed operands, with exact original-pair match counts and conservative intermediate bounds. It neither changes the default order nor guarantees an optimal or executable order. |
+| Check a linear system or inverse witness from another solver | [`linear_algebra_certificate`][linear-algebra-certificate-example] | Independently verify a solution, inverse, or inconsistency witness against the original matrix and field. Versioned text binds the original problem; a solution witness does not prove uniqueness or rank. |
+| Certify an exact matrix rank from independent witnesses | [`rank_certificate`][rank-certificate-example] | An invertible minor proves a lower bound; a checked column-span relation proves an upper bound. Equality alone proves exact rank. Modular evidence gives only a lower bound on rational rank. These rank witnesses are in-memory and separate from the linear-algebra interchange format. |
 
 On 96 deterministically seeded three-matrix chains, the optional support-aware
 order used 5,087 matched products in total versus 5,162 for the dimension-only
@@ -620,10 +668,10 @@ order. It used fewer products in 22 cases, tied in 67, and used more in 7.
 Both had a peak of 80 stored entries in a single tensor. These are counts on
 that fixture, not timings, resident-memory figures, or a general speedup claim.
 
-## New in 0.10.0: fields, networks, and certificates
+## Field, network, and certificate workflows added in 0.10.0
 
 Run a linked example with `cargo run --locked --example NAME` from the
-0.10.0 source checkout.
+current stable source checkout.
 
 | Task | Example | Exact guarantee and scope |
 | --- | --- | --- |
@@ -647,7 +695,7 @@ current stable source checkout.
 ## Exact tensor workflows added in 0.8.0
 
 Run the linked examples with `cargo run --locked --example NAME` from the
-current stable source checkout. These workflows remain available in 0.10.0.
+current stable source checkout. These workflows remain available in 0.11.0.
 
 | Task | Example | Exact guarantee and scope |
 | --- | --- | --- |
@@ -660,10 +708,10 @@ current stable source checkout. These workflows remain available in 0.10.0.
 
 ## Run locally
 
-Run the stable examples from the 0.10.0 source checkout:
+Run the stable examples from the 0.11.0 source checkout:
 
 ```sh
-git clone --branch v0.10.0 https://github.com/uberfap/tensor-geometry.git
+git clone --branch v0.11.0 https://github.com/uberfap/tensor-geometry.git
 cd tensor-geometry
 cargo test --locked
 cargo run --locked --example explicit_flattening
@@ -678,50 +726,71 @@ see [Contributing] and the [issue tracker].
 To migrate an older adelica project, update the Cargo package name to
 `tensor-geometry` and Rust imports from `adelica::` to `tensor_geometry::`.
 
-## Reference and license
+## Mathematical references
 
-OpenAI, [*Arithmetic tensor geometry*][reference] (December 11, 2026).
-tensor-geometry is an independent implementation of selected definitions.
+Both volumes of *Arithmetic Tensor Geometry* are AI-authored, credited to
+GPT-6.3 Astra, and revised December 2026. Neither volume has been independently
+reviewed as a complete book:
+
+- [Volume I: Multilinear algebra and Diophantine approximation](https://drive.google.com/file/d/1FOS-PoFtr0YxukRdV9SvJzzu4BUJVFJT/view)
+- [Volume II: The modular plane](https://drive.google.com/file/d/1h-fTkHzh8B8temB1gvj5s6GIDwRd7Wma/view)
+
+[Shared folder with both PDFs and TeX sources](https://drive.google.com/drive/mobile/folders/1e5Yf121oOEzIHhhOHv9O85xL77fxs7Pi).
+
+See also OpenAI, [*Arithmetic tensor geometry*][reference] (December 11, 2026).
+This crate independently implements selected finite workflows. Its tests do
+not independently validate the volumes' main research results.
+
+## License
+
 [MIT][license] © 2026 uberfap.
 
-[API docs]: https://docs.rs/tensor-geometry/0.10.0/tensor_geometry/
+[API docs]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/
 [Interactive project page]: https://uberfap.github.io/tensor-geometry/
-[Runnable examples]: https://github.com/uberfap/tensor-geometry/tree/v0.10.0/examples
-[Changelog]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/CHANGELOG.md
+[Runnable examples]: https://github.com/uberfap/tensor-geometry/tree/v0.11.0/examples
+[Changelog]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/CHANGELOG.md
 [adelica release archive]: https://crates.io/crates/adelica/versions
-[explicit-api]: https://docs.rs/tensor-geometry/0.10.0/tensor_geometry/explicit/
-[sparse-api]: https://docs.rs/tensor-geometry/0.10.0/tensor_geometry/sparse_rank/
-[expression-api]: https://docs.rs/tensor-geometry/0.10.0/tensor_geometry/expression/
-[multi-site]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/docs/multisite-placement-search.md
-[sparse-auto]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/docs/automatic-sparse-rank.md
-[planar-integral]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/docs/certified-planar-rank-integral.md
-[terminals]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/docs/terminal-minimum-rank.md
-[wire-lower]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/docs/automatic-wire-lower.md
-[cut-mass]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/docs/certified-cut-mass.md
-[kappa]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/docs/research/planar-kappa-reference.md
-[certificates]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/docs/anchored-certificates.md
-[single-site]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/docs/placement-search.md
-[network-plan-api]: https://docs.rs/tensor-geometry/0.10.0/tensor_geometry/network_plan/
-[metric-wires-api]: https://docs.rs/tensor-geometry/0.10.0/tensor_geometry/metric_wires/
-[indexing-example]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/examples/explicit_indexing.rs
-[contraction-example]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/examples/explicit_contraction.rs
-[rank-profile-example]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/examples/explicit_rank_profile.rs
-[linear-solve-example]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/examples/linear_solve.rs
-[network-plan-example]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/examples/tensor_network_plan.rs
-[metric-wires-example]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/examples/metric_wires.rs
-[network-execute-api]: https://docs.rs/tensor-geometry/0.10.0/tensor_geometry/network_execute/
-[algebra-example]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/examples/explicit_algebra.rs
-[matrix-invariants-example]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/examples/exact_matrix_invariants.rs
-[matrix-market-example]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/examples/matrix_market.rs
-[network-execute-example]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/examples/tensor_network_execute.rs
-[prime-field-api]: https://docs.rs/tensor-geometry/0.10.0/tensor_geometry/explicit/struct.PrimeField.html
-[einsum-api]: https://docs.rs/tensor-geometry/0.10.0/tensor_geometry/einsum/
-[placement-interchange-api]: https://docs.rs/tensor-geometry/0.10.0/tensor_geometry/expression/placement_interchange/
-[prime-field-example]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/examples/prime_field_linear_algebra.rs
-[sparse-network-example]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/examples/sparse_network_execute.rs
-[einsum-example]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/examples/einsum_network.rs
-[placement-interchange-example]: https://github.com/uberfap/tensor-geometry/blob/v0.10.0/examples/placement_interchange.rs
+[explicit-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/explicit/
+[sparse-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/sparse_rank/
+[expression-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/expression/
+[multi-site]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/docs/multisite-placement-search.md
+[sparse-auto]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/docs/automatic-sparse-rank.md
+[planar-integral]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/docs/certified-planar-rank-integral.md
+[terminals]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/docs/terminal-minimum-rank.md
+[wire-lower]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/docs/automatic-wire-lower.md
+[cut-mass]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/docs/certified-cut-mass.md
+[kappa]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/docs/research/planar-kappa-reference.md
+[certificates]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/docs/anchored-certificates.md
+[single-site]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/docs/placement-search.md
+[network-plan-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/network_plan/
+[metric-wires-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/metric_wires/
+[indexing-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/explicit_indexing.rs
+[contraction-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/explicit_contraction.rs
+[rank-profile-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/explicit_rank_profile.rs
+[linear-solve-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/linear_solve.rs
+[network-plan-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/tensor_network_plan.rs
+[metric-wires-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/metric_wires.rs
+[network-execute-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/network_execute/
+[algebra-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/explicit_algebra.rs
+[matrix-invariants-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/exact_matrix_invariants.rs
+[matrix-market-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/matrix_market.rs
+[network-execute-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/tensor_network_execute.rs
+[prime-field-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/explicit/struct.PrimeField.html
+[einsum-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/einsum/
+[placement-interchange-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/expression/placement_interchange/
+[prime-field-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/prime_field_linear_algebra.rs
+[sparse-network-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/sparse_network_execute.rs
+[einsum-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/einsum_network.rs
+[placement-interchange-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/placement_interchange.rs
 [Contributing]: https://github.com/uberfap/tensor-geometry/blob/main/CONTRIBUTING.md
 [issue tracker]: https://github.com/uberfap/tensor-geometry/issues
 [reference]: https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026
 [license]: https://github.com/uberfap/tensor-geometry/blob/main/LICENSE
+[big-integer-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/bigint/
+[modular-reconstruction-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/modular_reconstruction/
+[big-integer-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/bounded_big_integer.rs
+[modular-reconstruction-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/modular_reconstruction.rs
+[sparse-einsum-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/sparse_einsum_network.rs
+[sparsity-aware-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/sparsity_aware_network.rs
+[linear-algebra-certificate-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/linear_algebra_certificate.rs
+[rank-certificate-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/rank_certificate.rs
