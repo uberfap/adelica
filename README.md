@@ -4,13 +4,17 @@
 [![CI](https://github.com/uberfap/tensor-geometry/actions/workflows/ci.yml/badge.svg)](https://github.com/uberfap/tensor-geometry/actions/workflows/ci.yml)
 [![License MIT](https://img.shields.io/badge/license-MIT-black)](https://github.com/uberfap/tensor-geometry/blob/main/LICENSE)
 
-**Exact tensor ranks, planar cut analysis, and placement certificates in Rust**
+**Exact tensor algebra, planar cut analysis, and placement certificates in Rust**
 
-Compute the rank of an explicit dense or sparse tensor across a partition.
-Or describe a tensor by the indices its sites share, then compute exact ranks
-and counts without constructing its entries. For supported planar models,
-estimate spectral costs, enclose cut integrals, and verify how close a proposed
-placement is to optimal.
+Slice, reshape, and contract signed dense or sparse tensors. Compute exact
+bipartition rank profiles and solve linear systems over ℚ, F₂, and F₃.
+Plan tensor-network contractions from dimensions alone, or analyze
+distance-weighted wires on a finite metric.
+
+For shared-index tensors, compute ranks and counts without constructing
+entries. The supported planar models also let you estimate spectral costs,
+enclose cut integrals, and certify how close a proposed placement is to
+optimal.
 
 [API docs] · [Interactive project page] · [Runnable examples] · [Changelog]
 
@@ -19,18 +23,35 @@ placement is to optimal.
 Latest stable:
 
 ```sh
-cargo add tensor-geometry@=0.7.0
+cargo add tensor-geometry@=0.8.0
 ```
 
 Requires Rust **1.85** or later. No production dependencies or unsafe Rust.
 The Cargo package is `tensor-geometry` and the Rust import is `tensor_geometry`.
 Versions published under the old name remain in the [adelica release archive].
 
-To test the 0.8.0 release candidate once published, pin it explicitly:
+## Quick start: slice and contract a tensor
 
-```sh
-cargo add tensor-geometry@=0.8.0-rc.1
+Take the first two columns of a signed matrix and contract them against a
+weight vector. The product is summed exactly along the paired axes, with one
+result per input row.
+
+```rust
+use tensor_geometry::explicit::{AxisSelection, DenseTensor, Limits};
+
+let limits = Limits::default();
+let data = DenseTensor::new(&[2, 3], &[1, 2, 9, 3, 4, 8], limits).unwrap();
+let cols = [AxisSelection::All, AxisSelection::Range { start: 0, end: 2 }];
+let selected = data.slice(&cols, limits).unwrap();
+let weights = DenseTensor::new(&[2], &[5, -1], limits).unwrap();
+let result = selected.contract(&weights, &[(1, 0)], limits).unwrap();
+
+assert_eq!(result.shape().extents(), &[2]);
+assert_eq!(result.entries(), &[3, 11]);
 ```
+
+See the [slicing][indexing-example] and [contraction][contraction-example]
+examples for sparse storage, fixed-axis selection, and row-major reshape.
 
 ## Quick start: exact rank, two fields
 
@@ -52,6 +73,11 @@ assert_eq!(matrix.rank(Field::F2, limits).unwrap(), 2);
 
 | If you want to… | Start with | Try `cargo run --locked --example …` |
 | --- | --- | --- |
+| Slice, reshape, or contract a dense or sparse tensor | [`explicit`][explicit-api] | [`explicit_indexing`][indexing-example], [`explicit_contraction`][contraction-example] |
+| Compute a tensor's cut ranks or their min/max | [`explicit`][explicit-api] | [`explicit_rank_profile`][rank-profile-example] |
+| Solve a system or find its nullspace basis | [`explicit`][explicit-api] | [`linear_solve`][linear-solve-example] |
+| Compare tensor-network contraction orders without allocating entries | [`network_plan`][network-plan-api] | [`tensor_network_plan`][network-plan-example] |
+| Measure and compare weighted wires on a finite metric | [`metric_wires`][metric-wires-api] | [`metric_wires`][metric-wires-example] |
 | Flatten an explicit tensor and compute its exact rank | [`explicit`][explicit-api] | `explicit_flattening` |
 | Reduce a sparse matrix before exact elimination | [`sparse_rank`][sparse-api] | `automatic_sparse_rank` |
 | Compute ranks and counts without materializing entries | `TensorProduct` or an [`expression::Arena`][expression-api] | `expression_triangle` |
@@ -59,7 +85,7 @@ assert_eq!(matrix.rank(Field::F2, limits).unwrap(), 2);
 | Measure planar cuts or explain a spectral gap | [Planar analysis](#planar-cuts-and-certified-geometry) | `certified_cut_mass`, `certified_planar_rank`, `explain_spectral_gap` |
 | Check or improve a proposed anchored placement | [Placement certificates](#placement-certificates-and-search) | `placement_gap`, `multi_site_search`, `automatic_wire_lower` |
 
-## New in 0.7.0
+## Placement and cut workflows added in 0.7.0
 
 | Workflow | API and guarantee |
 | --- | --- |
@@ -499,27 +525,26 @@ optimizer is not a distinct-site attaining placement.
   total process memory. Read each API's limits and whether it returns
   a valid open bracket, a best checked candidate or a typed error.
 
-## 0.8.0 release candidate: general tensor workflows
+## New in 0.8.0: exact tensor workflows
 
-These six opt-in workflows are included in 0.8.0-rc.1, not in the published
-0.7.0 stable crate or its source tag. The table's example commands run from the
-candidate checkout.
+Run the linked examples with `cargo run --locked --example NAME` from the
+0.8.0 source checkout. These workflows are available in the stable crate.
 
-| Task | Run from the checkout | What the result means |
+| Task | Example | Exact guarantee and scope |
 | --- | --- | --- |
-| Slice or reshape an explicit tensor | `cargo run --locked --example explicit_indexing` | Select whole axes, half-open ranges, or fixed coordinates; reshape preserves row-major order and does not densify sparse data. |
-| Contract two explicit tensors | `cargo run --locked --example explicit_contraction` | Sum exact signed products across paired axes, with checked output and scratch limits. |
-| Profile explicit cut ranks | `cargo run --locked --example explicit_rank_profile` | Compute every cut rank or only the extrema over ℚ, F₂, or F₃ under a shared work budget. |
-| Solve an exact linear system | `cargo run --locked --example linear_solve` | Find a particular solution and kernel basis, or prove inconsistency, over ℚ, F₂, or F₃. |
-| Plan tensor-network contractions | `cargo run --locked --example tensor_network_plan` | Compare exact dense operation counts and peak single-tensor entries for replayable orders; the greedy order is not guaranteed optimal. |
-| Analyze weighted wires on a finite metric | `cargo run --locked --example metric_wires` | Compare distance-weighted costs and compute cut ranks for products of independent two-site power-of-two wires. |
+| Slice and reshape an explicit tensor | [`explicit_indexing`][indexing-example] | Keep whole axes, nonempty half-open ranges, or fixed coordinates. Reshape preserves row-major order; neither operation densifies sparse data. |
+| Contract two explicit tensors | [`explicit_contraction`][contraction-example] | Sum signed products across paired axes. Successful results contain exact `i64` coefficients; overflow or exhausted limits are typed errors. |
+| Profile explicit cut ranks | [`explicit_rank_profile`][rank-profile-example] | Compute the ranks of proper bipartitions or just their extrema over ℚ, F₂, or F₃, under one shared work budget. |
+| Solve an exact linear system | [`linear_solve`][linear-solve-example] | Return a particular solution and nullspace basis, or prove inconsistency, over ℚ, F₂, or F₃. |
+| Plan tensor-network contractions | [`tensor_network_plan`][network-plan-example] | From dimensions alone, count dense arithmetic operations and peak entries in a single tensor for a checked order. Greedy planning does not guarantee a globally optimal order. |
+| Analyze weighted wires on a finite metric | [`metric_wires`][metric-wires-example] | Compare distance-weighted costs and compute cut ranks for products of independent two-site power-of-two wires. |
 
 ## Run locally
 
-Run the stable examples from the 0.7.0 source checkout:
+Run the stable examples from the 0.8.0 source checkout:
 
 ```sh
-git clone --branch v0.7.0 https://github.com/uberfap/tensor-geometry.git
+git clone --branch v0.8.0 https://github.com/uberfap/tensor-geometry.git
 cd tensor-geometry
 cargo test --locked
 cargo run --locked --example explicit_flattening
@@ -540,23 +565,31 @@ OpenAI, [*Arithmetic tensor geometry*][reference] (December 11, 2026).
 tensor-geometry is an independent implementation of selected definitions.
 [MIT][license] © 2026 uberfap.
 
-[API docs]: https://docs.rs/tensor-geometry/0.7.0/tensor_geometry/
+[API docs]: https://docs.rs/tensor-geometry/0.8.0/tensor_geometry/
 [Interactive project page]: https://uberfap.github.io/tensor-geometry/
-[Runnable examples]: https://github.com/uberfap/tensor-geometry/tree/v0.7.0/examples
-[Changelog]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/CHANGELOG.md
+[Runnable examples]: https://github.com/uberfap/tensor-geometry/tree/v0.8.0/examples
+[Changelog]: https://github.com/uberfap/tensor-geometry/blob/v0.8.0/CHANGELOG.md
 [adelica release archive]: https://crates.io/crates/adelica/versions
-[explicit-api]: https://docs.rs/tensor-geometry/0.7.0/tensor_geometry/explicit/
-[sparse-api]: https://docs.rs/tensor-geometry/0.7.0/tensor_geometry/sparse_rank/
-[expression-api]: https://docs.rs/tensor-geometry/0.7.0/tensor_geometry/expression/
-[multi-site]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/docs/multisite-placement-search.md
-[sparse-auto]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/docs/automatic-sparse-rank.md
-[planar-integral]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/docs/certified-planar-rank-integral.md
-[terminals]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/docs/terminal-minimum-rank.md
-[wire-lower]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/docs/automatic-wire-lower.md
-[cut-mass]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/docs/certified-cut-mass.md
-[kappa]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/docs/research/planar-kappa-reference.md
-[certificates]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/docs/anchored-certificates.md
-[single-site]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/docs/placement-search.md
+[explicit-api]: https://docs.rs/tensor-geometry/0.8.0/tensor_geometry/explicit/
+[sparse-api]: https://docs.rs/tensor-geometry/0.8.0/tensor_geometry/sparse_rank/
+[expression-api]: https://docs.rs/tensor-geometry/0.8.0/tensor_geometry/expression/
+[multi-site]: https://github.com/uberfap/tensor-geometry/blob/v0.8.0/docs/multisite-placement-search.md
+[sparse-auto]: https://github.com/uberfap/tensor-geometry/blob/v0.8.0/docs/automatic-sparse-rank.md
+[planar-integral]: https://github.com/uberfap/tensor-geometry/blob/v0.8.0/docs/certified-planar-rank-integral.md
+[terminals]: https://github.com/uberfap/tensor-geometry/blob/v0.8.0/docs/terminal-minimum-rank.md
+[wire-lower]: https://github.com/uberfap/tensor-geometry/blob/v0.8.0/docs/automatic-wire-lower.md
+[cut-mass]: https://github.com/uberfap/tensor-geometry/blob/v0.8.0/docs/certified-cut-mass.md
+[kappa]: https://github.com/uberfap/tensor-geometry/blob/v0.8.0/docs/research/planar-kappa-reference.md
+[certificates]: https://github.com/uberfap/tensor-geometry/blob/v0.8.0/docs/anchored-certificates.md
+[single-site]: https://github.com/uberfap/tensor-geometry/blob/v0.8.0/docs/placement-search.md
+[network-plan-api]: https://docs.rs/tensor-geometry/0.8.0/tensor_geometry/network_plan/
+[metric-wires-api]: https://docs.rs/tensor-geometry/0.8.0/tensor_geometry/metric_wires/
+[indexing-example]: https://github.com/uberfap/tensor-geometry/blob/v0.8.0/examples/explicit_indexing.rs
+[contraction-example]: https://github.com/uberfap/tensor-geometry/blob/v0.8.0/examples/explicit_contraction.rs
+[rank-profile-example]: https://github.com/uberfap/tensor-geometry/blob/v0.8.0/examples/explicit_rank_profile.rs
+[linear-solve-example]: https://github.com/uberfap/tensor-geometry/blob/v0.8.0/examples/linear_solve.rs
+[network-plan-example]: https://github.com/uberfap/tensor-geometry/blob/v0.8.0/examples/tensor_network_plan.rs
+[metric-wires-example]: https://github.com/uberfap/tensor-geometry/blob/v0.8.0/examples/metric_wires.rs
 [Contributing]: https://github.com/uberfap/tensor-geometry/blob/main/CONTRIBUTING.md
 [issue tracker]: https://github.com/uberfap/tensor-geometry/issues
 [reference]: https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026
