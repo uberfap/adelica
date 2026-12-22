@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.0 — 2026-12-22
+
+Promote the verified release candidate's Rust source unchanged. Existing
+defaults, Rust 1.85 support, zero production dependencies and no unsafe Rust
+remain unchanged.
+
+- Add checked elementwise addition, subtraction, multiplication and scaling
+  for dense and sparse explicit signed tensors without densifying sparse data.
+- Compute bounded exact determinants and inverses of square integral matrices
+  over ℚ, F₂ and F₃, distinguishing singularity from arithmetic and limit errors.
+- Read bounded Matrix Market coordinate integer and pattern data, including
+  lower-triangle symmetric input, and emit canonical integer coordinate text.
+- Execute labeled dense signed tensor networks with greedy or replay-checked
+  schedules, cumulative execution limits, and canonical open-axis order.
+
 ## 0.9.0-rc.1 — 2026-12-22
 
 Release candidate for four exact matrix and tensor-network workflows. Existing
