@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.12.0 — 2026-12-22
+
+Promote the verified candidate source, tests, and executable examples
+unchanged. Existing defaults, Rust 1.85 support, zero production
+dependencies and no unsafe Rust remain unchanged.
+
+### Added
+
+- Compute bounded integer Smith normal form and independently replay the
+  elementary row and column operations.
+- Derive p-adic rank and optimal error profiles from verified Smith factors,
+  and construct minimum-rank congruent integral lifts for a supplied modulus.
+- Construct and replay minimal exact prime-field tensor trains in the
+  supplied axis order, and test general tree bond capacities.
+- Analyze linear-code indicator tensors, construct fixed-order minimal-state
+  trellises, and replay membership or export signed sparse network factors.
+- Compute signed exterior basis products and exact grouped determinant tensor
+  cut ranks with optional bounded sparse materialization.
+- Bound hypergraph approximation cut ranks under two supplied error
+  hypotheses, without materializing the reference tensor or checking a
+  proposed decomposition.
+
+### Verification and compatibility
+
+- Add adversarial tests for bounded integer arithmetic used by Smith replay.
+- Add released placement and linear-algebra certificate fixtures and mutation
+  tests without changing either version 1 format.
+
 ## 0.12.0-rc.1 — 2026-12-22
 
 Release candidate for six exact algebra and tensor-network workflows.

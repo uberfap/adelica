@@ -26,9 +26,9 @@ Naming and documentation housekeeping is separate: the placement-certificate for
 
 ## 0.12.0: exact algebra and tensor-network workflows
 
-The six features below are implemented and checked in [integration PR #241](https://github.com/uberfap/tensor-geometry/pull/241). They are the scope of the 0.12.0 release candidate, not stable 0.11.0. Candidate validation and stable promotion have separate gates: exact Linux and Windows CI, package and clean registry installation checks, and source parity at promotion.
+[0.12.0](https://github.com/uberfap/tensor-geometry/releases/tag/v0.12.0) promotes the six features from [integration PR #241](https://github.com/uberfap/tensor-geometry/pull/241) without changing the source, tests, or executable examples verified in [0.12.0-rc.1](https://github.com/uberfap/tensor-geometry/releases/tag/v0.12.0-rc.1). The candidate passed the [trusted release workflow](https://github.com/uberfap/tensor-geometry/actions/runs/51097960266) and all nineteen packaged README examples on clean Linux and Windows registry installs. Stable promotion is gated separately on its exact Linux and Windows checks and registry provenance.
 
-| Feature | What the candidate implements | Volume I reference | Implementation |
+| Feature | What 0.12.0 implements | Volume I reference | Implementation |
 | --- | --- | --- | --- |
 | Smith normal form and operation replay | Compute exact integral invariant factors and independently replay checked row and column operations. | Theorem 11.4 | [#236](https://github.com/uberfap/tensor-geometry/pull/236) |
 | p-adic profiles and congruent integral lifts | Use verified Smith data for exact valuations, symbolic optimal errors and bounded minimum-rank lifts modulo a supplied integer. No modulus factorization. | Proposition 11.8; Corollaries 11.10 and 11.11 | [#240](https://github.com/uberfap/tensor-geometry/pull/240) |
