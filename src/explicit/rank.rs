@@ -33,12 +33,15 @@ impl DenseMatrix {
     /// overflow is reported separately from resource exhaustion and never
     /// substitutes a finite-field answer.
     pub fn rank(&self, field: Field, limits: Limits) -> Result<usize, Error> {
+        self.rank_budgeted(field, &mut Budget::new(limits))
+    }
+
+    pub(super) fn rank_budgeted(&self, field: Field, budget: &mut Budget) -> Result<usize, Error> {
         let (rows, cols) = self.dimensions();
-        let mut budget = Budget::new(limits);
-        let mut scratch = Scratch::new(rows, cols, field, &mut budget)?;
+        let mut scratch = Scratch::new(rows, cols, field, budget)?;
         budget.work(self.entries().len())?;
         scratch.copy_dense(self.entries(), cols);
-        scratch.eliminate(rows, cols, &mut budget)
+        scratch.eliminate(rows, cols, budget)
     }
 }
 
@@ -51,9 +54,12 @@ impl SparseMatrix {
     /// admitted under the entry and byte limits before elimination; no
     /// unbounded sparse fill-in is attempted.
     pub fn rank(&self, field: Field, limits: Limits) -> Result<usize, Error> {
+        self.rank_budgeted(field, &mut Budget::new(limits))
+    }
+
+    pub(super) fn rank_budgeted(&self, field: Field, budget: &mut Budget) -> Result<usize, Error> {
         let (_, cols) = self.dimensions();
         let entries = self.entries();
-        let mut budget = Budget::new(limits);
         budget.entries(entries.len())?;
         budget.work(entries.len())?;
         let live = entries.iter().filter(|x| !field.is_zero(x.1)).count();
@@ -80,7 +86,7 @@ impl SparseMatrix {
             return Ok(rows.len().min(columns.len()));
         }
 
-        let mut scratch = Scratch::new(rows.len(), columns.len(), field, &mut budget)?;
+        let mut scratch = Scratch::new(rows.len(), columns.len(), field, budget)?;
         budget.work(entries.len())?;
         // Reserve logarithmic search work before looking up coordinates.
         budget.sort_work(live)?;
@@ -94,7 +100,7 @@ impl SparseMatrix {
                 scratch.set(r, c, columns.len(), value);
             }
         }
-        scratch.eliminate(rows.len(), columns.len(), &mut budget)
+        scratch.eliminate(rows.len(), columns.len(), budget)
     }
 }
 
