@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.13.0 — 2026-12-22
+
+Promote the verified candidate unchanged in source, tests and executable
+examples. Rust 1.85 support, zero production dependencies, no unsafe Rust,
+existing signed tensor defaults and certificate formats are unchanged.
+
+### Added
+
+- Store canonical unsigned residues in checked dense and sparse tensors
+  over validated prime fields, including primes larger than `i64::MAX`.
+  Convert signed tensor entries by explicitly reducing them in the field.
+- Contract pairs and run labeled networks or restricted explicit-output
+  einsum with exact modular arithmetic and resource limits. Sparse
+  execution joins stored entries and omits coefficients that cancel to zero.
+- Add a runnable example that verifies an exact inverse and solver
+  residues through prime-field tensor contraction.
+
+### Scope
+
+All operands in a network use the same field and storage kind. The
+sparse planner still uses dense-model shape and operation-count estimates,
+even though its numeric execution does not densify. General rational tensor execution
+and mixed-storage networks are not included.
+
 ## 0.13.0-rc.1 — 2026-12-22
 
 Release candidate for bounded exact prime-field tensor execution.
