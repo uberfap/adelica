@@ -94,7 +94,7 @@ let sparse = notation.execute_prime_sparse(
 ).unwrap();
 assert_eq!(sparse.tensor.get(&[]).unwrap(), 0);
 assert!(sparse.tensor.entries().is_empty());
-assert_eq!(sparse.joined_products, 2);
+assert_eq!(sparse.multiplied_pairs, 2);
 ```
 
 Use dense or sparse labeled execution for checked greedy, supplied, or
@@ -104,8 +104,8 @@ field and storage kind. There is no rational tensor execution, mixed
 storage, or implicit coercion; repeated indices within one input,
 indices on more than two terms, and broadcasting are outside the einsum
 grammar. Sparse numeric joins do not densify, but the planner still
-requires representable dense-model shape estimates. A work or allocation
-limit returns an error, not a partial tensor.
+requires representable dense-model shape and operation-count estimates.
+A work or allocation limit returns an error, not a partial tensor.
 
 ## Quick start: certify a congruent integral lift
 

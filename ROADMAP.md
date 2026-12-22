@@ -50,7 +50,7 @@ residues over a validated `PrimeField`. Exact pair contractions, labeled
 networks and restricted explicit-output einsum run within explicit resource
 limits. The executable example checks both an inverse and solver residues
 over a prime larger than `i64::MAX`. Numeric sparse execution does not
-densify; the planner still uses dense-model shape estimates.
+densify; the planner still uses dense-model shape and operation-count estimates.
 
 Stable remains 0.12.0 during candidate validation. Rational tensor execution,
 mixed fields or mixed storage, and changes to existing certificate formats
