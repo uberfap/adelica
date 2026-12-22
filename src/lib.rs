@@ -18,6 +18,7 @@ pub mod planar_kappa;
 pub use geometry::{Point, convex_hull};
 mod min_cut;
 pub use min_cut::{MinCutError, MinCutLimits};
+pub mod network_plan;
 mod placement_scale;
 pub use placement_scale::diameter;
 mod placement_transport;
