@@ -13,6 +13,7 @@ mod prime_field;
 mod rank;
 pub mod rank_certificate;
 mod rank_profile;
+mod smith_normal_form;
 mod storage;
 
 pub(crate) use storage::Budget as ExecutionBudget;
@@ -30,6 +31,10 @@ pub use prime_field::{
 pub use rank::Field;
 pub use rank_profile::{
     BipartitionRank, RankProfile, RankProfileError, RankProfileExtrema, RankProfileLimits,
+};
+pub use smith_normal_form::{
+    SmithNormalForm, SmithNormalFormError, SmithNormalFormLimits, SmithNormalFormResource,
+    SmithOperation, SmithOperationAxis,
 };
 pub use storage::algebra::AlgebraError;
 pub use storage::contraction::{ContractionError, ContractionSide};
