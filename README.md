@@ -14,9 +14,10 @@ planner can suggest an order for labeled sparse tensors.
 
 Compute exact matrix ranks, determinants, inverses, and solutions over ℚ
 or a validated prime field, and exchange integer and pattern data through
-Matrix Market coordinate text. Prime-field matrix operations are separate
-from signed tensor contraction. For larger exact values, use bounded signed
-integers or reconstruct an integer, fraction, or determinant from residues
+Matrix Market coordinate text. The 0.13.0 release candidate adds a separate
+path for exact dense and sparse tensor networks over a single validated
+prime field. Signed tensor operations are unchanged. For larger exact values,
+use bounded signed integers or reconstruct an integer, fraction, or determinant from residues
 when a sufficient bound is available. Verify linear-system or rank claims
 independently when you already have witnesses.
 
@@ -45,6 +46,66 @@ cargo add tensor-geometry@=0.12.0
 Requires Rust **1.85** or later. No production dependencies or unsafe Rust.
 The Cargo package is `tensor-geometry` and the Rust import is `tensor_geometry`.
 Versions published under the old name remain in the [adelica release archive].
+
+## Preview: exact prime-field tensor execution
+
+The release candidate uses a separate storage and execution path for
+field-valued coefficients. Install it explicitly to run this section:
+
+```sh
+cargo add tensor-geometry@=0.13.0-rc.1
+```
+
+[Prime-field tensor guide][prime-tensor-guide] ·
+[Runnable inverse and solver example][prime-tensor-example]
+
+`PrimeDenseTensor` stores row-major residues; `PrimeSparseTensor` stores
+nonzero residues at sorted flat offsets. Both accept canonical `u64`
+coefficients in a validated `PrimeField`, even when the prime exceeds
+`i64::MAX`. Use `from_signed` for explicit reduction rather than passing
+signed coefficients to a residue constructor.
+
+In this example, the scalar dot product over F₇ is zero because
+`2 × 3 + 3 × 5 = 21`. Dense pair contraction stores the scalar zero;
+sparse einsum represents the same scalar by omitting the canceled entry:
+
+```rust
+use tensor_geometry::{
+    einsum::{EinsumNetwork, EinsumParseLimits},
+    explicit::{Limits, PrimeField, prime_tensor::PrimeDenseTensor},
+    network_execute::{SparseNetworkLimits, SparseNetworkOrder},
+};
+
+let limits = Limits::default();
+let field = PrimeField::new(7).unwrap();
+let left = PrimeDenseTensor::new(field, &[2], &[2, 3], limits).unwrap();
+let right = PrimeDenseTensor::new(field, &[2], &[3, 5], limits).unwrap();
+
+let dense = left.contract(&right, &[(0, 0)], limits).unwrap();
+assert_eq!(dense.entries(), &[0]);
+
+let left_sparse = left.to_sparse(limits).unwrap();
+let right_sparse = right.to_sparse(limits).unwrap();
+let notation = EinsumNetwork::parse("i,i->", &[&[2], &[2]], EinsumParseLimits::default()).unwrap();
+let sparse = notation.execute_prime_sparse(
+    &[&left_sparse, &right_sparse],
+    SparseNetworkOrder::Greedy,
+    SparseNetworkLimits::default(),
+).unwrap();
+assert_eq!(sparse.tensor.get(&[]).unwrap(), 0);
+assert!(sparse.tensor.entries().is_empty());
+assert_eq!(sparse.multiplied_pairs, 2);
+```
+
+Use dense or sparse labeled execution for checked greedy, supplied, or
+saved contraction orders. Restricted explicit-output einsum instead
+preserves the written output order. All operands must share the same
+field and storage kind. There is no rational tensor execution, mixed
+storage, or implicit coercion; repeated indices within one input,
+indices on more than two terms, and broadcasting are outside the einsum
+grammar. Sparse numeric joins do not densify, but the planner still
+requires representable dense-model shape and operation-count estimates.
+A work or allocation limit returns an error, not a partial tensor.
 
 ## Quick start: certify a congruent integral lift
 
@@ -245,6 +306,7 @@ assert_eq!(matrix.rank(Field::F2, limits).unwrap(), 2);
 
 | If you want to… | Start with | Try `cargo run --locked --example …` |
 | --- | --- | --- |
+| Contract exact dense or sparse tensors over a chosen prime (release candidate) | [Prime-field tensor guide][prime-tensor-guide] | [`prime_tensor_execution`][prime-tensor-example] |
 | Find and independently check integral Smith invariant factors | [`SmithNormalForm`](https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/explicit/struct.SmithNormalForm.html) | [`smith_normal_form`](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/smith_normal_form.rs) |
 | Compute p-adic ranks or a minimum-rank congruent integral lift | [`congruent_rank`](https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/explicit/congruent_rank/) | [`congruent_rank`](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/congruent_rank.rs) |
 | Construct or replay a prime-field tensor train and check tree capacities | [`prime_tensor_train`](https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/explicit/prime_tensor_train/) | [`prime_tensor_train`](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/prime_tensor_train.rs) |
@@ -797,16 +859,6 @@ see [Contributing] and the [issue tracker].
 To migrate an older adelica project, update the Cargo package name to
 `tensor-geometry` and Rust imports from `adelica::` to `tensor_geometry::`.
 
-## In development: explicit prime-field tensor execution
-
-The development checkout adds canonical unsigned dense and sparse tensor
-storage over a validated prime field, exact paired and labeled network
-contraction, and explicit einsum integration. The [prime-field tensor
-guide](docs/prime-tensor-execution.md) and
-`cargo run --locked --example prime_tensor_execution` show how to replay
-full-width inverse and solver residues through a tensor network. Existing
-signed tensor execution is unchanged. This API is not in stable 0.12.0.
-
 ## Mathematical references
 
 Both volumes of *Arithmetic Tensor Geometry* are AI-authored, credited to
@@ -826,6 +878,8 @@ not independently validate the volumes' main research results.
 
 [MIT][license] © 2026 uberfap.
 
+[prime-tensor-guide]: https://github.com/uberfap/tensor-geometry/blob/v0.13.0-rc.1/docs/prime-tensor-execution.md
+[prime-tensor-example]: https://github.com/uberfap/tensor-geometry/blob/v0.13.0-rc.1/examples/prime_tensor_execution.rs
 [API docs]: https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/
 [Interactive project page]: https://uberfap.github.io/tensor-geometry/
 [Runnable examples]: https://github.com/uberfap/tensor-geometry/tree/v0.12.0/examples
