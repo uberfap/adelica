@@ -707,6 +707,16 @@ current stable source checkout. These workflows remain available in 0.11.0.
 | Plan tensor-network contractions | [`tensor_network_plan`][network-plan-example] | From dimensions alone, count dense arithmetic operations and peak entries in a single tensor for a checked order. Greedy planning does not guarantee a globally optimal order. |
 | Analyze weighted wires on a finite metric | [`metric_wires`][metric-wires-example] | Compare distance-weighted costs and compute cut ranks for products of independent two-site power-of-two wires. |
 
+## Development checkout: congruent lifts and finite-place ranks
+
+This workflow is not part of the published 0.11.0 crate. Use verified Smith
+factors to compute the least rational rank of an integral lift modulo a
+supplied integer, or query exact prime valuations and finite-place errors.
+The optional dense lift replays checked integer operations and verifies the
+resulting congruence. It uses no modulus factorization or general p-adic
+solver. See the [congruent-rank guide](docs/congruent-rank.md) and run
+`cargo run --locked --example congruent_rank` from this checkout.
+
 ## Run locally
 
 Run the stable examples from the 0.11.0 source checkout:
