@@ -183,12 +183,18 @@ fn externally_authored_golden_v1_has_exact_bound_and_canonical_round_trip() {
     let decoded = decode_placement_certificate(problem, EXTERNAL, limits).unwrap();
     assert!(decoded.free_sites.is_empty());
     assert_eq!(decoded.components.len(), 1);
+    let body = EXTERNAL.strip_prefix("tg-placement").unwrap();
+    let canonical = format!("tensor-geometry-placement{body}");
     assert_eq!(
         encode_placement_certificate(problem, &decoded.components, &decoded.free_sites, limits)
             .unwrap(),
-        EXTERNAL
+        canonical
     );
     let verified = replay_placement_certificate(problem, EXTERNAL, limits).unwrap();
+    assert_eq!(
+        replay_placement_certificate(problem, &canonical, limits).unwrap(),
+        verified
+    );
     assert_eq!(
         (verified.lower, verified.upper, verified.gap_bound),
         (Q::integer(4), Q::integer(4), Q::ZERO)
@@ -431,6 +437,35 @@ fn parser_is_not_a_verifier_and_has_no_claimed_endpoint_fields() {
 }
 
 #[test]
+fn format_names_are_case_sensitive_and_share_one_version() {
+    let limits = Limits::default();
+    let (arena, root, anchors) = two_anchor();
+    let problem = Problem {
+        arena: &arena,
+        root,
+        anchors: &anchors,
+        domain: PlacementDomain::Distinct,
+    };
+    for text in ["tensor-geometry-placement 2", "tg-placement 2"] {
+        assert!(matches!(
+            decode_placement_certificate(problem, text, limits),
+            Err(Error::UnsupportedVersion(2))
+        ));
+    }
+    for text in [
+        "Tensor-geometry-placement 1",
+        "TG-placement 1",
+        "tensor-geometry-placement-other 1",
+        "tensor-geometry-linear-algebra 1",
+    ] {
+        assert!(matches!(
+            decode_placement_certificate(problem, text, limits),
+            Err(Error::Malformed { token: 0 })
+        ));
+    }
+}
+
+#[test]
 fn malformed_tokens_and_limits_refuse_untrusted_sizes() {
     let limits = Limits::default();
     let (arena, root, anchors) = two_anchor();
@@ -440,10 +475,6 @@ fn malformed_tokens_and_limits_refuse_untrusted_sizes() {
         anchors: &anchors,
         domain: PlacementDomain::Distinct,
     };
-    assert!(matches!(
-        decode_placement_certificate(problem, "tg-placement 2", limits),
-        Err(Error::UnsupportedVersion(2))
-    ));
     let first = "components 1 1 1 1 1 2";
     for altered in [
         EXTERNAL.replace(first, "components 1 01 1 1 1 2"),
