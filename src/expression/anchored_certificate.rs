@@ -608,7 +608,10 @@ pub fn verify_anchored_lower_bound(
 
 mod replay;
 pub use replay::{
+    MultiSiteSearchError, MultiSiteSearchOptions, MultiSiteSearchResult, MultiSiteSearchStop,
     PlacementDomain, PlacementReplayError, RationalFreeSite, SingleSiteSearchError,
     SingleSiteSearchOptions, SingleSiteSearchResult, SingleSiteSearchStop, VerifiedPlacementGap,
-    search_anchored_single_site_gap, verify_anchored_placement_gap,
+    search_anchored_multi_site_gap, search_anchored_single_site_gap, verify_anchored_placement_gap,
 };
+
+pub(super) mod automatic_wire;

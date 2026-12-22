@@ -924,3 +924,230 @@ fn replay_rejects_a_second_reachable_counted_block() {
     );
     assert!(matches!(outcome, Err(PlacementReplayError::Unsupported(node)) if node == outer));
 }
+
+fn three_wire_fixture() -> (Arena, NodeId, [SiteId; 2], [Anchor; 2], [Component; 1]) {
+    let mut arena = Arena::new(vec![p(0., 0.), p(2., 2.), p(4., -2.), p(6., 0.)]).unwrap();
+    let sites = std::array::from_fn(|i| arena.site(i).unwrap());
+    let [a, b, c, d] = sites;
+    let all = arena.placement(&sites).unwrap();
+    let mut nodes = Vec::new();
+    let mut children = Vec::new();
+    for [left, right] in [[a, b], [b, c], [c, d]] {
+        let wire = arena.placement(&[left, right]).unwrap();
+        let node = arena
+            .push(
+                wire,
+                Op::Diagonal {
+                    cardinality: NonZeroU32::new(2).unwrap(),
+                },
+            )
+            .unwrap();
+        let lift = arena.push(all, Op::Lift { child: node }).unwrap();
+        nodes.push(Local::Diagonal {
+            node,
+            log2_lower: Q::ONE,
+            arcs: axis(right, left),
+        });
+        nodes.push(Local::Deterministic(lift));
+        children.push(lift);
+    }
+    let root = arena.push(all, Op::Product { children }).unwrap();
+    nodes.push(Local::Deterministic(root));
+    (
+        arena,
+        root,
+        [b, c],
+        [
+            Anchor {
+                site: a,
+                point: [Q::ZERO; 2],
+            },
+            Anchor {
+                site: d,
+                point: [Q::integer(6), Q::ZERO],
+            },
+        ],
+        [Component {
+            weight: Q::ONE,
+            nodes,
+        }],
+    )
+}
+
+#[test]
+fn multi_site_search_moves_both_sites_and_replays_the_full_assignment() {
+    use std::num::NonZeroUsize;
+    use tensor_geometry::expression::{
+        MultiSiteSearchOptions, MultiSiteSearchStop, PlacementDomain, RationalFreeSite,
+        search_anchored_multi_site_gap, verify_anchored_placement_gap,
+    };
+    let (arena, root, [b, c], anchors, lower) = three_wire_fixture();
+    let initial = [
+        RationalFreeSite {
+            site: b,
+            point: [Q::integer(2), Q::integer(2)],
+        },
+        RationalFreeSite {
+            site: c,
+            point: [Q::integer(4), Q::integer(-2)],
+        },
+    ];
+    let options = MultiSiteSearchOptions {
+        step: Q::ONE,
+        max_evaluations: NonZeroUsize::new(64).unwrap(),
+        domain: PlacementDomain::Distinct,
+        limits: Limits::default(),
+    };
+    let search = |initial: &[RationalFreeSite], budget| {
+        search_anchored_multi_site_gap(
+            &arena,
+            root,
+            &anchors,
+            &lower,
+            initial,
+            MultiSiteSearchOptions {
+                max_evaluations: NonZeroUsize::new(budget).unwrap(),
+                ..options
+            },
+        )
+        .unwrap()
+    };
+    let first = search(&initial, 1);
+    assert_eq!(first.stop, MultiSiteSearchStop::EvaluationLimit);
+    assert_eq!(first.placement.as_slice(), &initial);
+    assert_eq!(first.evaluations, 1);
+    assert!(first.verified.gap_bound.numerator() > 0);
+    let partial = search(&initial, 5);
+    assert_eq!(partial.stop, MultiSiteSearchStop::EvaluationLimit);
+    assert_eq!(partial.evaluations, 5);
+    assert_ne!(partial.placement.as_slice(), &initial);
+    assert!(partial.verified.gap_bound.numerator() > 0);
+    let replay = |placement: &[RationalFreeSite]| {
+        verify_anchored_placement_gap(
+            &arena,
+            root,
+            &anchors,
+            &lower,
+            placement,
+            options.domain,
+            options.limits,
+        )
+        .unwrap()
+    };
+    assert_eq!(partial.verified, replay(&partial.placement));
+    let attained = search(&initial, 64);
+    // Any polygonal path between the anchors costs at least their distance 6;
+    // a strictly ordered horizontal placement of both sites realizes it.
+    assert_eq!(attained.stop, MultiSiteSearchStop::ProvedAttainment);
+    assert_eq!(attained.verified.lower, Q::integer(6));
+    assert_eq!(attained.verified.upper, Q::integer(6));
+    assert_eq!(attained.verified.gap_bound, Q::ZERO);
+    let [x, y] = attained.placement.as_slice() else {
+        panic!("one checked assignment per free site");
+    };
+    assert_eq!([x.site, y.site], [b, c]);
+    assert_eq!([x.point[1], y.point[1]], [Q::ZERO; 2]);
+    assert_eq!(attained.verified, replay(&attained.placement));
+    assert_eq!(search(&[initial[1], initial[0]], 64), attained);
+    assert_eq!(search(&initial, attained.evaluations), attained);
+}
+
+#[test]
+fn multi_site_search_preserves_collision_and_error_semantics() {
+    use std::num::NonZeroUsize;
+    use tensor_geometry::expression::{
+        MultiSiteSearchError, MultiSiteSearchOptions, MultiSiteSearchStop, PlacementDomain,
+        PlacementReplayError, RationalFreeSite, search_anchored_multi_site_gap,
+    };
+    let (arena, root, [b, c], anchors, lower) = three_wire_fixture();
+    let initial = [
+        RationalFreeSite {
+            site: b,
+            point: [Q::ZERO, Q::ONE],
+        },
+        RationalFreeSite {
+            site: c,
+            point: [Q::integer(4), Q::ZERO],
+        },
+    ];
+    let options = MultiSiteSearchOptions {
+        step: Q::ONE,
+        max_evaluations: NonZeroUsize::new(5).unwrap(),
+        domain: PlacementDomain::Distinct,
+        limits: Limits::default(),
+    };
+    let search = |initial: &[RationalFreeSite], options| {
+        search_anchored_multi_site_gap(&arena, root, &anchors, &lower, initial, options)
+    };
+    // Evaluation five proposes B exactly at the first anchor; an earlier
+    // strict improvement is retained instead in the distinct domain.
+    let distinct = search(&initial, options).unwrap();
+    assert_eq!(distinct.evaluations, 5);
+    assert_eq!(distinct.stop, MultiSiteSearchStop::EvaluationLimit);
+    assert_eq!(distinct.placement[0].point, [Q::ONE, Q::ONE]);
+    let relaxed = search(
+        &initial,
+        MultiSiteSearchOptions {
+            domain: PlacementDomain::CollisionRelaxed,
+            ..options
+        },
+    )
+    .unwrap();
+    assert_eq!(relaxed.evaluations, 5);
+    assert_eq!(relaxed.stop, MultiSiteSearchStop::ProvedAttainment);
+    assert_eq!(relaxed.placement[0].point, [Q::ZERO; 2]);
+    assert!(matches!(
+        search(&relaxed.placement, options),
+        Err(MultiSiteSearchError::Replay(
+            PlacementReplayError::Infeasible
+        ))
+    ));
+    let coincident = [
+        initial[0],
+        RationalFreeSite {
+            site: c,
+            point: initial[0].point,
+        },
+    ];
+    for bad in [&initial[..1], &coincident, &[initial[0]; 2]] {
+        assert!(matches!(
+            search(bad, options),
+            Err(MultiSiteSearchError::Replay(
+                PlacementReplayError::Infeasible
+            ))
+        ));
+    }
+    assert!(matches!(
+        search(&[], options),
+        Err(MultiSiteSearchError::NoFreeSites)
+    ));
+    assert!(matches!(
+        search(
+            &initial,
+            MultiSiteSearchOptions {
+                step: Q::ZERO,
+                ..options
+            }
+        ),
+        Err(MultiSiteSearchError::InvalidStep)
+    ));
+    let capped = Limits {
+        exact: tensor_geometry::expression::InvariantLimits {
+            max_work: 0,
+            ..options.limits.exact
+        },
+        ..options.limits
+    };
+    assert!(matches!(
+        search(
+            &initial,
+            MultiSiteSearchOptions {
+                limits: capped,
+                ..options
+            }
+        ),
+        Err(MultiSiteSearchError::Replay(PlacementReplayError::Lower(
+            Error::Exact(_)
+        )))
+    ));
+}

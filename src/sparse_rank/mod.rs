@@ -4,7 +4,13 @@
 //! blocks and can peel degree-one vertices before evaluating each block.
 //! It does not change [`SparseMatrix::rank`].
 
+mod automatic;
 mod cycle;
+
+pub use automatic::{
+    AutomaticError, AutomaticLimits, AutomaticRankReport, AutomaticReduction, ReductionStats,
+    ReductionStop, rank_automatically, reduce_automatically,
+};
 
 use crate::explicit::{Error as ExplicitError, Field, Limits, SparseMatrix, SparseTensor};
 use std::fmt;
@@ -342,45 +348,49 @@ pub fn rank(
     }
     report.rank = report.leaf_pivots;
 
-    let core_edges = support
-        .edges
-        .iter()
-        .filter(|e| e.in_core(&support.degree))
-        .count();
-    if core_edges != 0 {
-        let mut sets = Disjoint::new(support.heads.len(), &mut b)?;
-        let core = support.edges.iter().filter(|e| e.in_core(&support.degree));
-        for e in core.clone() {
-            sets.join(e.row, e.column);
-        }
-        let mut grouped = b.buffer(core_edges)?;
-        for (id, e) in support.edges.iter().enumerate() {
-            if e.in_core(&support.degree) {
-                grouped.push((sets.find(e.row), e.row, e.column, id));
-            }
-        }
-        grouped.sort_unstable_by_key(|e| (e.0, e.1, e.2));
-        for group in grouped.chunk_by(|x, y| x.0 == y.0) {
-            report.residual_components += 1;
-            if strategy == Strategy::PeelCyclesAndComponents
-                && group
-                    .iter()
-                    .all(|&(_, r, c, _)| support.degree[r] == 2 && support.degree[c] == 2)
-            {
-                report.cycle_components += 1;
-                let c = cycle::Cycle::new(&support, group[0].3, group.len() / 2);
-                report.rank += cycle::rank(c, field, limits, &mut b, &mut report)?;
-            } else {
-                report.rank += component_rank(group, &support, field, limits, &mut b, &mut report)?;
-            }
+    let grouped = grouped_core(&support, &mut b)?;
+    for group in grouped.chunk_by(|x, y| x.0 == y.0) {
+        report.residual_components += 1;
+        if strategy == Strategy::PeelCyclesAndComponents
+            && group
+                .iter()
+                .all(|&(_, r, c, _)| support.degree[r] == 2 && support.degree[c] == 2)
+        {
+            report.cycle_components += 1;
+            let c = cycle::Cycle::new(&support, group[0].3, group.len() / 2);
+            report.rank += cycle::rank(c, field, limits, &mut b, &mut report)?;
+        } else {
+            report.rank += component_rank(group, &support, field, limits, &mut b, &mut report)?;
         }
     }
     report.analysis_bytes = b.bytes;
     Ok(report)
 }
 
+type GroupedEdge = (usize, usize, usize, usize);
+
+fn grouped_core(support: &Support, b: &mut Budget) -> Result<Vec<GroupedEdge>, Error> {
+    let core = support.edges.iter().filter(|e| e.in_core(&support.degree));
+    let core_edges = core.clone().count();
+    if core_edges == 0 {
+        return Ok(Vec::new());
+    }
+    let mut sets = Disjoint::new(support.heads.len(), b)?;
+    for e in core {
+        sets.join(e.row, e.column);
+    }
+    let mut grouped = b.buffer(core_edges)?;
+    for (id, e) in support.edges.iter().enumerate() {
+        if e.in_core(&support.degree) {
+            grouped.push((sets.find(e.row), e.row, e.column, id));
+        }
+    }
+    grouped.sort_unstable_by_key(|e| (e.0, e.1, e.2));
+    Ok(grouped)
+}
+
 fn component_rank(
-    group: &[(usize, usize, usize, usize)],
+    group: &[GroupedEdge],
     support: &Support,
     field: Field,
     limits: LimitsForAnalysis,

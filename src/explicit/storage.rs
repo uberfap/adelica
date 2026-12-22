@@ -647,6 +647,15 @@ pub struct SparseMatrix {
 }
 
 impl SparseMatrix {
+    /// Build a same-shape residual from a sorted subset of these entries.
+    pub(crate) fn with_filtered_entries(&self, entries: Vec<(usize, i64)>) -> Self {
+        Self {
+            rows: self.rows,
+            columns: self.columns,
+            entries,
+        }
+    }
+
     /// Row and column counts, including all-zero rows and columns.
     pub fn dimensions(&self) -> (usize, usize) {
         (self.rows, self.columns)

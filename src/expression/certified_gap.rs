@@ -355,7 +355,9 @@ fn intermediate_error(error: EnclosureError) -> EnclosureError {
     }
 }
 
-fn enclosed_limbs(mut limbs: impl Iterator<Item = u32>) -> Result<Enclosure, EnclosureError> {
+pub(super) fn enclosed_limbs(
+    mut limbs: impl Iterator<Item = u32>,
+) -> Result<Enclosure, EnclosureError> {
     limbs.try_fold(Enclosure::thin(0.), |prefix, digit| {
         prefix
             .checked_mul(Enclosure::thin(4_294_967_296.))?
@@ -378,7 +380,7 @@ fn nonzero(value: u128) -> NonZeroU128 {
     NonZeroU128::new(value).expect("nonzero expression rank")
 }
 
-fn rank_log(rank: &ExactInvariant) -> Result<Enclosure, EnclosureError> {
+pub(super) fn rank_log(rank: &ExactInvariant) -> Result<Enclosure, EnclosureError> {
     if let Some(value) = rank.checked_value() {
         return Ok(log2_integer(nonzero(value)));
     }
