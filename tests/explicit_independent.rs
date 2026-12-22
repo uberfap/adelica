@@ -8,6 +8,9 @@ use tensor_geometry::explicit::{
 };
 use tensor_geometry::expression::{Arena, BlockTerm, CircuitError, Op};
 
+#[path = "explicit_independent/transformations.rs"]
+mod transformations;
+
 /// Determinant by subset DP. Expand by assigning columns to successive rows;
 /// appending column j introduces one inversion per prior column above j.
 fn determinant(a: &[i64], cols: usize, left: usize, right: usize) -> i128 {
