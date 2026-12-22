@@ -4,14 +4,17 @@
 //! a scalar. The output must follow an explicit arrow, list every open label
 //! exactly once, and contain no summed labels.
 
+mod prime;
+
 use std::{fmt, mem::size_of};
 
 use crate::{
     explicit::{DenseTensor, Error as TensorError, ExecutionBudget, Resource, SparseTensor},
     network_execute::{
         DenseNetworkError, DenseNetworkExecution, DenseNetworkLimits, DenseNetworkOrder,
-        LabeledDenseTensor, LabeledSparseTensor, SparseNetworkError, SparseNetworkExecution,
-        SparseNetworkLimits, SparseNetworkOrder, execute_dense_network, execute_sparse_network,
+        LabeledDenseTensor, LabeledSparseTensor, PrimeNetworkError, SparseNetworkError,
+        SparseNetworkExecution, SparseNetworkLimits, SparseNetworkOrder, execute_dense_network,
+        execute_sparse_network,
     },
     network_plan::{
         NetworkIndex, NetworkPlan, NetworkPlanError, NetworkPlanLimits, NetworkWorkStage,
@@ -117,6 +120,7 @@ pub enum EinsumError {
     Planning(NetworkPlanError),
     Execution(DenseNetworkError),
     SparseExecution(SparseNetworkError),
+    PrimeExecution(PrimeNetworkError),
 }
 
 impl From<TensorError> for EinsumError {
@@ -143,6 +147,12 @@ impl From<SparseNetworkError> for EinsumError {
     }
 }
 
+impl From<PrimeNetworkError> for EinsumError {
+    fn from(error: PrimeNetworkError) -> Self {
+        Self::PrimeExecution(error)
+    }
+}
+
 impl fmt::Display for EinsumError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -150,6 +160,7 @@ impl fmt::Display for EinsumError {
             Self::Planning(error) => write!(f, "einsum planning: {error}"),
             Self::Execution(error) => write!(f, "einsum execution: {error}"),
             Self::SparseExecution(error) => write!(f, "einsum sparse execution: {error}"),
+            Self::PrimeExecution(error) => write!(f, "einsum prime-field execution: {error}"),
             _ => write!(f, "einsum: {self:?}"),
         }
     }
@@ -162,6 +173,7 @@ impl std::error::Error for EinsumError {
             Self::Planning(error) => Some(error),
             Self::Execution(error) => Some(error),
             Self::SparseExecution(error) => Some(error),
+            Self::PrimeExecution(error) => Some(error),
             _ => None,
         }
     }

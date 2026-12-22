@@ -91,6 +91,10 @@ jobs:
         run: |
           cargo +1.85.0 test --locked --release --test prime_field_linear_algebra
           cargo +1.85.0 run --locked --release --example prime_field_linear_algebra
+      - name: Validate prime-field tensor execution on Rust 1.85
+        run: |
+          cargo +1.85.0 test --locked --release --test prime_tensor_execution
+          cargo +1.85.0 run --locked --release --example prime_tensor_execution
       - name: Validate bounded signed integer arithmetic on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test bigint --test bigint_adversarial
       - run: cargo +1.85.0 run --locked --release --example bounded_big_integer

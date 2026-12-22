@@ -1,6 +1,9 @@
 //! Checked dense and sparse contraction of explicit integer tensors.
 
 use super::{Budget, DenseTensor, Error, Limits, Resource, Shape, SparseTensor};
+use crate::explicit::prime_tensor::{
+    PrimeDenseTensor, PrimeSparseTensor, PrimeTensorError, same_field,
+};
 use std::fmt;
 
 /// The operand to which an axis validation error refers.
@@ -141,22 +144,22 @@ impl SparseTensor {
                 0,
             ));
         }
-        let left = records(self, &plan.left, budget)?;
-        let right = records(right, &plan.right, budget)?;
+        let left = records(
+            self.entries(),
+            self.shape().extents().len(),
+            &plan.left,
+            budget,
+        )?;
+        let right = records(
+            right.entries(),
+            right.shape().extents().len(),
+            &plan.right,
+            budget,
+        )?;
 
         // Two linear passes over the key groups: preflight the join, then emit
         // products. Refuse an over-budget Cartesian product before doing it.
-        budget.loop_work(left.len(), 2)?;
-        budget.loop_work(right.len(), 2)?;
-        let mut count = 0_usize;
-        for (l, r) in Joins::new(&left, &right) {
-            count = l
-                .len()
-                .checked_mul(r.len())
-                .and_then(|n| count.checked_add(n))
-                .ok_or(Error::LimitExceeded(Resource::Work))?;
-        }
-        budget.entries(count)?;
+        let count = checked_join_count(&left, &right, budget)?;
         budget.sort_work(count)?;
         budget.loop_work(count, 5)?;
         let mut products = budget.reserve(count)?;
@@ -348,23 +351,24 @@ impl Layout {
     }
 }
 
-struct Record {
+struct Record<T> {
     shared: usize,
     free: usize,
-    value: i64,
+    value: T,
 }
 
-fn records(
-    tensor: &SparseTensor,
+fn records<T: Copy>(
+    entries: &[(usize, T)],
+    input_order: usize,
     layout: &Layout,
     budget: &mut Budget,
-) -> Result<Vec<Record>, Error> {
-    let n = tensor.entries().len();
+) -> Result<Vec<Record<T>>, Error> {
+    let n = entries.len();
     budget.entries(n)?;
-    budget.loop_work(n, tensor.shape().extents().len().saturating_add(1))?;
+    budget.loop_work(n, input_order.saturating_add(1))?;
     budget.sort_work(n)?;
     let mut records = budget.reserve(n)?;
-    records.extend(tensor.iter_nonzero().map(|(linear, value)| Record {
+    records.extend(entries.iter().copied().map(|(linear, value)| Record {
         shared: Axis::key(&layout.shared, linear),
         free: Axis::key(&layout.free, linear),
         value,
@@ -373,18 +377,37 @@ fn records(
     Ok(records)
 }
 
-/// Merge two sorted shared-key streams. Every record is consumed at most once.
-struct Joins<'a> {
-    left: &'a [Record],
-    right: &'a [Record],
+fn checked_join_count<T>(
+    left: &[Record<T>],
+    right: &[Record<T>],
+    budget: &mut Budget,
+) -> Result<usize, Error> {
+    budget.loop_work(left.len(), 2)?;
+    budget.loop_work(right.len(), 2)?;
+    let mut count = 0_usize;
+    for (l, r) in Joins::new(left, right) {
+        count = l
+            .len()
+            .checked_mul(r.len())
+            .and_then(|n| count.checked_add(n))
+            .ok_or(Error::LimitExceeded(Resource::Work))?;
+    }
+    budget.entries(count)?;
+    Ok(count)
 }
 
-impl<'a> Joins<'a> {
-    fn new(left: &'a [Record], right: &'a [Record]) -> Self {
+/// Merge two sorted shared-key streams. Every record is consumed at most once.
+struct Joins<'a, T> {
+    left: &'a [Record<T>],
+    right: &'a [Record<T>],
+}
+
+impl<'a, T> Joins<'a, T> {
+    fn new(left: &'a [Record<T>], right: &'a [Record<T>]) -> Self {
         Self { left, right }
     }
 
-    fn take(s: &mut &'a [Record], through: usize) -> &'a [Record] {
+    fn take(s: &mut &'a [Record<T>], through: usize) -> &'a [Record<T>] {
         let n = s.iter().take_while(|r| r.shared <= through).count();
         let (taken, rest) = s.split_at(n);
         *s = rest;
@@ -392,8 +415,8 @@ impl<'a> Joins<'a> {
     }
 }
 
-impl<'a> Iterator for Joins<'a> {
-    type Item = (&'a [Record], &'a [Record]);
+impl<'a, T> Iterator for Joins<'a, T> {
+    type Item = (&'a [Record<T>], &'a [Record<T>]);
 
     fn next(&mut self) -> Option<Self::Item> {
         use std::cmp::Ordering;
@@ -435,4 +458,162 @@ fn combine_products(products: &mut [(usize, i128)]) -> Result<usize, Error> {
         }
     }
     Ok(kept)
+}
+
+impl PrimeDenseTensor {
+    /// Contract paired axes over the common prime field without narrowing residues.
+    ///
+    /// Free left axes precede free right axes, in their original order.
+    /// No pairs gives an outer product; contracting all axes produces a
+    /// scalar. Different fields never combine. Limits admit each shape and
+    /// the work of every multiply-add before the dense coefficient loop.
+    pub fn contract(
+        &self,
+        right: &Self,
+        pairs: &[(usize, usize)],
+        limits: Limits,
+    ) -> Result<Self, PrimeTensorError> {
+        self.contract_budgeted(right, pairs, &mut Budget::new(limits))
+    }
+
+    pub(crate) fn contract_budgeted(
+        &self,
+        right: &Self,
+        pairs: &[(usize, usize)],
+        budget: &mut Budget,
+    ) -> Result<Self, PrimeTensorError> {
+        same_field(self.field, right.field)?;
+        budget.entries(self.entries.len())?;
+        budget.entries(right.entries.len())?;
+        let plan = Plan::new(self.shape(), right.shape(), pairs, budget)?;
+        let volume = plan.shape.volume();
+        let terms = volume
+            .checked_mul(plan.shared_volume)
+            .ok_or(Error::LimitExceeded(Resource::Work))?;
+        budget.entries(volume)?;
+        budget.loop_work(
+            volume,
+            plan.left
+                .free
+                .len()
+                .saturating_add(plan.right.free.len())
+                .saturating_add(2),
+        )?;
+        budget.loop_work(terms, pairs.len().saturating_mul(2).saturating_add(2))?;
+        let mut entries = budget.reserve(volume)?;
+        for row in 0..self.shape().volume() / plan.shared_volume {
+            let left_base = Axis::offset(&plan.left.free, row);
+            for column in 0..plan.right_free_volume {
+                let right_base = Axis::offset(&plan.right.free, column);
+                let mut sum = 0;
+                for shared in 0..plan.shared_volume {
+                    let l = left_base + Axis::offset(&plan.left.shared, shared);
+                    let r = right_base + Axis::offset(&plan.right.shared, shared);
+                    let product = self.field.multiply(self.entries[l], right.entries[r]);
+                    sum = if shared == 0 {
+                        product
+                    } else {
+                        self.field.add(sum, product)
+                    };
+                }
+                entries.push(sum);
+            }
+        }
+        Ok(Self {
+            shape: plan.shape,
+            field: self.field,
+            entries,
+        })
+    }
+}
+
+impl PrimeSparseTensor {
+    /// Contract paired axes over one field without densifying either operand.
+    ///
+    /// Results omit coefficients that cancel to zero in the field. The
+    /// clause order is the same as [PrimeDenseTensor::contract]. Limits
+    /// include the actual matched-product buffer even when outputs cancel.
+    pub fn contract(
+        &self,
+        right: &Self,
+        pairs: &[(usize, usize)],
+        limits: Limits,
+    ) -> Result<Self, PrimeTensorError> {
+        self.contract_budgeted(right, pairs, &mut Budget::new(limits))
+            .map(|(tensor, _)| tensor)
+    }
+
+    pub(crate) fn contract_budgeted(
+        &self,
+        right: &Self,
+        pairs: &[(usize, usize)],
+        budget: &mut Budget,
+    ) -> Result<(Self, usize), PrimeTensorError> {
+        same_field(self.field, right.field)?;
+        budget.entries(self.entries.len())?;
+        budget.entries(right.entries.len())?;
+        let plan = Plan::new(self.shape(), right.shape(), pairs, budget)?;
+        let field = self.field;
+        if self.entries.is_empty() || right.entries.is_empty() {
+            return Ok((
+                Self {
+                    shape: plan.shape,
+                    field,
+                    entries: Vec::new(),
+                },
+                0,
+            ));
+        }
+        let left = records(
+            self.entries(),
+            self.shape().extents().len(),
+            &plan.left,
+            budget,
+        )?;
+        let right = records(
+            right.entries(),
+            right.shape().extents().len(),
+            &plan.right,
+            budget,
+        )?;
+        let count = checked_join_count(&left, &right, budget)?;
+        budget.sort_work(count)?;
+        budget.loop_work(count, 5)?;
+        let mut products = budget.reserve(count)?;
+        for (l, r) in Joins::new(&left, &right) {
+            for a in l {
+                for b in r {
+                    products.push((
+                        a.free * plan.right_free_volume + b.free,
+                        field.multiply(a.value, b.value),
+                    ));
+                }
+            }
+        }
+        products.sort_unstable_by_key(|x| x.0);
+        let mut at = 0;
+        let mut kept = 0;
+        while let Some(&(offset, _)) = products.get(at) {
+            let mut sum = 0;
+            while let Some(&(_, v)) = products.get(at).filter(|p| p.0 == offset) {
+                sum = field.add(sum, v);
+                at += 1;
+            }
+            if sum != 0 {
+                products[kept] = (offset, sum);
+                kept += 1;
+            }
+        }
+        // Release the potentially large join buffer even for a tiny result.
+        // The retained prefix is canonical by construction.
+        let entries = budget.copy(&products[..kept])?;
+        Ok((
+            Self {
+                shape: plan.shape,
+                field,
+                entries,
+            },
+            count,
+        ))
+    }
 }

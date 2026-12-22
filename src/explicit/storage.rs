@@ -261,7 +261,11 @@ impl Shape {
         }
     }
 
-    fn permutation(&self, output_to_input: &[usize], b: &mut Budget) -> Result<Permutation, Error> {
+    pub(super) fn permutation(
+        &self,
+        output_to_input: &[usize],
+        b: &mut Budget,
+    ) -> Result<Permutation, Error> {
         let n = self.extents.len();
         validate_order(n, output_to_input.len())?;
         b.order(n)?;
@@ -331,13 +335,13 @@ fn validate_order(expected: usize, actual: usize) -> Result<(), Error> {
     Ok(())
 }
 
-struct Permutation {
-    shape: Shape,
+pub(super) struct Permutation {
+    pub(super) shape: Shape,
     strides: Vec<usize>,
 }
 
 impl Permutation {
-    fn offset(&self, shape: &Shape, mut input: usize) -> usize {
+    pub(super) fn offset(&self, shape: &Shape, mut input: usize) -> usize {
         let mut output = 0;
         for (&extent, &stride) in shape.extents.iter().zip(&self.strides).rev() {
             output += (input % extent) * stride;
