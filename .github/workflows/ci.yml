@@ -54,6 +54,8 @@ jobs:
       - name: Validate explicit tensor APIs on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test explicit_independent --test explicit_materialization
       - run: cargo +1.85.0 run --locked --release --example explicit_flattening
+      - run: cargo +1.85.0 test --locked --release --test linear_solve
+      - run: cargo +1.85.0 run --locked --release --example linear_solve
       - name: Validate opt-in sparse rank on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test sparse_rank --test cubic_pivot --test automatic_sparse_rank
       - run: cargo +1.85.0 run --locked --release --example sparse_cycle_rank
