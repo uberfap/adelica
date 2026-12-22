@@ -213,7 +213,7 @@ impl Work {
         Ok(ExactInvariant::from_u128(value))
     }
 
-    fn add(&mut self, a: &ExactInvariant, b: &ExactInvariant) -> Query<ExactInvariant> {
+    pub(super) fn add(&mut self, a: &ExactInvariant, b: &ExactInvariant) -> Query<ExactInvariant> {
         let len = a.0.len().max(b.0.len());
         self.charge(len)?;
         let mut digits = Vec::with_capacity(len + 1);

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Replay paired anchored placement certificates for units, diagonals, lifts,
+  products and powers, using exact rational feasibility and an outward-rounded
+  upper bound. One reachable counted direct sum is supported.
+
 - Discover bounded exceptional support sets automatically for exact almost-laminar minimum cuts.
 
 ## 0.5.0
