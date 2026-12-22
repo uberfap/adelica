@@ -386,6 +386,13 @@ without proving its residual or entrywise arithmetic assumptions. They
 require a strict α + β < 1 check; a result is an estimate, not a certificate
 for the decomposition.
 
+For a separate **exact conditional cut-rank bound**, use
+[`hypergraph_approximation`](docs/hypergraph-approximation.md). It checks
+a rational logarithm bound and uses exact integer arithmetic without
+materializing the reference tensor. The [example](examples/hypergraph_approximation.rs)
+derives a lower bound of 6 for a 16-valued wire under the stated two-error
+hypotheses; it does not verify a proposed decomposition.
+
 ## Minimum-rank cuts
 
 - **One specified cut:** use `TensorProduct::cut_rank` or

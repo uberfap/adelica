@@ -127,6 +127,9 @@ jobs:
       - run: cargo +1.85.0 run --locked --release --example terminal_minimum_rank
       - run: cargo +1.85.0 run --locked --release --example multi_site_search
       - run: cargo +1.85.0 run --locked --release --example automatic_wire_lower
+      - name: Validate conditional hypergraph approximation bounds on Rust 1.85
+        run: cargo +1.85.0 test --locked --release --test hypergraph_approximation
+      - run: cargo +1.85.0 run --locked --release --example hypergraph_approximation
       - run: python tools/oracle_counted_placement.py
       - name: Run current and published baselines on Rust 1.85
         env:
