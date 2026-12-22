@@ -1,5 +1,10 @@
 mod counted;
+mod multi_search;
 mod search;
+pub use multi_search::{
+    MultiSiteSearchError, MultiSiteSearchOptions, MultiSiteSearchResult, MultiSiteSearchStop,
+    search_anchored_multi_site_gap,
+};
 pub use search::{
     SingleSiteSearchError, SingleSiteSearchOptions, SingleSiteSearchResult, SingleSiteSearchStop,
     search_anchored_single_site_gap,
