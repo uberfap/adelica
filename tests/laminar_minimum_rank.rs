@@ -627,3 +627,140 @@ fn supplied_exceptions_validate_supports_and_limits() {
         Err(LaminarMinRankError::Exact(InvariantError::WorkLimit))
     ));
 }
+
+#[test]
+fn automatic_exceptions_match_independent_counts_and_exhaustive_cuts() {
+    use tensor_geometry::expression::{
+        expression_minimum_rank_almost_laminar, expression_minimum_rank_almost_laminar_auto,
+    };
+    let universe = [0, 1, 2, 3, 4, 5];
+    let mut random = 0x94d0_49bbu32;
+    for trial in 0..96 {
+        let mut a = arena(6);
+        let full = placement(&mut a, &universe);
+        let mut supports = Vec::<u32>::new();
+        let mut children = Vec::new();
+        while supports.len() < 3 + trial % 5 {
+            random ^= random << 13;
+            random ^= random >> 17;
+            random ^= random << 5;
+            let bits = random & 63;
+            if !(2..=5).contains(&bits.count_ones()) || supports.contains(&bits) {
+                continue;
+            }
+            supports.push(bits);
+            let sites: Vec<_> = universe
+                .iter()
+                .copied()
+                .filter(|&j| bits & (1 << j) != 0)
+                .collect();
+            children.push(diagonal(&mut a, &sites, 2 + random % 4));
+        }
+        // Neutral placement is deliberately ignored by the oracle below.
+        children.push(diagonal(&mut a, &[0, 2, 5], 1));
+        let root = a.push(full, Op::Product { children }).unwrap();
+        let plan = a.plan(&[root]).unwrap();
+        let limits = LaminarMinRankLimits::default();
+
+        // Enumerate all support deletions by bit masks, independently of
+        // hierarchy insertion, and test crossings directly by set algebra.
+        let expected = (0u32..1 << supports.len())
+            .filter(|&mask| {
+                supports.iter().enumerate().all(|(i, &x)| {
+                    mask & (1 << i) != 0
+                        || supports[..i].iter().enumerate().all(|(j, &y)| {
+                            let intersection = x & y;
+                            mask & (1 << j) != 0
+                                || intersection == 0
+                                || intersection == x
+                                || intersection == y
+                        })
+                })
+            })
+            .map(|mask| mask.count_ones() as usize)
+            .min()
+            .unwrap();
+        if let Some(maximum) = expected.checked_sub(1) {
+            assert!(
+                matches!(
+                    expression_minimum_rank_almost_laminar_auto(&plan, maximum, limits),
+                    Err(LaminarMinRankError::ExceptionLimit { maximum: found }) if found == maximum
+                ),
+                "trial {trial}"
+            );
+        }
+        let result = expression_minimum_rank_almost_laminar_auto(&plan, expected, limits)
+            .unwrap()
+            .unwrap();
+        let again = expression_minimum_rank_almost_laminar_auto(&plan, usize::MAX, limits)
+            .unwrap()
+            .unwrap();
+        assert_eq!(result.exceptions.len(), expected, "trial {trial}");
+        assert_eq!(result.exceptions, again.exceptions, "trial {trial}");
+        let manual = expression_minimum_rank_almost_laminar(&plan, &result.exceptions, limits)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            result.minimum.candidates_evaluated,
+            manual.candidates_evaluated
+        );
+        assert_eq!(
+            (result.minimum.rank, result.minimum.side),
+            exhaustive(&a, root, 6),
+            "trial {trial}"
+        );
+    }
+}
+
+#[test]
+fn automatic_exception_search_shares_work_and_enforces_scratch_limits() {
+    use tensor_geometry::expression::{
+        expression_minimum_rank_almost_laminar, expression_minimum_rank_almost_laminar_auto,
+    };
+    let mut a = arena(4);
+    let place = placement(&mut a, &[0, 1, 2, 3]);
+    let x = diagonal(&mut a, &[0, 1], 2);
+    let y = diagonal(&mut a, &[1, 2], 3);
+    let root = a
+        .push(
+            place,
+            Op::Product {
+                children: vec![x, y],
+            },
+        )
+        .unwrap();
+    let plan = a.plan(&[root]).unwrap();
+    let limits = LaminarMinRankLimits::default();
+    let auto = expression_minimum_rank_almost_laminar_auto(&plan, 1, limits)
+        .unwrap()
+        .unwrap();
+    let mut low = 0;
+    let mut high = limits.exact.max_work;
+    while low < high {
+        let mid = low + (high - low) / 2;
+        let mut smaller = limits;
+        smaller.exact.max_work = mid;
+        if expression_minimum_rank_almost_laminar(&plan, &auto.exceptions, smaller).is_ok() {
+            high = mid;
+        } else {
+            low = mid + 1;
+        }
+    }
+    let mut smaller = limits;
+    smaller.exact.max_work = low;
+    assert!(expression_minimum_rank_almost_laminar(&plan, &auto.exceptions, smaller).is_ok());
+    assert!(matches!(
+        expression_minimum_rank_almost_laminar_auto(&plan, 1, smaller),
+        Err(LaminarMinRankError::Exact(InvariantError::WorkLimit))
+    ));
+    smaller.exact.max_work = 0;
+    assert!(matches!(
+        expression_minimum_rank_almost_laminar_auto(&plan, 0, smaller),
+        Err(LaminarMinRankError::Exact(InvariantError::WorkLimit))
+    ));
+    smaller.max_scratch_bytes = 0;
+    assert!(matches!(
+        expression_minimum_rank_almost_laminar_auto(&plan, 1, smaller),
+        Err(LaminarMinRankError::ScratchLimit)
+    ));
+}

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Discover bounded exceptional support sets automatically for exact almost-laminar minimum cuts.
+
 ## 0.5.0
 
 The first stable release under the `tensor-geometry` name. The Rust import is

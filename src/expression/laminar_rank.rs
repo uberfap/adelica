@@ -1,5 +1,8 @@
 //! Checked exact minimum ranks for the jointly laminar expression class.
 
+mod automatic;
+pub use automatic::{AutoLaminarMinRank, expression_minimum_rank_almost_laminar_auto};
+
 use super::{
     CircuitError, ExactInvariant, ExpressionPlan, InvariantError, InvariantLimits, Op, PlacementId,
     SiteId, exact::Work, minimum_rank::RankPass,
@@ -48,6 +51,8 @@ pub enum LaminarMinRankError {
     },
     /// An exceptional placement is repeated or is not a proper effective support.
     InvalidException { placement: PlacementId },
+    /// A complete search proved that the allowed number of exceptional supports is too small.
+    ExceptionLimit { maximum: usize },
     /// A checked expression view is invalid.
     Circuit(CircuitError),
     /// An exact calculation or logical work limit failed.
@@ -72,6 +77,9 @@ impl fmt::Display for LaminarMinRankError {
             }
             Self::InvalidException { placement } => {
                 write!(f, "invalid exceptional placement {}", placement.index())
+            }
+            Self::ExceptionLimit { maximum } => {
+                write!(f, "more than {maximum} exceptional supports are needed")
             }
             Self::Circuit(error) => write!(f, "invalid expression plan: {error}"),
             Self::Exact(error) => write!(f, "cannot evaluate laminar minimum rank: {error}"),
@@ -345,6 +353,14 @@ pub fn expression_minimum_rank_laminar(
     plan: &ExpressionPlan<'_>,
     limits: LaminarMinRankLimits,
 ) -> Result<Option<LaminarMinRank>, LaminarMinRankError> {
+    solve_laminar(plan, limits, &mut Work::new(limits.exact))
+}
+
+fn solve_laminar(
+    plan: &ExpressionPlan<'_>,
+    limits: LaminarMinRankLimits,
+    work: &mut Work,
+) -> Result<Option<LaminarMinRank>, LaminarMinRankError> {
     let &[root] = plan.roots() else {
         return Err(LaminarMinRankError::RootCount {
             actual: plan.roots().len(),
@@ -357,9 +373,8 @@ pub fn expression_minimum_rank_laminar(
         return Ok(None);
     }
     check_scratch(sites.len(), plan.node_ids().len(), limits)?;
-    let mut work = Work::new(limits.exact);
-    let groups = groups(plan, placement, sites, &mut work)?;
-    let mut pass = RankPass::new(plan, &mut work)?;
+    let groups = groups(plan, placement, sites, work)?;
+    let mut pass = RankPass::new(plan, work)?;
     work.charge(sites.len())?;
     let mut side = vec![false; sites.len()];
     let mut best: Option<(&[SiteId], ExactInvariant)> = None;
@@ -368,9 +383,9 @@ pub fn expression_minimum_rank_laminar(
         let selected = group
             .candidate
             .expect("internal node has an eligible child");
-        set_side(sites, selected, &mut side, true, &mut work)?;
-        let rank = pass.evaluate_actual(sites, &side, &mut work)?;
-        set_side(sites, selected, &mut side, false, &mut work)?;
+        set_side(sites, selected, &mut side, true, work)?;
+        let rank = pass.evaluate_actual(sites, &side, work)?;
+        set_side(sites, selected, &mut side, false, work)?;
 
         let better = if let Some((old_side, old_rank)) = &best {
             work.charge(1)?;
@@ -395,7 +410,7 @@ pub fn expression_minimum_rank_laminar(
         }
     }
     let (selected, rank) = best.expect("the root contributes a candidate");
-    set_side(sites, selected, &mut side, true, &mut work)?;
+    set_side(sites, selected, &mut side, true, work)?;
     Ok(Some(LaminarMinRank {
         rank,
         side,
@@ -423,8 +438,17 @@ pub fn expression_minimum_rank_almost_laminar(
     exceptions: &[PlacementId],
     limits: LaminarMinRankLimits,
 ) -> Result<Option<LaminarMinRank>, LaminarMinRankError> {
+    solve_almost_laminar(plan, exceptions, limits, &mut Work::new(limits.exact))
+}
+
+fn solve_almost_laminar(
+    plan: &ExpressionPlan<'_>,
+    exceptions: &[PlacementId],
+    limits: LaminarMinRankLimits,
+    work: &mut Work,
+) -> Result<Option<LaminarMinRank>, LaminarMinRankError> {
     if exceptions.is_empty() {
-        return expression_minimum_rank_laminar(plan, limits);
+        return solve_laminar(plan, limits, work);
     }
     let &[root] = plan.roots() else {
         return Err(LaminarMinRankError::RootCount {
@@ -460,8 +484,7 @@ pub fn expression_minimum_rank_almost_laminar(
             ..limits
         },
     )?;
-    let mut work = Work::new(limits.exact);
-    let mut groups = collect_groups(plan, placement, sites, &mut work)?;
+    let mut groups = collect_groups(plan, placement, sites, work)?;
     let mut removed = Vec::with_capacity(exceptions.len());
     for &exception in exceptions {
         work.charge(groups.len())?;
@@ -473,7 +496,7 @@ pub fn expression_minimum_rank_almost_laminar(
         };
         removed.push(groups.remove(i).sites);
     }
-    let (parents, owners) = hierarchy(&groups, sites, &mut work)?;
+    let (parents, owners) = hierarchy(&groups, sites, work)?;
     let m = groups.len();
     let branches = u32::try_from(removed.len())
         .ok()
@@ -481,7 +504,7 @@ pub fn expression_minimum_rank_almost_laminar(
         .ok_or(InvariantError::WorkLimit)?;
     work.charge(branches)?;
 
-    let mut pass = RankPass::new(plan, &mut work)?;
+    let mut pass = RankPass::new(plan, work)?;
     let mut pins = vec![0u8; sites.len()];
     let mut flags = vec![0u8; m];
     let mut chosen = vec![false; m];
@@ -503,7 +526,7 @@ pub fn expression_minimum_rank_almost_laminar(
                 continue;
             }
             for &site in *support {
-                let j = root_index(sites, site, &mut work)?;
+                let j = root_index(sites, site, work)?;
                 pins[j] |= pin;
                 if pins[j] == 3 {
                     valid = false;
@@ -537,14 +560,7 @@ pub fn expression_minimum_rank_almost_laminar(
             for ((bit, &pin), &owner) in side.iter_mut().zip(&pins).zip(&owners) {
                 *bit = chosen[owner] || pin == 2;
             }
-            count_candidate(
-                &mut pass,
-                sites,
-                &side,
-                &mut work,
-                &mut best,
-                &mut evaluations,
-            )?;
+            count_candidate(&mut pass, sites, &side, work, &mut best, &mut evaluations)?;
         } else {
             work.charge(m)?;
             work.charge(sites.len())?;
@@ -562,15 +578,8 @@ pub fn expression_minimum_rank_almost_laminar(
             for selected in candidates.iter().flatten() {
                 work.charge(sites.len())?;
                 side.fill(false);
-                set_side(sites, selected, &mut side, true, &mut work)?;
-                count_candidate(
-                    &mut pass,
-                    sites,
-                    &side,
-                    &mut work,
-                    &mut best,
-                    &mut evaluations,
-                )?;
+                set_side(sites, selected, &mut side, true, work)?;
+                count_candidate(&mut pass, sites, &side, work, &mut best, &mut evaluations)?;
             }
         }
     }
