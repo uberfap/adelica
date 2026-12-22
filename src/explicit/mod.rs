@@ -8,6 +8,7 @@ mod linear_solve;
 mod materialization;
 mod matrix_invariants;
 mod matrix_market;
+mod prime_field;
 mod rank;
 mod rank_profile;
 mod storage;
@@ -20,6 +21,9 @@ pub use matrix_invariants::{MatrixInvariantError, MatrixInverse};
 pub use matrix_market::{
     MatrixMarketError, MatrixMarketFeature, MatrixMarketLimits, read_matrix_market,
     read_matrix_market_tensor, write_matrix_market, write_matrix_market_tensor,
+};
+pub use prime_field::{
+    PrimeField, PrimeFieldError, PrimeLinearSolution, PrimeLinearSystem, PrimeMatrixInverse,
 };
 pub use rank::Field;
 pub use rank_profile::{
