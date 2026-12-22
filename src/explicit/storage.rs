@@ -2,6 +2,8 @@
 
 use std::{fmt, mem::size_of};
 
+#[path = "contraction.rs"]
+pub(super) mod contraction;
 #[path = "cubic.rs"]
 mod cubic;
 pub use cubic::{
