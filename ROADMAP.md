@@ -26,7 +26,7 @@ Naming and documentation housekeeping is separate: the placement-certificate for
 
 ## 0.12.0: exact algebra and tensor-network workflows
 
-[0.12.0](https://github.com/uberfap/tensor-geometry/releases/tag/v0.12.0) promotes the six features from [integration PR #241](https://github.com/uberfap/tensor-geometry/pull/241) without changing the source, tests, or executable examples verified in [0.12.0-rc.1](https://github.com/uberfap/tensor-geometry/releases/tag/v0.12.0-rc.1). The candidate passed the [trusted release workflow](https://github.com/uberfap/tensor-geometry/actions/runs/51097960266) and all nineteen packaged README examples on clean Linux and Windows registry installs. Stable promotion is gated separately on its exact Linux and Windows checks and registry provenance.
+[0.12.0](https://github.com/uberfap/tensor-geometry/releases/tag/v0.12.0) promotes the six features from [integration PR #241](https://github.com/uberfap/tensor-geometry/pull/241) without changing the source, tests, or executable examples verified in [0.12.0-rc.1](https://github.com/uberfap/tensor-geometry/releases/tag/v0.12.0-rc.1). The candidate passed the [trusted release workflow](https://github.com/uberfap/tensor-geometry/actions/runs/51097960266) and all nineteen packaged README examples on clean Linux and Windows registry installs. Stable publication also passed its [exact release workflow](https://github.com/uberfap/tensor-geometry/actions/runs/51102896710), including clean installs and registry provenance on Linux and Windows.
 
 | Feature | What 0.12.0 implements | Volume I reference | Implementation |
 | --- | --- | --- | --- |
@@ -37,14 +37,28 @@ Naming and documentation housekeeping is separate: the placement-certificate for
 | Grouped determinant tensors and exterior multiplication | Compute signed exterior basis products, exact symbolic grouped determinant cut ranks and optional bounded sparse materializations. | Proposition 5.14 | [#234](https://github.com/uberfap/tensor-geometry/pull/234) |
 | Conditional two-error hypergraph cut-rank bounds | Compute a conservative lower bound without materializing the reference tensor. The result assumes the stated arithmetic and norm bounds and does not verify a proposed decomposition. | Lemma 4.5; Theorem 4.6 | [#235](https://github.com/uberfap/tensor-geometry/pull/235) |
 
-General typed rational and prime-field tensor contraction, branching-tree
+General typed rational tensor contraction, branching-tree
 core synthesis, decoding and automatic order search remain outside this
 scope. The two-error result is a finite conditional obstruction, not an
 algorithm to find an approximation or certify that its hypotheses hold.
 
+## 0.13.0 release candidate: exact prime-field tensor execution
+
+The [implemented scope](https://github.com/uberfap/tensor-geometry/pull/245)
+adds separate checked dense and sparse tensor storage for canonical unsigned
+residues over a validated `PrimeField`. Exact pair contractions, labeled
+networks and restricted explicit-output einsum run within explicit resource
+limits. The executable example checks both an inverse and solver residues
+over a prime larger than `i64::MAX`. Numeric sparse execution does not
+densify; the planner still uses dense-model shape estimates.
+
+Stable remains 0.12.0 during candidate validation. Rational tensor execution,
+mixed fields or mixed storage, and changes to existing certificate formats
+are outside this milestone. See the [release checklist](https://github.com/uberfap/tensor-geometry/issues/246).
+
 ## Later directions
 
-- **Arithmetic and tensor networks:** typed dense and sparse tensor entries and contraction over the rationals and validated prime fields; multi-prime solve, inverse, and nullspace reconstruction with exact replay; bounded big-integer and fraction-free elimination; interchangeable certificates, projective and compound heights, and larger bounded tensor trains.
+- **Arithmetic and tensor networks:** typed dense and sparse tensor entries and contraction over the rationals; multi-prime solve, inverse, and nullspace reconstruction with exact replay; bounded big-integer and fraction-free elimination; interchangeable certificates, projective and compound heights, and larger bounded tensor trains.
 - **Network algorithms and verification:** checked substitutions, wire-width and trace certificates, network interchange, and better contraction plans measured on reproducible workloads. Stable sorting plans, Beneš routing and replay, and Boolean circuit compilation to sparse trivalent networks belong in examples or an opt-in module, not the core defaults. Consider a separate crate only if requested; do not add dependencies or start a separate project by default.
 - **Geometry and spectral research (tentative 0.15.0):** rational distance constraints and finite metric obstruction certificates; independently audit each proposed four-point, CAT(0), six-point, or weighted wire-energy inequality and cite its exact hypotheses before certifying it. Passing a finite ordinary-pseudometric check does not establish modular realizability. Other directions include stronger certified planar cut integration, two-error bounds, placement certificates, and structured minimum-rank bounds. Quadratic-field traces, certified dyadic rounding, and number-field approximation remain exploratory.
 
