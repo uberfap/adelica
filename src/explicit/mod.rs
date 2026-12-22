@@ -4,6 +4,7 @@
 //! materialization is opt-in. This module does not define spectral costs for
 //! general explicit tensors.
 
+pub mod linear_algebra_certificate;
 mod linear_solve;
 mod materialization;
 mod matrix_invariants;

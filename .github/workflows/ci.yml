@@ -68,6 +68,9 @@ jobs:
       - run: cargo +1.85.0 run --locked --release --example explicit_contraction
       - run: cargo +1.85.0 run --locked --release --example explicit_rank_profile
       - run: cargo +1.85.0 run --locked --release --example linear_solve
+      - name: Validate linear algebra certificates on Rust 1.85
+        run: cargo +1.85.0 test --locked --release --test linear_algebra_certificate
+      - run: cargo +1.85.0 run --locked --release --example linear_algebra_certificate
       - run: cargo +1.85.0 run --locked --release --example exact_matrix_invariants
       - run: cargo +1.85.0 run --locked --release --example matrix_market
       - run: cargo +1.85.0 run --locked --release --example tensor_network_plan

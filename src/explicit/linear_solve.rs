@@ -22,6 +22,19 @@ impl LinearValue {
         }
     }
 
+    /// Construct a reduced rational coefficient, or return none if its
+    /// denominator is zero or negative.
+    pub fn from_ratio(numerator: i128, denominator: i128) -> Option<Self> {
+        if denominator <= 0 {
+            return None;
+        }
+        let shared = gcd(numerator.unsigned_abs(), denominator as u128) as i128;
+        Some(Self {
+            numerator: numerator / shared,
+            denominator: denominator / shared,
+        })
+    }
+
     /// The numerator (the residue for a finite-field coefficient).
     pub const fn numerator(self) -> i128 {
         self.numerator
@@ -38,12 +51,25 @@ impl LinearValue {
     }
 
     fn subtract(self, other: Self) -> Result<Self, Error> {
+        self.combine(other, true)
+    }
+
+    pub(super) fn add(self, other: Self) -> Result<Self, Error> {
+        self.combine(other, false)
+    }
+
+    fn combine(self, other: Self, subtract: bool) -> Result<Self, Error> {
         let shared = gcd(self.denominator as u128, other.denominator as u128) as i128;
         let left = self.denominator / shared;
         let right = other.denominator / shared;
         let a = mul(self.numerator, right)?;
         let b = mul(other.numerator, left)?;
-        let n = a.checked_sub(b).ok_or(Error::ArithmeticOverflow)?;
+        let n = if subtract {
+            a.checked_sub(b)
+        } else {
+            a.checked_add(b)
+        }
+        .ok_or(Error::ArithmeticOverflow)?;
         let cancel = gcd(n.unsigned_abs(), shared as u128) as i128;
         // Only factors in shared can divide n: both input fractions are reduced.
         Ok(Self {
@@ -52,7 +78,7 @@ impl LinearValue {
         })
     }
 
-    fn multiply(self, other: Self) -> Result<Self, Error> {
+    pub(super) fn multiply(self, other: Self) -> Result<Self, Error> {
         let g = gcd(self.numerator.unsigned_abs(), other.denominator as u128) as i128;
         let h = gcd(other.numerator.unsigned_abs(), self.denominator as u128) as i128;
         Ok(Self {
