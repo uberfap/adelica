@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.6.0 — 2026-12-22
+
+Promote the verified release candidate’s Rust source unchanged. The ordinary
+rank dispatch remains unchanged; the new bounded algorithms are opt-in.
+Rust 1.85 support, zero production dependencies and no unsafe Rust remain.
+
+- Add an opt-in exact planar κ tree sweep for up to 64 integer sites,
+  with the same certified intervals and crossing witnesses as the reference.
+
+- Replay paired anchored placement certificates for units, diagonals, lifts,
+  products and powers, using exact rational feasibility and an outward-rounded
+  upper bound. One reachable counted direct sum is supported.
+
+- Add an opt-in, evaluation-bounded local placement search for one free site;
+  the verifier certifies every accepted upper bound.
+
+- Discover bounded exceptional support sets automatically for exact almost-laminar minimum cuts.
+- Select a bounded exact cubic pivot automatically with deterministic ties.
+- Certify prescribed planar cut masses beyond three sites.
+
 ## 0.6.0-rc.1 — 2026-12-22
 
 Release candidate for the new certified placement and exact-cut APIs. The
