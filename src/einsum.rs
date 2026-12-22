@@ -1,4 +1,4 @@
-//! Parse explicit pairwise einsum notation for the checked dense network APIs.
+//! Parse explicit pairwise einsum notation for the checked tensor-network APIs.
 //!
 //! Labels are single case-sensitive ASCII letters. An empty operand denotes
 //! a scalar. The output must follow an explicit arrow, list every open label
@@ -7,10 +7,11 @@
 use std::{fmt, mem::size_of};
 
 use crate::{
-    explicit::{DenseTensor, Error as TensorError, Resource},
+    explicit::{DenseTensor, Error as TensorError, ExecutionBudget, Resource, SparseTensor},
     network_execute::{
         DenseNetworkError, DenseNetworkExecution, DenseNetworkLimits, DenseNetworkOrder,
-        LabeledDenseTensor, execute_dense_network,
+        LabeledDenseTensor, LabeledSparseTensor, SparseNetworkError, SparseNetworkExecution,
+        SparseNetworkLimits, SparseNetworkOrder, execute_dense_network, execute_sparse_network,
     },
     network_plan::{
         NetworkIndex, NetworkPlan, NetworkPlanError, NetworkPlanLimits, NetworkWorkStage,
@@ -115,6 +116,7 @@ pub enum EinsumError {
     Storage(TensorError),
     Planning(NetworkPlanError),
     Execution(DenseNetworkError),
+    SparseExecution(SparseNetworkError),
 }
 
 impl From<TensorError> for EinsumError {
@@ -135,12 +137,19 @@ impl From<DenseNetworkError> for EinsumError {
     }
 }
 
+impl From<SparseNetworkError> for EinsumError {
+    fn from(error: SparseNetworkError) -> Self {
+        Self::SparseExecution(error)
+    }
+}
+
 impl fmt::Display for EinsumError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Storage(error) => write!(f, "einsum storage: {error}"),
             Self::Planning(error) => write!(f, "einsum planning: {error}"),
             Self::Execution(error) => write!(f, "einsum execution: {error}"),
+            Self::SparseExecution(error) => write!(f, "einsum sparse execution: {error}"),
             _ => write!(f, "einsum: {self:?}"),
         }
     }
@@ -152,6 +161,7 @@ impl std::error::Error for EinsumError {
             Self::Storage(error) => Some(error),
             Self::Planning(error) => Some(error),
             Self::Execution(error) => Some(error),
+            Self::SparseExecution(error) => Some(error),
             _ => None,
         }
     }
@@ -479,6 +489,52 @@ impl EinsumNetwork {
         let mut result = execute_dense_network(&self.indices, &bindings, order, limits)?;
         result.requested_bytes += binding_bytes;
         result.execution_work += n;
+        Ok(result)
+    }
+
+    /// Execute on borrowed sparse integer tensors without densifying them.
+    ///
+    /// The result is a canonical sparse tensor in the written output axis
+    /// order, including for a saved plan or an explicit sequence. Adapter
+    /// bindings share the cumulative sparse execution work and byte limits.
+    /// The returned plan's costs describe dense shapes; actual matched stored
+    /// coefficient products are reported separately in the execution result.
+    ///
+    /// # Errors
+    /// Rejects incorrect arity or bindings, invalid schedules, exhausted
+    /// budgets, unsupported ambient sizes, or intermediate coefficient
+    /// overflow. A failure returns no partial tensor or executed count.
+    pub fn execute_sparse(
+        &self,
+        inputs: &[&SparseTensor],
+        order: SparseNetworkOrder<'_>,
+        mut limits: SparseNetworkLimits,
+    ) -> Result<SparseNetworkExecution, EinsumError> {
+        let count = self.operands.len();
+        if inputs.len() != count {
+            return Err(EinsumError::ArityMismatch {
+                expected: count,
+                actual: inputs.len(),
+            });
+        }
+        self.check_plan_limits(limits.planning)?;
+
+        let mut budget = ExecutionBudget::new(limits.execution);
+        budget.work(count)?;
+        let mut bindings = budget.reserve(count)?;
+        bindings.extend(
+            self.operand_ids()
+                .zip(inputs)
+                .map(|(labels, &tensor)| LabeledSparseTensor { labels, tensor }),
+        );
+        let (binding_bytes, binding_work) = budget.usage();
+        // Both admitted phases share the caller's original limits, including
+        // their combined diagnostics, even while the bindings stay borrowed.
+        limits.execution.max_bytes -= binding_bytes;
+        limits.execution.max_work -= binding_work;
+        let mut result = execute_sparse_network(&self.indices, &bindings, order, limits)?;
+        result.requested_bytes += binding_bytes;
+        result.execution_work += binding_work;
         Ok(result)
     }
 }

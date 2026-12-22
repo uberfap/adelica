@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- Execute restricted explicit einsum notation directly on sparse signed
+  networks, without densifying, in the written output axis order.
+- Add bounded arbitrary-precision signed integer arithmetic and canonical
+  decimal interchange without changing existing tensor coefficient types.
+- Reconstruct bounded signed integers and fractions from validated prime
+  residues, and opt into exact determinant reconstruction with proved bounds.
+- Check candidate solutions, inverses, and inconsistency witnesses using
+  exact identities; exchange them with a separate versioned text format.
+- Plan sparse network contractions from stored support with exact original
+  match counts and conservative intermediate estimates; keep default planning.
+- Independently verify exact rank from invertible-minor and column-span
+  witnesses; separate incomplete bounds from equality and from text interchange.
+
 ## 0.10.0 — 2026-12-22
 
 Promote the verified release candidate's Rust source unchanged. Existing
