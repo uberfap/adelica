@@ -601,3 +601,180 @@ fn extreme_negative_lower_bound_is_exact_but_positive_overflow_is_rejected() {
         Err(Error::RationalOverflow)
     ));
 }
+
+#[test]
+fn replay_checks_attainment_gap_and_collision_policy() {
+    use tensor_geometry::expression::{
+        PlacementDomain, PlacementReplayError, RationalFreeSite, verify_anchored_placement_gap,
+    };
+    let mut arena = Arena::new(vec![p(0., 0.), p(2., 1.), p(4., 0.)]).unwrap();
+    let [a, b, c] = std::array::from_fn(|i| arena.site(i).unwrap());
+    let left = arena.placement(&[a, b]).unwrap();
+    let right = arena.placement(&[b, c]).unwrap();
+    let full = arena.placement(&[a, b, c]).unwrap();
+    let wire = Op::Diagonal {
+        cardinality: NonZeroU32::new(2).unwrap(),
+    };
+    let ab = arena.push(left, wire.clone()).unwrap();
+    let bc = arena.push(right, wire).unwrap();
+    let abl = arena.push(full, Op::Lift { child: ab }).unwrap();
+    let bcl = arena.push(full, Op::Lift { child: bc }).unwrap();
+    let root = arena
+        .push(
+            full,
+            Op::Product {
+                children: vec![abl, bcl],
+            },
+        )
+        .unwrap();
+    let anchors = [
+        Anchor {
+            site: a,
+            point: [Q::ZERO; 2],
+        },
+        Anchor {
+            site: c,
+            point: [Q::integer(4), Q::ZERO],
+        },
+    ];
+    let lower = [Component {
+        weight: Q::ONE,
+        nodes: vec![
+            Local::Diagonal {
+                node: ab,
+                log2_lower: Q::ONE,
+                arcs: axis(b, a),
+            },
+            Local::Diagonal {
+                node: bc,
+                log2_lower: Q::ONE,
+                arcs: axis(c, b),
+            },
+            Local::Deterministic(abl),
+            Local::Deterministic(bcl),
+            Local::Deterministic(root),
+        ],
+    }];
+    let replay = |point, domain| {
+        verify_anchored_placement_gap(
+            &arena,
+            root,
+            &anchors,
+            &lower,
+            &[RationalFreeSite { site: b, point }],
+            domain,
+            Limits::default(),
+        )
+    };
+    for domain in [PlacementDomain::Distinct, PlacementDomain::CollisionRelaxed] {
+        let middle = replay([Q::integer(2), Q::ZERO], domain).unwrap();
+        assert_eq!(middle.lower, Q::integer(4));
+        assert_eq!(middle.upper, Q::integer(4));
+        assert!(middle.proves_attainment());
+        let off_axis = replay([Q::integer(2), Q::ONE], domain).unwrap();
+        let n = off_axis.upper.numerator();
+        let d = off_axis.upper.denominator();
+        assert!(n * n >= 20 * d * d);
+        assert!(n * 1000 < 4473 * d);
+        assert!(!off_axis.proves_attainment());
+        assert_eq!(off_axis.gap_bound, q(n - 4 * d, d));
+    }
+    assert!(matches!(
+        replay([Q::ZERO; 2], PlacementDomain::Distinct),
+        Err(PlacementReplayError::Infeasible)
+    ));
+    assert!(
+        replay([Q::ZERO; 2], PlacementDomain::CollisionRelaxed)
+            .unwrap()
+            .proves_attainment()
+    );
+
+    let too_small = Limits {
+        exact: tensor_geometry::expression::InvariantLimits {
+            max_work: 0,
+            ..Limits::default().exact
+        },
+        ..Limits::default()
+    };
+    assert!(matches!(
+        verify_anchored_placement_gap(
+            &arena,
+            root,
+            &anchors,
+            &lower,
+            &[RationalFreeSite {
+                site: b,
+                point: [Q::integer(2), Q::ZERO]
+            }],
+            PlacementDomain::Distinct,
+            too_small,
+        ),
+        Err(PlacementReplayError::Lower(Error::Exact(_)))
+    ));
+}
+
+#[test]
+fn replay_certifies_one_counted_block_at_exact_optimum() {
+    use tensor_geometry::expression::{
+        PlacementDomain, RationalFreeSite, verify_anchored_placement_gap,
+    };
+    let f = fixture(true, p(6., 0.));
+    let result = verify_anchored_placement_gap(
+        &f.arena,
+        f.root,
+        &f.anchors,
+        &[f.policy],
+        &[RationalFreeSite {
+            site: f.sites[1],
+            point: [Q::integer(6), Q::ZERO],
+        }],
+        PlacementDomain::Distinct,
+        Limits::default(),
+    )
+    .unwrap();
+    assert_eq!(result.lower, Q::integer(22));
+    assert_eq!(result.upper, Q::integer(22));
+    assert!(result.proves_attainment());
+}
+
+#[test]
+fn replay_rejects_a_second_reachable_counted_block() {
+    use tensor_geometry::expression::{
+        PlacementDomain, PlacementReplayError, RationalFreeSite, verify_anchored_placement_gap,
+    };
+    let mut f = fixture(true, p(6., 0.));
+    let full = f.arena.placement(&f.sites).unwrap();
+    let outer = f
+        .arena
+        .push(
+            full,
+            Op::BlockSum {
+                terms: vec![BlockTerm {
+                    child: f.root,
+                    copies: NonZeroU128::new(1).unwrap(),
+                }],
+            },
+        )
+        .unwrap();
+    f.policy.nodes.push(Local::BlockSum {
+        node: outer,
+        groups: vec![Group {
+            probability: Q::ONE,
+            log2_lower: Q::ZERO,
+        }],
+        arcs: vec![],
+    });
+    let outcome = verify_anchored_placement_gap(
+        &f.arena,
+        outer,
+        &f.anchors,
+        &[f.policy],
+        &[RationalFreeSite {
+            site: f.sites[1],
+            point: [Q::integer(6), Q::ZERO],
+        }],
+        PlacementDomain::Distinct,
+        Limits::default(),
+    );
+    assert!(matches!(outcome, Err(PlacementReplayError::Unsupported(node)) if node == outer));
+}
