@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.7.0-rc.1 — 2026-12-22
+
+Release candidate for five additional opt-in certified and exact workflows.
+Existing defaults, Rust 1.85 support, zero production dependencies and no
+unsafe Rust remain unchanged.
 
 - Search several free placement sites within a caller-set work budget. Replay
   rational candidates and report a certified gap; a positive gap does not
