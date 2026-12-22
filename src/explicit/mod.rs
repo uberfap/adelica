@@ -6,16 +6,26 @@
 
 mod linear_solve;
 mod materialization;
+mod matrix_invariants;
+mod matrix_market;
 mod rank;
 mod rank_profile;
 mod storage;
 
+pub(crate) use storage::Budget as ExecutionBudget;
+
 pub use linear_solve::{LinearSolution, LinearSystem, LinearValue};
 pub use materialization::{BridgeError, BridgeLimits, Materialized, materialize};
+pub use matrix_invariants::{MatrixInvariantError, MatrixInverse};
+pub use matrix_market::{
+    MatrixMarketError, MatrixMarketFeature, MatrixMarketLimits, read_matrix_market,
+    read_matrix_market_tensor, write_matrix_market, write_matrix_market_tensor,
+};
 pub use rank::Field;
 pub use rank_profile::{
     BipartitionRank, RankProfile, RankProfileError, RankProfileExtrema, RankProfileLimits,
 };
+pub use storage::algebra::AlgebraError;
 pub use storage::contraction::{ContractionError, ContractionSide};
 pub use storage::{
     AxisSelection, CubicPivot, CubicPivotCandidate, CubicPivotError, DenseMatrix, DenseTensor,

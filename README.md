@@ -539,6 +539,18 @@ Run the linked examples with `cargo run --locked --example NAME` from the
 | Plan tensor-network contractions | [`tensor_network_plan`][network-plan-example] | From dimensions alone, count dense arithmetic operations and peak entries in a single tensor for a checked order. Greedy planning does not guarantee a globally optimal order. |
 | Analyze weighted wires on a finite metric | [`metric_wires`][metric-wires-example] | Compare distance-weighted costs and compute cut ranks for products of independent two-site power-of-two wires. |
 
+## Development checkout: matrix and network tools
+
+These opt-in workflows are available from the source checkout. They are not
+included in the 0.8.0 release.
+
+| Task | Run from the checkout | What the result means |
+| --- | --- | --- |
+| Combine signed explicit tensors | `cargo run --locked --example explicit_algebra` | Check addition, subtraction, elementwise multiplication, or scaling; sparse operations preserve canonical nonzero offsets without densifying. |
+| Compute a determinant or inverse | `cargo run --locked --example exact_matrix_invariants` | Get exact results for checked square matrices over ℚ, F₂, and F₃, with typed singularity, overflow, and limit errors. |
+| Exchange sparse matrices as text | `cargo run --locked --example matrix_market` | Read bounded Matrix Market coordinate integer or pattern data and write canonical integer output without allocating an ambient dense matrix. |
+| Execute a labeled dense tensor network | `cargo run --locked --example tensor_network_execute` | Validate a greedy or replayed order and return exact signed entries in canonical open-axis order, under a shared execution budget. |
+
 ## Run locally
 
 Run the stable examples from the 0.8.0 source checkout:

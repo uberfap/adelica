@@ -2,6 +2,8 @@
 
 use std::{fmt, mem::size_of};
 
+#[path = "algebra.rs"]
+pub(super) mod algebra;
 #[path = "contraction.rs"]
 pub(super) mod contraction;
 #[path = "cubic.rs"]
@@ -97,14 +99,14 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-pub(super) struct Budget {
+pub(crate) struct Budget {
     limits: Limits,
     bytes: usize,
     work: usize,
 }
 
 impl Budget {
-    pub(super) fn new(limits: Limits) -> Self {
+    pub(crate) fn new(limits: Limits) -> Self {
         Self {
             limits,
             bytes: 0,
@@ -112,7 +114,7 @@ impl Budget {
         }
     }
 
-    pub(super) fn work(&mut self, n: usize) -> Result<(), Error> {
+    pub(crate) fn work(&mut self, n: usize) -> Result<(), Error> {
         self.work = self
             .work
             .checked_add(n)
@@ -121,34 +123,34 @@ impl Budget {
         Ok(())
     }
 
-    pub(super) fn loop_work(&mut self, n: usize, width: usize) -> Result<(), Error> {
+    pub(crate) fn loop_work(&mut self, n: usize, width: usize) -> Result<(), Error> {
         self.work(
             n.checked_mul(width)
                 .ok_or(Error::LimitExceeded(Resource::Work))?,
         )
     }
 
-    pub(super) fn sort_work(&mut self, n: usize) -> Result<(), Error> {
+    pub(crate) fn sort_work(&mut self, n: usize) -> Result<(), Error> {
         // Charge an explicit n log n proxy, not a count of the library sort's comparisons.
         let layers = (usize::BITS - n.leading_zeros()) as usize;
         self.loop_work(n, layers.saturating_add(1))
     }
 
-    pub(super) fn entries(&self, n: usize) -> Result<(), Error> {
+    pub(crate) fn entries(&self, n: usize) -> Result<(), Error> {
         if n > self.limits.max_entries {
             return Err(Error::LimitExceeded(Resource::Entries));
         }
         Ok(())
     }
 
-    pub(super) fn order(&self, n: usize) -> Result<(), Error> {
+    pub(crate) fn order(&self, n: usize) -> Result<(), Error> {
         if n > self.limits.max_order {
             return Err(Error::LimitExceeded(Resource::Order));
         }
         Ok(())
     }
 
-    pub(super) fn reserve<T>(&mut self, n: usize) -> Result<Vec<T>, Error> {
+    pub(crate) fn reserve<T>(&mut self, n: usize) -> Result<Vec<T>, Error> {
         self.bytes = n
             .checked_mul(size_of::<T>())
             .and_then(|b| self.bytes.checked_add(b))
@@ -160,10 +162,14 @@ impl Budget {
         Ok(v)
     }
 
-    pub(super) fn copy<T: Copy>(&mut self, values: &[T]) -> Result<Vec<T>, Error> {
+    pub(crate) fn copy<T: Copy>(&mut self, values: &[T]) -> Result<Vec<T>, Error> {
         let mut v = self.reserve(values.len())?;
         v.extend_from_slice(values);
         Ok(v)
+    }
+
+    pub(crate) fn usage(&self) -> (usize, usize) {
+        (self.bytes, self.work)
     }
 
     pub(super) fn zeros<T: Copy + Default>(&mut self, n: usize) -> Result<Vec<T>, Error> {
@@ -415,8 +421,15 @@ impl DenseTensor {
 
     /// Copy with axes reordered: `output_to_input[new_axis]` is the input axis.
     pub fn permute_axes(&self, output_to_input: &[usize], limits: Limits) -> Result<Self, Error> {
-        let mut b = Budget::new(limits);
-        let mapping = self.shape.permutation(output_to_input, &mut b)?;
+        self.permute_axes_budgeted(output_to_input, &mut Budget::new(limits))
+    }
+
+    pub(crate) fn permute_axes_budgeted(
+        &self,
+        output_to_input: &[usize],
+        b: &mut Budget,
+    ) -> Result<Self, Error> {
+        let mapping = self.shape.permutation(output_to_input, b)?;
         let n = self.entries.len();
         b.entries(n)?;
         b.loop_work(n, self.shape.extents.len().saturating_add(2))?;
