@@ -1,4 +1,4 @@
-//! One caller-selected cubic elimination step. No pivot scheduling or dispatch.
+//! One cubic elimination step and optional candidate selection. No default dispatch.
 
 use super::{Budget, Error, Limits, SparseMatrix};
 use crate::explicit::Field;
@@ -194,4 +194,197 @@ pub fn cubic_pivot(
         overlaps,
         cancellations,
     })
+}
+
+/// A representable, cycle-rank-safe one-step pivot, selected by
+/// [`choose_cubic_pivot`]. Apply it separately with [`cubic_pivot`].
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CubicPivotCandidate {
+    /// Pivot coordinates in the original matrix.
+    pub position: [usize; 2],
+    /// Live entries among the four Schur targets before the pivot.
+    pub overlaps: usize,
+    /// Previously live targets that would become zero.
+    pub cancellations: usize,
+    /// Net decrease in field-live entry count, including the pivot axes.
+    pub live_entries_removed: usize,
+}
+
+#[derive(Clone, Copy)]
+struct ChoiceRow {
+    row: usize,
+    start: usize,
+    len: usize,
+    min: i64,
+    max: i64,
+}
+
+fn scaled_row_fits(
+    source: ChoiceRow,
+    entries: &[(usize, i64)],
+    columns: usize,
+    local_columns: [usize; 3],
+    scale: i128,
+    budget: &mut Budget,
+) -> Result<bool, Error> {
+    let fits = |x| i64::try_from(scale * i128::from(x)).is_ok();
+    if fits(source.min) && fits(source.max) {
+        return Ok(true);
+    }
+    // Extrema may belong to a removed or replaced coefficient. Inspect
+    // only this row's untouched entries before declaring overflow.
+    budget.work(source.len)?;
+    Ok(entries[source.start..source.start + source.len]
+        .iter()
+        .all(|&(i, x)| local_columns.contains(&(i % columns)) || fits(x)))
+}
+
+/// Select a representable one-step cubic pivot without building a residual.
+///
+/// Each candidate obeys the field-live degree and overlap requirements of
+/// [`cubic_pivot`]. Select the candidate that removes the most live entries
+/// after one step, breaking ties by the first row-major position. This ranks
+/// immediate support reduction only; it is not a bound on a later leaf
+/// cascade or a promise to improve wall time. It does not change default
+/// rank dispatch.
+///
+/// A return of `Ok(None)` means a complete search found no admissible
+/// representable pivot. Budget or allocation failure returns an error, not
+/// the best candidate from a partial search. Selection limits cover the
+/// compressed metadata and logical work of this call; a subsequent
+/// `cubic_pivot` uses its own limits. No buffer depends on empty rows,
+/// empty columns or ambient matrix volume.
+pub fn choose_cubic_pivot(
+    matrix: &SparseMatrix,
+    field: Field,
+    limits: Limits,
+) -> Result<Option<CubicPivotCandidate>, Error> {
+    let (_, columns) = matrix.dimensions();
+    let entries = matrix.entries();
+    let mut budget = Budget::new(limits);
+    budget.entries(entries.len())?;
+    budget.loop_work(entries.len(), 3)?;
+    let mut rows = budget.reserve(entries.len())?;
+    let mut by_column = budget.reserve(entries.len())?;
+    let mut start = 0;
+    for group in entries.chunk_by(|x, y| x.0 / columns == y.0 / columns) {
+        let row = group[0].0 / columns;
+        let (mut min, mut max) = (0, 0);
+        for &(i, value) in group {
+            let value = coefficient(i128::from(value), field)?;
+            if value != 0 {
+                by_column.push((i % columns, row, value));
+                min = min.min(value);
+                max = max.max(value);
+            }
+        }
+        rows.push(ChoiceRow {
+            row,
+            start,
+            len: group.len(),
+            min,
+            max,
+        });
+        start += group.len();
+    }
+    if by_column.is_empty() {
+        return Ok(None);
+    }
+    budget.sort_work(by_column.len())?;
+    by_column.sort_unstable_by_key(|&(c, r, _)| (c, r));
+
+    let lookup_work = (usize::BITS - entries.len().leading_zeros()) as usize + 1;
+    let live_at = |r, c| {
+        entries
+            .binary_search_by_key(&(r * columns + c), |&(index, _)| index)
+            .map_or(Ok(0), |i| coefficient(i128::from(entries[i].1), field))
+    };
+    let mut best: Option<CubicPivotCandidate> = None;
+    for source in &rows {
+        let mut neighbors = [(0, 0); 3];
+        let mut count = 0;
+        for &(offset, value) in &entries[source.start..source.start + source.len] {
+            let value = coefficient(i128::from(value), field)?;
+            if value != 0 {
+                if let Some(slot) = neighbors.get_mut(count) {
+                    *slot = (offset % columns, value);
+                }
+                count += 1;
+            }
+        }
+        if count != 3 {
+            continue;
+        }
+        for (c, pivot) in neighbors {
+            budget.loop_work(7, lookup_work)?;
+            let first = by_column.partition_point(|&(j, _, _)| j < c);
+            let [a, b, d, rest @ ..] = &by_column[first..] else {
+                continue;
+            };
+            if d.0 != c || rest.first().is_some_and(|x| x.0 == c) {
+                continue;
+            }
+            let scale = i128::from(pivot);
+            let mut overlaps = 0;
+            let mut cancellations = 0;
+            let mut representable = true;
+            for &(_, row, left) in [a, b, d] {
+                if row == source.row {
+                    continue;
+                }
+                for (column, right) in neighbors {
+                    if column == c {
+                        continue;
+                    }
+                    let old = live_at(row, column)?;
+                    let value = scale * i128::from(old) - i128::from(left) * i128::from(right);
+                    match coefficient(value, field) {
+                        Ok(new) => {
+                            overlaps += usize::from(old != 0);
+                            cancellations += usize::from(old != 0 && new == 0);
+                        }
+                        Err(Error::ArithmeticOverflow) => representable = false,
+                        Err(error) => return Err(error),
+                    }
+                }
+            }
+            // Five pivot-axis entries removed; four target slots yield
+            // 4 - overlaps fill entries and cancellations extra losses.
+            let live_entries_removed = 1 + overlaps + cancellations;
+            if !representable
+                || overlaps == 0
+                || best.is_some_and(|prior| prior.live_entries_removed >= live_entries_removed)
+            {
+                continue;
+            }
+            if field == Field::Rational {
+                for &(_, row, _) in [a, b, d] {
+                    if row == source.row {
+                        continue;
+                    }
+                    let id = rows.binary_search_by_key(&row, |r| r.row).unwrap();
+                    if !scaled_row_fits(
+                        rows[id],
+                        entries,
+                        columns,
+                        neighbors.map(|(column, _)| column),
+                        scale,
+                        &mut budget,
+                    )? {
+                        representable = false;
+                        break;
+                    }
+                }
+            }
+            if representable {
+                best = Some(CubicPivotCandidate {
+                    position: [source.row, c],
+                    overlaps,
+                    cancellations,
+                    live_entries_removed,
+                });
+            }
+        }
+    }
+    Ok(best)
 }

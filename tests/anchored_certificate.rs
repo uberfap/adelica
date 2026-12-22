@@ -602,11 +602,7 @@ fn extreme_negative_lower_bound_is_exact_but_positive_overflow_is_rejected() {
     ));
 }
 
-#[test]
-fn replay_checks_attainment_gap_and_collision_policy() {
-    use tensor_geometry::expression::{
-        PlacementDomain, PlacementReplayError, RationalFreeSite, verify_anchored_placement_gap,
-    };
+fn two_wire_fixture() -> Fixture {
     let mut arena = Arena::new(vec![p(0., 0.), p(2., 1.), p(4., 0.)]).unwrap();
     let [a, b, c] = std::array::from_fn(|i| arena.site(i).unwrap());
     let left = arena.placement(&[a, b]).unwrap();
@@ -637,7 +633,7 @@ fn replay_checks_attainment_gap_and_collision_policy() {
             point: [Q::integer(4), Q::ZERO],
         },
     ];
-    let lower = [Component {
+    let policy = Component {
         weight: Q::ONE,
         nodes: vec![
             Local::Diagonal {
@@ -654,7 +650,29 @@ fn replay_checks_attainment_gap_and_collision_policy() {
             Local::Deterministic(bcl),
             Local::Deterministic(root),
         ],
-    }];
+    };
+    Fixture {
+        arena,
+        sites: [a, b, c],
+        root,
+        policy,
+        anchors,
+    }
+}
+
+#[test]
+fn replay_checks_attainment_gap_and_collision_policy() {
+    use tensor_geometry::expression::{
+        PlacementDomain, PlacementReplayError, RationalFreeSite, verify_anchored_placement_gap,
+    };
+    let Fixture {
+        arena,
+        sites: [_, b, _],
+        root,
+        policy,
+        anchors,
+    } = two_wire_fixture();
+    let lower = [policy];
     let replay = |point, domain| {
         verify_anchored_placement_gap(
             &arena,
@@ -710,6 +728,134 @@ fn replay_checks_attainment_gap_and_collision_policy() {
             too_small,
         ),
         Err(PlacementReplayError::Lower(Error::Exact(_)))
+    ));
+}
+
+#[test]
+fn bounded_single_site_search_preserves_certificates_and_budgets() {
+    use tensor_geometry::expression::{
+        PlacementDomain, PlacementReplayError, RationalFreeSite, SingleSiteSearchError,
+        SingleSiteSearchOptions, SingleSiteSearchStop, search_anchored_single_site_gap,
+        verify_anchored_placement_gap,
+    };
+    let Fixture {
+        arena,
+        sites: [_, b, _],
+        root,
+        policy,
+        anchors,
+    } = two_wire_fixture();
+    let lower = [policy];
+    let opts = SingleSiteSearchOptions {
+        initial: RationalFreeSite {
+            site: b,
+            point: [Q::integer(2), Q::integer(2)],
+        },
+        step: Q::ONE,
+        max_evaluations: std::num::NonZeroUsize::new(30).unwrap(),
+        domain: PlacementDomain::Distinct,
+        limits: Limits::default(),
+    };
+    let optimize = |opts| search_anchored_single_site_gap(&arena, root, &anchors, &lower, opts);
+    let done = optimize(opts).unwrap();
+    assert_eq!(done.stop, SingleSiteSearchStop::ProvedAttainment);
+    assert!(done.verified.proves_attainment());
+    assert_eq!(done.verified.upper, Q::integer(4));
+    assert_eq!(done.placement.point[1], Q::ZERO);
+    assert_eq!(
+        verify_anchored_placement_gap(
+            &arena,
+            root,
+            &anchors,
+            &lower,
+            &[done.placement],
+            opts.domain,
+            opts.limits
+        )
+        .unwrap(),
+        done.verified
+    );
+    let capped = optimize(SingleSiteSearchOptions {
+        max_evaluations: std::num::NonZeroUsize::new(1).unwrap(),
+        ..opts
+    })
+    .unwrap();
+    assert_eq!(capped.stop, SingleSiteSearchStop::EvaluationLimit);
+    assert_eq!(capped.evaluations, 1);
+    assert!(!capped.verified.proves_attainment());
+
+    // A unit step cannot improve (2,1/2), even at its mirror image.
+    // Halving the step is essential; trying nine upper evaluations
+    // reaches the midpoint precisely on the final allowed evaluation.
+    let small_offset = SingleSiteSearchOptions {
+        initial: RationalFreeSite {
+            site: b,
+            point: [Q::integer(2), q(1, 2)],
+        },
+        max_evaluations: std::num::NonZeroUsize::new(5).unwrap(),
+        ..opts
+    };
+    let stalled = optimize(small_offset).unwrap();
+    assert_eq!(stalled.stop, SingleSiteSearchStop::EvaluationLimit);
+    assert_eq!(stalled.evaluations, 5);
+    assert_eq!(stalled.placement, small_offset.initial);
+    let refined = optimize(SingleSiteSearchOptions {
+        max_evaluations: std::num::NonZeroUsize::new(9).unwrap(),
+        ..small_offset
+    })
+    .unwrap();
+    assert_eq!(refined.stop, SingleSiteSearchStop::ProvedAttainment);
+    assert_eq!(refined.evaluations, 9);
+    assert_eq!(refined.placement.point, [Q::integer(2), Q::ZERO]);
+
+    // The last neighbor of (0,1) collides with A. It consumes one
+    // attempted evaluation and cannot replace a feasible best.
+    let edge = SingleSiteSearchOptions {
+        initial: RationalFreeSite {
+            site: b,
+            point: [Q::ZERO, Q::ONE],
+        },
+        max_evaluations: std::num::NonZeroUsize::new(5).unwrap(),
+        ..opts
+    };
+    let distinct = optimize(edge).unwrap();
+    assert_eq!(distinct.stop, SingleSiteSearchStop::EvaluationLimit);
+    assert_eq!(distinct.evaluations, 5);
+    assert_eq!(distinct.placement.point, [Q::ONE, Q::ONE]);
+    let relaxed = optimize(SingleSiteSearchOptions {
+        domain: PlacementDomain::CollisionRelaxed,
+        ..edge
+    })
+    .unwrap();
+    assert_eq!(relaxed.evaluations, 5);
+    assert_eq!(relaxed.stop, SingleSiteSearchStop::ProvedAttainment);
+    assert_eq!(relaxed.placement.point, [Q::ZERO; 2]);
+
+    assert!(matches!(
+        optimize(SingleSiteSearchOptions {
+            step: Q::integer(i128::MAX),
+            ..opts
+        }),
+        Err(SingleSiteSearchError::Arithmetic(Error::RationalOverflow))
+    ));
+    assert!(matches!(
+        optimize(SingleSiteSearchOptions {
+            step: Q::ZERO,
+            ..opts
+        }),
+        Err(SingleSiteSearchError::InvalidStep)
+    ));
+    assert!(matches!(
+        optimize(SingleSiteSearchOptions {
+            initial: RationalFreeSite {
+                site: b,
+                point: [Q::ZERO; 2]
+            },
+            ..opts
+        }),
+        Err(SingleSiteSearchError::Replay(
+            PlacementReplayError::Infeasible
+        ))
     ));
 }
 

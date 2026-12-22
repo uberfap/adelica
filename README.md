@@ -605,6 +605,25 @@ are still available. Exact arithmetic has
 resource and overflow limits. The new APIs neither evaluate the spectrum of
 arbitrary explicit tensors nor solve placement optimization automatically.
 
+## Development workflows (not yet released)
+
+The following opt-in tools are available from the current source checkout,
+but are not in the published 0.5.0 package:
+
+- [Placement certificates](docs/anchored-certificates.md): `cargo run --example placement_gap`
+  verifies a feasible upper bound and the lower witness, including exact attainment.
+- [Bounded single-site search](docs/placement-search.md): `cargo run --example single_site_search`
+  improves a rational placement with a supplied lower witness; a positive gap
+  or budget stop is not a proof of optimality.
+- [Automatic cut exceptions](docs/automatic-minimum-rank.md): `cargo run --example automatic_minimum_rank`
+  discovers a bounded exception set and computes the exact canonical cut.
+- [Planar κ analyzer](docs/research/planar-kappa-reference.md): `cargo run --release --example planar_kappa_bench`
+  compares the reference and the exact tree sweep, supporting up to 64 integer sites.
+- [Sparse pivot selection](docs/sparse-pivot-selection.md): `cargo run --example sparse_cubic_choice`
+  selects an exact, bounded one-step sparse cubic pivot without changing default rank dispatch.
+- [Certified cut masses](docs/certified-cut-mass.md): `cargo run --example certified_cut_mass`
+  returns a rigorous enclosure of a prescribed planar cut beyond three sites.
+
 ## Run locally
 
 Use stable Rust with Cargo to test the current source and open the API documentation.

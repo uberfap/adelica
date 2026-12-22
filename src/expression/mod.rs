@@ -86,12 +86,14 @@ mod anchored_certificate;
 pub use anchored_certificate::{
     AnchoredCertificateError, AnchoredCertificateLimits, AnchoredNodeWitness,
     AnchoredWitnessComponent, CertificateArc, CertificateGroup, CertificateRational,
-    PlacementDomain, PlacementReplayError, RationalAnchor, RationalFreeSite, VerifiedPlacementGap,
-    verify_anchored_lower_bound, verify_anchored_placement_gap,
+    PlacementDomain, PlacementReplayError, RationalAnchor, RationalFreeSite, SingleSiteSearchError,
+    SingleSiteSearchOptions, SingleSiteSearchResult, SingleSiteSearchStop, VerifiedPlacementGap,
+    search_anchored_single_site_gap, verify_anchored_lower_bound, verify_anchored_placement_gap,
 };
 
 mod laminar_rank;
 pub use laminar_rank::{
-    LaminarMinRank, LaminarMinRankError, LaminarMinRankLimits,
-    expression_minimum_rank_almost_laminar, expression_minimum_rank_laminar,
+    AutoLaminarMinRank, LaminarMinRank, LaminarMinRankError, LaminarMinRankLimits,
+    expression_minimum_rank_almost_laminar, expression_minimum_rank_almost_laminar_auto,
+    expression_minimum_rank_laminar,
 };

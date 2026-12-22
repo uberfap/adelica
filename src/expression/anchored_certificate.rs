@@ -608,6 +608,7 @@ pub fn verify_anchored_lower_bound(
 
 mod replay;
 pub use replay::{
-    PlacementDomain, PlacementReplayError, RationalFreeSite, VerifiedPlacementGap,
-    verify_anchored_placement_gap,
+    PlacementDomain, PlacementReplayError, RationalFreeSite, SingleSiteSearchError,
+    SingleSiteSearchOptions, SingleSiteSearchResult, SingleSiteSearchStop, VerifiedPlacementGap,
+    search_anchored_single_site_gap, verify_anchored_placement_gap,
 };

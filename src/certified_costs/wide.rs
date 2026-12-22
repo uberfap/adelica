@@ -1,7 +1,7 @@
 use std::cmp::Ordering;
 
 // Largest required integer is (dx² + dy²) in units of 2^-2148, below
-// 2^4199. Coordinate terms and sums of binary64 edges are smaller.
+// 2^4201 for difference-hull edges. Length sums are smaller.
 const LIMBS: usize = 66;
 const MAX_BITS: u64 = 0x7fef_ffff_ffff_ffff;
 

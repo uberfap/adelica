@@ -1,4 +1,9 @@
 mod counted;
+mod search;
+pub use search::{
+    SingleSiteSearchError, SingleSiteSearchOptions, SingleSiteSearchResult, SingleSiteSearchStop,
+    search_anchored_single_site_gap,
+};
 
 use super::*;
 
@@ -306,6 +311,10 @@ pub fn verify_anchored_placement_gap(
     let lower = verify_anchored_lower_bound(arena, root, anchors, components, limits)
         .map_err(Error::Lower)?;
     let upper = evaluate_upper(arena, root, anchors, free_sites, domain, limits)?;
+    checked_gap(lower, upper)
+}
+
+fn checked_gap(lower: Q, upper: Q) -> Replay<VerifiedPlacementGap> {
     let gap_bound = upper.sub(lower).map_err(Error::Upper)?;
     if gap_bound.numerator() < 0 {
         return Err(Error::Inconsistent);
