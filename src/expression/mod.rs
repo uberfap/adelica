@@ -91,6 +91,11 @@ pub use anchored_certificate::{
     search_anchored_single_site_gap, verify_anchored_lower_bound, verify_anchored_placement_gap,
 };
 
+pub use anchored_certificate::automatic_wire::{
+    AutomaticWireLowerWitness, WireLowerWitnessError, WireLowerWitnessLimits,
+    synthesize_two_anchor_wire_lower_witness,
+};
+
 mod laminar_rank;
 pub use laminar_rank::{
     AutoLaminarMinRank, LaminarMinRank, LaminarMinRankError, LaminarMinRankLimits,

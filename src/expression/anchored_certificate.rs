@@ -612,3 +612,5 @@ pub use replay::{
     SingleSiteSearchOptions, SingleSiteSearchResult, SingleSiteSearchStop, VerifiedPlacementGap,
     search_anchored_single_site_gap, verify_anchored_placement_gap,
 };
+
+pub(super) mod automatic_wire;
