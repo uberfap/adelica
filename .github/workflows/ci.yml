@@ -90,7 +90,7 @@ jobs:
           cargo +1.85.0 test --locked --release --test prime_field_linear_algebra
           cargo +1.85.0 run --locked --release --example prime_field_linear_algebra
       - name: Validate bounded signed integer arithmetic on Rust 1.85
-        run: cargo +1.85.0 test --locked --release --test bigint
+        run: cargo +1.85.0 test --locked --release --test bigint --test bigint_adversarial
       - run: cargo +1.85.0 run --locked --release --example bounded_big_integer
       - run: python tools/bigint_oracle.py --check
       - name: Validate modular reconstruction on Rust 1.85
