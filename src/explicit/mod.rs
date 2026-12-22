@@ -4,15 +4,20 @@
 //! materialization is opt-in. This module does not define spectral costs for
 //! general explicit tensors.
 
+pub mod congruent_rank;
+pub mod exterior;
 pub mod linear_algebra_certificate;
+pub mod linear_codes;
 mod linear_solve;
 mod materialization;
 mod matrix_invariants;
 mod matrix_market;
 mod prime_field;
+pub mod prime_tensor_train;
 mod rank;
 pub mod rank_certificate;
 mod rank_profile;
+mod smith_normal_form;
 mod storage;
 
 pub(crate) use storage::Budget as ExecutionBudget;
@@ -30,6 +35,10 @@ pub use prime_field::{
 pub use rank::Field;
 pub use rank_profile::{
     BipartitionRank, RankProfile, RankProfileError, RankProfileExtrema, RankProfileLimits,
+};
+pub use smith_normal_form::{
+    SmithNormalForm, SmithNormalFormError, SmithNormalFormLimits, SmithNormalFormResource,
+    SmithOperation, SmithOperationAxis,
 };
 pub use storage::algebra::AlgebraError;
 pub use storage::contraction::{ContractionError, ContractionSide};

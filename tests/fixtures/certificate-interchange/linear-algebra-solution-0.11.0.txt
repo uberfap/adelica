@@ -1,0 +1,1 @@
+tensor-geometry-linear-algebra 1 field rational matrix 2 2 2 0 2 3 3 right-hand-side present 2 1 2 solution 2 1 2 2 3

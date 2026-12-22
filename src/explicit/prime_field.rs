@@ -394,6 +394,85 @@ impl Scratch {
     }
 }
 
+// Internal canonical-residue entry points. Keeping the same echelon kernel
+// prevents the tensor-train factorization and prime matrix APIs from
+// disagreeing about pivots. These helpers are intentionally not general
+// field-valued tensor storage.
+pub(super) struct ResidueRankFactor {
+    pub(super) rank: usize,
+    pub(super) columns: Vec<u64>,
+    pub(super) coordinates: Vec<u64>,
+}
+
+pub(super) fn factor_residue_rows(
+    rows: usize,
+    cols: usize,
+    residues: &[u64],
+    field: PrimeField,
+    b: &mut Budget,
+) -> Result<ResidueRankFactor, Error> {
+    let count = cells(rows, cols)?;
+    b.entries(count)?;
+    debug_assert_eq!(count, residues.len());
+    b.work(count)?;
+    let mut scratch = Scratch {
+        rows,
+        columns: cols,
+        stride: cols,
+        data: b.copy(residues)?,
+    };
+    let reduced = scratch.reduce(field, Mode::Solution, b)?;
+    if reduced.rank == 0 {
+        // A zero matrix needs no vector-space rank, but network bonds are
+        // positive. The scratch matrix is all zero and both extents are >0.
+        b.work(rows)?;
+        scratch.data.truncate(cols);
+        return Ok(ResidueRankFactor {
+            rank: 1,
+            columns: b.zeros(rows)?,
+            coordinates: scratch.data,
+        });
+    }
+
+    // Row operations preserve column relations. Each pivot column of the
+    // reduced matrix is a unit column, so the first rank reduced rows are
+    // the coordinates in the original matrix's selected pivot columns.
+    let count = cells(rows, reduced.rank)?;
+    b.entries(count)?;
+    b.work(count)?;
+    let mut columns = b.reserve(count)?;
+    for row in residues.chunks_exact(cols) {
+        for &pivot in &reduced.pivots {
+            columns.push(row[pivot]);
+        }
+    }
+    scratch.data.truncate(cells(reduced.rank, cols)?);
+    Ok(ResidueRankFactor {
+        rank: reduced.rank,
+        columns,
+        coordinates: scratch.data,
+    })
+}
+
+pub(super) fn rank_residue_rows(
+    rows: usize,
+    columns: usize,
+    data: Vec<u64>,
+    field: PrimeField,
+    b: &mut Budget,
+) -> Result<usize, Error> {
+    let count = cells(rows, columns)?;
+    b.entries(count)?;
+    debug_assert_eq!(count, data.len());
+    let mut scratch = Scratch {
+        rows,
+        columns,
+        stride: columns,
+        data,
+    };
+    Ok(scratch.reduce(field, Mode::Rank, b)?.rank)
+}
+
 fn rank(
     (rows, columns): (usize, usize),
     input: Input<'_>,

@@ -1,0 +1,1 @@
+tensor-geometry-linear-algebra 1 field prime 5 matrix 2 2 4 0 1 1 2 2 -1 3 -2 right-hand-side present 2 2 2 inconsistency 2 1 1
