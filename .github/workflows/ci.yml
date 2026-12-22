@@ -57,12 +57,21 @@ jobs:
           --test explicit_independent --test explicit_materialization
           --test explicit_contraction --test explicit_rank_profile --test linear_solve
           --test tensor_network_plan --test metric_wires
+      - name: Validate exact matrix and tensor-network tools on Rust 1.85
+        run: >-
+          cargo +1.85.0 test --locked --release
+          --test explicit_algebra --test exact_matrix_invariants
+          --test matrix_market --test tensor_network_execute
       - run: cargo +1.85.0 run --locked --release --example explicit_flattening
       - run: cargo +1.85.0 run --locked --release --example explicit_indexing
+      - run: cargo +1.85.0 run --locked --release --example explicit_algebra
       - run: cargo +1.85.0 run --locked --release --example explicit_contraction
       - run: cargo +1.85.0 run --locked --release --example explicit_rank_profile
       - run: cargo +1.85.0 run --locked --release --example linear_solve
+      - run: cargo +1.85.0 run --locked --release --example exact_matrix_invariants
+      - run: cargo +1.85.0 run --locked --release --example matrix_market
       - run: cargo +1.85.0 run --locked --release --example tensor_network_plan
+      - run: cargo +1.85.0 run --locked --release --example tensor_network_execute
       - run: cargo +1.85.0 run --locked --release --example metric_wires
       - name: Validate opt-in sparse rank on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test sparse_rank --test cubic_pivot --test automatic_sparse_rank

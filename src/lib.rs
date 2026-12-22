@@ -19,6 +19,7 @@ pub use geometry::{Point, convex_hull};
 pub mod metric_wires;
 mod min_cut;
 pub use min_cut::{MinCutError, MinCutLimits};
+pub mod network_execute;
 pub mod network_plan;
 mod placement_scale;
 pub use placement_scale::diameter;

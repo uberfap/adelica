@@ -70,8 +70,16 @@ impl DenseTensor {
         axis_pairs: &[(usize, usize)],
         limits: Limits,
     ) -> Result<Self, ContractionError> {
-        let mut budget = Budget::new(limits);
-        let plan = Plan::new(self.shape(), right.shape(), axis_pairs, &mut budget)?;
+        self.contract_budgeted(right, axis_pairs, &mut Budget::new(limits))
+    }
+
+    pub(crate) fn contract_budgeted(
+        &self,
+        right: &Self,
+        axis_pairs: &[(usize, usize)],
+        budget: &mut Budget,
+    ) -> Result<Self, ContractionError> {
+        let plan = Plan::new(self.shape(), right.shape(), axis_pairs, budget)?;
         let volume = plan.shape.volume();
         let terms = volume
             .checked_mul(plan.shared_volume)
