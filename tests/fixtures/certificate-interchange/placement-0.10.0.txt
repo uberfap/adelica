@@ -1,0 +1,1 @@
+tg-placement 1 distinct sites 3 0 1 2 anchors 2 0 0 1 0 1 2 4 1 0 1 nodes 3 2 2 0 1 diagonal 2 2 1 2 diagonal 2 3 0 1 2 product 2 0 1 free 1 1 2 1 3 2 components 1 1 1 1 1 2 1 0 0 1 1 1 0 1 -1 1 0 1 1 1 2 2 1 0 1 1 1 1 2 -1 1 0 1

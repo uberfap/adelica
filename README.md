@@ -726,6 +726,21 @@ see [Contributing] and the [issue tracker].
 To migrate an older adelica project, update the Cargo package name to
 `tensor-geometry` and Rust imports from `adelica::` to `tensor_geometry::`.
 
+## In development: exact algebra and tensor-network workflows
+
+These workflows require a development checkout; they are not in the
+published 0.11.0 crate. Run the linked examples with
+`cargo run --locked --example NAME` from that checkout.
+
+| If you want to… | Runnable example | Scope |
+| --- | --- | --- |
+| [Construct and verify an exact prime-field tensor train](docs/prime-tensor-train.md) | [`prime_tensor_train`](examples/prime_tensor_train.rs) | Minimal bonds in the supplied path order and independent entry replay; general trees are checked for capacity, not synthesized. |
+| [Compute signed exterior products or grouped determinant tensor ranks](docs/grouped-determinant-tensors.md) | [`grouped_determinant_tensor`](examples/grouped_determinant_tensor.rs) | Exact symbolic cut ranks and optional sparse materialization within limits. |
+| [Verify a conditional hypergraph approximation rank bound](docs/hypergraph-approximation.md) | [`hypergraph_approximation`](examples/hypergraph_approximation.rs) | No dense reference tensor; the result assumes the supplied arithmetic and residual hypotheses and does not check the existence of a decomposition. |
+| [Find Smith invariant factors and replay their operations](docs/smith-normal-form.md) | [`smith_normal_form`](examples/smith_normal_form.rs) | Bounded exact integer normal form with independently replayable row and column operations. |
+| [Analyze a linear-code indicator or build its fixed-order trellis](docs/linear-code-trellises.md) | [`linear_code_trellis`](examples/linear_code_trellis.rs) | Exact prime-power counts and a bounded minimal-state trellis in the supplied order; no decoding or order optimization. |
+| [Compute p-adic rank/error profiles and minimum-rank congruent integer lifts](docs/congruent-rank.md) | [`congruent_rank`](examples/congruent_rank.rs) | Replayed Smith forms give exact profiles, symbolic p-adic errors and bounded integral lifts; no modulus factorization or general low-rank optimization. |
+
 ## Mathematical references
 
 Both volumes of *Arithmetic Tensor Geometry* are AI-authored, credited to

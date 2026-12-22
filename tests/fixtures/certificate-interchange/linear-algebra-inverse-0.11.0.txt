@@ -1,0 +1,1 @@
+tensor-geometry-linear-algebra 1 field rational matrix 2 2 4 0 2 1 1 2 -1 3 2 right-hand-side absent inverse 4 2 5 -1 5 1 5 2 5

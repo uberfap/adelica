@@ -15,6 +15,7 @@ pub use entry_dimensions::DimensionProduct;
 pub mod explicit;
 pub mod expression;
 mod geometry;
+pub mod hypergraph_approximation;
 pub mod planar_cuts;
 pub mod planar_kappa;
 pub use geometry::{Point, convex_hull};

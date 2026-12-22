@@ -84,15 +84,22 @@ jobs:
       - run: cargo +1.85.0 run --locked --release --example einsum_network
       - run: cargo +1.85.0 test --locked --release --test sparse_einsum_network
       - run: cargo +1.85.0 run --locked --release --example sparse_einsum_network
+      - run: cargo +1.85.0 test --locked --release --test linear_code_trellis
+      - run: cargo +1.85.0 run --locked --release --example linear_code_trellis
       - run: cargo +1.85.0 run --locked --release --example metric_wires
       - name: Validate prime-field linear algebra on Rust 1.85
         run: |
           cargo +1.85.0 test --locked --release --test prime_field_linear_algebra
           cargo +1.85.0 run --locked --release --example prime_field_linear_algebra
       - name: Validate bounded signed integer arithmetic on Rust 1.85
-        run: cargo +1.85.0 test --locked --release --test bigint
+        run: cargo +1.85.0 test --locked --release --test bigint --test bigint_adversarial
       - run: cargo +1.85.0 run --locked --release --example bounded_big_integer
       - run: python tools/bigint_oracle.py --check
+      - name: Validate bounded Smith normal form on Rust 1.85
+        run: |
+          cargo +1.85.0 test --locked --release --test smith_normal_form
+          cargo +1.85.0 test --locked --release --lib smith_normal_form
+          cargo +1.85.0 run --locked --release --example smith_normal_form
       - name: Validate modular reconstruction on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test modular_reconstruction
       - run: cargo +1.85.0 run --locked --release --example modular_reconstruction
@@ -100,6 +107,16 @@ jobs:
       - name: Validate exact rank certificates on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test rank_certificate
       - run: cargo +1.85.0 run --locked --release --example rank_certificate
+      - name: Validate finite-place and congruent-lift ranks on Rust 1.85
+        run: cargo +1.85.0 test --locked --release --test congruent_rank
+      - run: cargo +1.85.0 run --locked --release --example congruent_rank
+      - name: Validate exact prime-field tensor trains on Rust 1.85
+        run: |
+          cargo +1.85.0 test --locked --release --test prime_tensor_train
+          cargo +1.85.0 run --locked --release --example prime_tensor_train
+      - name: Validate grouped determinant tensors on Rust 1.85
+        run: cargo +1.85.0 test --locked --release --test grouped_determinant_tensor
+      - run: cargo +1.85.0 run --locked --release --example grouped_determinant_tensor
       - name: Validate opt-in sparse rank on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test sparse_rank --test cubic_pivot --test automatic_sparse_rank
       - run: cargo +1.85.0 run --locked --release --example sparse_cycle_rank
@@ -127,6 +144,9 @@ jobs:
       - run: cargo +1.85.0 run --locked --release --example terminal_minimum_rank
       - run: cargo +1.85.0 run --locked --release --example multi_site_search
       - run: cargo +1.85.0 run --locked --release --example automatic_wire_lower
+      - name: Validate conditional hypergraph approximation bounds on Rust 1.85
+        run: cargo +1.85.0 test --locked --release --test hypergraph_approximation
+      - run: cargo +1.85.0 run --locked --release --example hypergraph_approximation
       - run: python tools/oracle_counted_placement.py
       - name: Run current and published baselines on Rust 1.85
         env:
