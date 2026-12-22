@@ -29,6 +29,12 @@ Install the stable release:
 cargo add tensor-geometry@=0.5.0
 ```
 
+To try the 0.6.0 release candidate once published:
+
+```sh
+cargo add tensor-geometry@=0.6.0-rc.1
+```
+
 The current tree can be tested locally with `cargo test --locked`.
 
 ## Why does the cut matter?
@@ -605,10 +611,10 @@ are still available. Exact arithmetic has
 resource and overflow limits. The new APIs neither evaluate the spectrum of
 arbitrary explicit tensors nor solve placement optimization automatically.
 
-## Development workflows (not yet released)
+## 0.6.0 release candidate workflows
 
-The following opt-in tools are available from the current source checkout,
-but are not in the published 0.5.0 package:
+The following opt-in tools are included in the 0.6.0 release candidate,
+not the stable 0.5.0 package:
 
 - [Placement certificates](docs/anchored-certificates.md): `cargo run --example placement_gap`
   verifies a feasible upper bound and the lower witness, including exact attainment.
