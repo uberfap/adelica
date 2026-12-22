@@ -82,6 +82,12 @@ pub use certified_gap::{
     CertifiedTwoTermGap, certified_small_cut_mass, certified_two_term_gap,
 };
 
+mod certified_planar_rank;
+pub use certified_planar_rank::{
+    CertifiedPlanarRankCut, CertifiedPlanarRankError, CertifiedPlanarRankIntegral,
+    CertifiedPlanarRankLimits, certified_planar_rank_integral,
+};
+
 mod anchored_certificate;
 pub use anchored_certificate::{
     AnchoredCertificateError, AnchoredCertificateLimits, AnchoredNodeWitness,
