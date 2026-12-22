@@ -42,7 +42,7 @@ core synthesis, decoding and automatic order search remain outside this
 scope. The two-error result is a finite conditional obstruction, not an
 algorithm to find an approximation or certify that its hypotheses hold.
 
-## 0.13.0 release candidate: exact prime-field tensor execution
+## 0.13.0: exact prime-field tensor execution
 
 The [implemented scope](https://github.com/uberfap/tensor-geometry/pull/245)
 adds separate checked dense and sparse tensor storage for canonical unsigned
@@ -52,7 +52,11 @@ limits. The executable example checks both an inverse and solver residues
 over a prime larger than `i64::MAX`. Numeric sparse execution does not
 densify; the planner still uses dense-model shape and operation-count estimates.
 
-Stable remains 0.12.0 during candidate validation. Rational tensor execution,
+[0.13.0](https://github.com/uberfap/tensor-geometry/releases/tag/v0.13.0)
+preserves every verified source, test and executable example byte from
+[0.13.0-rc.1](https://github.com/uberfap/tensor-geometry/releases/tag/v0.13.0-rc.1).
+The candidate passed its [trusted release workflow](https://github.com/uberfap/tensor-geometry/actions/runs/51126504657)
+and clean registry installs on Linux and Windows. Rational tensor execution,
 mixed fields or mixed storage, and changes to existing certificate formats
 are outside this milestone. See the [release checklist](https://github.com/uberfap/tensor-geometry/issues/246).
 
