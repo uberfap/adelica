@@ -62,7 +62,9 @@ acceptance flags.
 The encoder and decoder bound text bytes, token count, token width and logical
 work. The decoder compares the witness count to the trusted shape and checks
 for enough tokens before allocating the witness. Text and exact replay each
-receive a separate copy of the exact limits. Errors distinguish malformed
+receive a separate copy of the exact limits. Encoding measures the canonical
+text first, then reserves exactly that many output bytes through the explicit
+allocation budget. Both passes charge work. Errors distinguish malformed
 data, unsupported version, problem mismatch, witness shape, false identity,
 arithmetic overflow and resource limits.
 

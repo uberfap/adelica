@@ -5,7 +5,7 @@ use std::fmt::{self, Write as _};
 use super::{
     Budget, Checked, Claim, Coefficients, DecodedLinearAlgebraCertificate, Error, Field, Limits,
     LinearAlgebraCertificateProblem, LinearAlgebraCertificateTextResource as Text,
-    LinearAlgebraCertificateWitness, LinearValue, OwnedCoefficients, StorageError,
+    LinearAlgebraCertificateWitness, LinearValue, OwnedCoefficients, Resource, StorageError,
     VerifiedLinearAlgebraCertificate, admit_witness, expected_count,
     verify_linear_algebra_certificate,
 };
@@ -109,7 +109,8 @@ fn bind_problem(
 struct Writer {
     limits: LinearAlgebraCertificateInterchangeLimits,
     budget: Budget,
-    text: String,
+    text: Option<(usize, Vec<u8>)>,
+    bytes: usize,
     tokens: usize,
 }
 
@@ -118,7 +119,8 @@ impl Writer {
         Self {
             limits,
             budget: Budget::new(limits.exact),
-            text: String::new(),
+            text: None,
+            bytes: 0,
             tokens: 0,
         }
     }
@@ -128,17 +130,16 @@ impl Writer {
             .len()
             .checked_add(second.len())
             .ok_or(Error::TextLimitExceeded(Text::Bytes))?;
-        let cap = self.limits.max_text_bytes;
-        let need = capped(self.text.len(), bytes, cap, Text::Bytes)?;
+        let need = capped(self.bytes, bytes, self.limits.max_text_bytes, Text::Bytes)?;
         self.budget.work(bytes)?;
-        if need > self.text.capacity() {
-            let capacity = need.max(self.text.capacity().saturating_mul(2)).min(cap);
-            self.text
-                .try_reserve_exact(capacity - self.text.len())
-                .map_err(|_| StorageError::AllocationFailed)?;
+        if let Some((reserved, text)) = &mut self.text {
+            if need > *reserved {
+                return Err(StorageError::LimitExceeded(Resource::Bytes).into());
+            }
+            text.extend_from_slice(first.as_bytes());
+            text.extend_from_slice(second.as_bytes());
         }
-        self.text.push_str(first);
-        self.text.push_str(second);
+        self.bytes = need;
         Ok(())
     }
 
@@ -151,7 +152,7 @@ impl Writer {
         )?;
         self.tokens = capped(self.tokens, 1, self.limits.max_tokens, Text::Tokens)?;
         self.budget.work(1)?;
-        self.append(if self.text.is_empty() { "" } else { " " }, token)
+        self.append(if self.bytes == 0 { "" } else { " " }, token)
     }
 
     fn integer(&mut self, value: impl fmt::Display) -> Checked<()> {
@@ -330,6 +331,8 @@ impl Binding for Reader<'_> {
 /// Encoding validates binding, coefficient representation and length; it does
 /// not prove the claimed identity. The exact matrix bound is independent of
 /// dense or sparse storage, and no rank or reported arithmetic result is stored.
+/// A measuring pass admits the exact output length before allocating; both
+/// passes count against the same work budget.
 pub fn encode_linear_algebra_certificate(
     problem: LinearAlgebraCertificateProblem<'_>,
     witness: LinearAlgebraCertificateWitness<'_>,
@@ -337,9 +340,27 @@ pub fn encode_linear_algebra_certificate(
 ) -> Checked<String> {
     let mut out = Writer::new(limits);
     admit_witness(problem, witness, &mut out.budget)?;
+    write_certificate(&mut out, problem, witness)?;
+    let length = out.bytes;
+    // Reserve the one owned output buffer through the same budget as decoded
+    // values. String::from_utf8 reuses those bytes instead of allocating again.
+    out.budget.work(length)?;
+    out.text = Some((length, out.budget.reserve(length)?));
+    out.bytes = 0;
+    out.tokens = 0;
+    write_certificate(&mut out, problem, witness)?;
+    let (_, text) = out.text.ok_or(StorageError::AllocationFailed)?;
+    String::from_utf8(text).map_err(|_| Error::Malformed { token: out.tokens })
+}
+
+fn write_certificate(
+    out: &mut Writer,
+    problem: LinearAlgebraCertificateProblem<'_>,
+    witness: LinearAlgebraCertificateWitness<'_>,
+) -> Checked<()> {
     out.word(FORMAT_NAME)?;
     out.unsigned(1)?;
-    bind_problem(&mut out, problem)?;
+    bind_problem(out, problem)?;
     out.word(witness.claim.token())?;
     match witness.coefficients {
         Coefficients::Rational(values) => {
@@ -356,8 +377,7 @@ pub fn encode_linear_algebra_certificate(
             }
         }
     }
-    out.append("\n", "")?;
-    Ok(out.text)
+    out.append("\n", "")
 }
 
 /// Bind and parse a v1 document without treating its witness as verified.

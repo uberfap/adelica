@@ -569,3 +569,90 @@ fn seeded_integer_oracle_and_sparse_verification_without_dense_scratch() {
         Claim::Solution
     );
 }
+
+#[test]
+fn encoding_and_decoding_enforce_exact_allocation_boundaries() {
+    const ONE_BY_ONE: &str = concat!(
+        "tensor-geometry-linear-algebra 1 field rational matrix 1 1 1 0 1 ",
+        "right-hand-side present 1 1 solution 1 1 1\n",
+    );
+    let a = matrix(1, 1, &[1]);
+    let problem = Problem {
+        matrix: (&a).into(),
+        right_hand_side: Some(&[1]),
+        field: Field::Rational,
+    };
+    let values = [rational(1, 1)];
+    let witness = Witness {
+        claim: Claim::Solution,
+        coefficients: Coefficients::Rational(&values),
+    };
+    let with_bytes = |max_bytes| InterchangeLimits {
+        max_text_bytes: ONE_BY_ONE.len(),
+        exact: Limits {
+            max_bytes,
+            ..Limits::default()
+        },
+        ..InterchangeLimits::default()
+    };
+    for maximum in [0, ONE_BY_ONE.len() - 1] {
+        assert!(matches!(
+            encode_linear_algebra_certificate(problem, witness, with_bytes(maximum)),
+            Err(Error::Explicit(StorageError::LimitExceeded(
+                Resource::Bytes
+            )))
+        ));
+    }
+    let encoded =
+        encode_linear_algebra_certificate(problem, witness, with_bytes(ONE_BY_ONE.len())).unwrap();
+    assert_eq!(encoded, ONE_BY_ONE);
+    let text_limited = InterchangeLimits {
+        max_text_bytes: ONE_BY_ONE.len() - 1,
+        ..with_bytes(ONE_BY_ONE.len())
+    };
+    assert!(matches!(
+        encode_linear_algebra_certificate(problem, witness, text_limited),
+        Err(Error::TextLimitExceeded(Text::Bytes))
+    ));
+
+    let rational_bytes = std::mem::size_of::<LinearValue>();
+    for maximum in [0, rational_bytes - 1] {
+        assert!(matches!(
+            decode_linear_algebra_certificate(problem, &encoded, with_bytes(maximum)),
+            Err(Error::Explicit(StorageError::LimitExceeded(
+                Resource::Bytes
+            )))
+        ));
+    }
+    assert!(
+        decode_linear_algebra_certificate(problem, &encoded, with_bytes(rational_bytes)).is_ok()
+    );
+    assert_eq!(
+        replay_linear_algebra_certificate(problem, &encoded, with_bytes(rational_bytes))
+            .unwrap()
+            .claim(),
+        Claim::Solution
+    );
+
+    let prime = Problem {
+        field: Field::Prime(PrimeField::new(2).unwrap()),
+        ..problem
+    };
+    let prime_witness = Witness {
+        coefficients: Coefficients::Prime(&[1]),
+        ..witness
+    };
+    let prime_text =
+        encode_linear_algebra_certificate(prime, prime_witness, InterchangeLimits::default())
+            .unwrap();
+    let residue_bytes = std::mem::size_of::<u64>();
+    assert!(matches!(
+        decode_linear_algebra_certificate(prime, &prime_text, with_bytes(residue_bytes - 1)),
+        Err(Error::Explicit(StorageError::LimitExceeded(
+            Resource::Bytes
+        )))
+    ));
+    assert!(
+        decode_linear_algebra_certificate(prime, &prime_text, with_bytes(residue_bytes)).is_ok()
+    );
+}
