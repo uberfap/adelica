@@ -1,9 +1,16 @@
-//! Execute a checked network of labeled dense integral tensors.
+//! Execute checked networks of labeled dense or sparse integral tensors.
 //!
-//! The pairwise label conventions are those of [`crate::network_plan`].
-//! Execution reuses the exact dense contraction kernel. Every materialized
-//! intermediate coefficient must fit `i64`, even when another order would
-//! give a representable result.
+//! Both entry points use the pairwise label conventions of
+//! [`crate::network_plan`] and reuse the exact contraction kernel for
+//! their storage. Every materialized intermediate coefficient must fit
+//! `i64`, even when another order would give a representable result.
+
+mod sparse;
+
+pub use sparse::{
+    LabeledSparseTensor, SparseNetworkError, SparseNetworkExecution, SparseNetworkLimits,
+    SparseNetworkOrder, execute_sparse_network,
+};
 
 use std::{borrow::Cow, fmt};
 
@@ -195,8 +202,29 @@ pub fn execute_dense_network(
         budget.order(rank)?;
         labels.push(input.labels);
     }
-    let plan = checked_plan(indices, &labels, order, limits.planning, &mut budget)?;
-    bind_extents(indices, inputs, &mut budget)?;
+    let plan = checked_plan(
+        indices,
+        &labels,
+        order,
+        limits.planning,
+        &mut budget,
+        DenseNetworkError::PlanMismatch,
+    )?;
+    bind_extents(
+        indices,
+        inputs
+            .iter()
+            .map(|i| (i.labels, i.tensor.shape().extents())),
+        &mut budget,
+        DenseNetworkError::PlanMismatch,
+        |tensor, axis, label, expected, actual| DenseNetworkError::AxisExtentMismatch {
+            tensor,
+            axis,
+            label,
+            expected,
+            actual,
+        },
+    )?;
 
     let scalar_ops = plan.cost.multiplications.checked_add(plan.cost.additions);
     if !scalar_ops.is_some_and(|count| count <= limits.max_scalar_operations) {
@@ -265,13 +293,14 @@ pub fn execute_dense_network(
     })
 }
 
-fn checked_plan(
+fn checked_plan<E: From<NetworkPlanError> + From<TensorError>>(
     indices: &[NetworkIndex],
     labels: &[&[usize]],
     order: DenseNetworkOrder<'_>,
     limits: NetworkPlanLimits,
     budget: &mut ExecutionBudget,
-) -> Result<NetworkPlan, DenseNetworkError> {
+    mismatch: E,
+) -> Result<NetworkPlan, E> {
     match order {
         DenseNetworkOrder::Greedy => Ok(plan_tensor_network(indices, labels, limits)?),
         DenseNetworkOrder::Schedule(pairs) => {
@@ -298,43 +327,34 @@ fn checked_plan(
                 || checked.output_entries != original.output_entries
                 || checked.cost != original.cost
             {
-                return Err(DenseNetworkError::PlanMismatch);
+                return Err(mismatch);
             }
             Ok(checked)
         }
     }
 }
 
-fn bind_extents(
+fn bind_extents<'a, E: From<TensorError> + Copy>(
     indices: &[NetworkIndex],
-    inputs: &[LabeledDenseTensor<'_>],
+    inputs: impl Iterator<Item = (&'a [usize], &'a [usize])>,
     budget: &mut ExecutionBudget,
-) -> Result<(), DenseNetworkError> {
+    mismatch: E,
+    wrong_extent: impl Fn(usize, usize, usize, u64, usize) -> E,
+) -> Result<(), E> {
     budget.sort_work(indices.len())?;
     let mut sorted = budget.copy(indices)?;
     sorted.sort_unstable_by_key(|i| i.label);
     let lookup = (usize::BITS - sorted.len().leading_zeros()) as usize + 1;
-    for (tensor, input) in inputs.iter().enumerate() {
-        budget.loop_work(input.labels.len(), lookup)?;
-        for (axis, (&label, &actual)) in input
-            .labels
-            .iter()
-            .zip(input.tensor.shape().extents())
-            .enumerate()
-        {
+    for (tensor, (labels, extents)) in inputs.enumerate() {
+        budget.loop_work(labels.len(), lookup)?;
+        for (axis, (&label, &actual)) in labels.iter().zip(extents).enumerate() {
             // The planner has already validated declarations and topology.
             let i = sorted
                 .binary_search_by_key(&label, |index| index.label)
-                .map_err(|_| DenseNetworkError::PlanMismatch)?;
+                .map_err(|_| mismatch)?;
             let expected = sorted[i].cardinality;
             if u64::try_from(actual).ok() != Some(expected) {
-                return Err(DenseNetworkError::AxisExtentMismatch {
-                    tensor,
-                    axis,
-                    label,
-                    expected,
-                    actual,
-                });
+                return Err(wrong_extent(tensor, axis, label, expected, actual));
             }
         }
     }
@@ -385,20 +405,31 @@ fn paired_axes(
     Ok((pairs, labels))
 }
 
-fn reorder(
-    tensor: &DenseTensor,
+fn canonical_permutation<E: From<TensorError> + Copy>(
     current: &[usize],
     sorted: &[usize],
     budget: &mut ExecutionBudget,
-) -> Result<DenseTensor, DenseNetworkError> {
+    mismatch: E,
+) -> Result<Vec<usize>, E> {
     budget.loop_work(sorted.len(), current.len().saturating_add(1))?;
     let mut permutation = budget.reserve(sorted.len())?;
     for label in sorted {
         let axis = current
             .iter()
             .position(|other| other == label)
-            .ok_or(DenseNetworkError::PlanMismatch)?;
+            .ok_or(mismatch)?;
         permutation.push(axis);
     }
+    Ok(permutation)
+}
+
+fn reorder(
+    tensor: &DenseTensor,
+    current: &[usize],
+    sorted: &[usize],
+    budget: &mut ExecutionBudget,
+) -> Result<DenseTensor, DenseNetworkError> {
+    let permutation =
+        canonical_permutation(current, sorted, budget, DenseNetworkError::PlanMismatch)?;
     Ok(tensor.permute_axes_budgeted(&permutation, budget)?)
 }

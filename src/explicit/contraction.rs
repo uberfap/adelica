@@ -124,17 +124,25 @@ impl SparseTensor {
         axis_pairs: &[(usize, usize)],
         limits: Limits,
     ) -> Result<Self, ContractionError> {
-        let mut budget = Budget::new(limits);
-        let plan = Plan::new(self.shape(), right.shape(), axis_pairs, &mut budget)?;
+        self.contract_budgeted(right, axis_pairs, &mut Budget::new(limits))
+            .map(|(tensor, _)| tensor)
+    }
+
+    pub(crate) fn contract_budgeted(
+        &self,
+        right: &Self,
+        axis_pairs: &[(usize, usize)],
+        budget: &mut Budget,
+    ) -> Result<(Self, usize), ContractionError> {
+        let plan = Plan::new(self.shape(), right.shape(), axis_pairs, budget)?;
         if self.entries.is_empty() || right.entries.is_empty() {
-            return Ok(Self::from_sorted_entries(
-                plan.shape,
-                Vec::new(),
-                &mut budget,
-            )?);
+            return Ok((
+                Self::from_sorted_entries(plan.shape, Vec::new(), budget)?,
+                0,
+            ));
         }
-        let left = records(self, &plan.left, &mut budget)?;
-        let right = records(right, &plan.right, &mut budget)?;
+        let left = records(self, &plan.left, budget)?;
+        let right = records(right, &plan.right, budget)?;
 
         // Two linear passes over the key groups: preflight the join, then emit
         // products. Refuse an over-budget Cartesian product before doing it.
@@ -169,7 +177,10 @@ impl SparseTensor {
             // combine_products checked and narrowed every retained sum.
             (i, v as i64)
         }));
-        Ok(Self::from_sorted_entries(plan.shape, entries, &mut budget)?)
+        Ok((
+            Self::from_sorted_entries(plan.shape, entries, budget)?,
+            count,
+        ))
     }
 }
 

@@ -585,8 +585,15 @@ impl SparseTensor {
     ///
     /// `output_to_input[new_axis]` is the input axis.
     pub fn permute_axes(&self, output_to_input: &[usize], limits: Limits) -> Result<Self, Error> {
-        let mut b = Budget::new(limits);
-        let mapping = self.shape.permutation(output_to_input, &mut b)?;
+        self.permute_axes_budgeted(output_to_input, &mut Budget::new(limits))
+    }
+
+    pub(crate) fn permute_axes_budgeted(
+        &self,
+        output_to_input: &[usize],
+        b: &mut Budget,
+    ) -> Result<Self, Error> {
+        let mapping = self.shape.permutation(output_to_input, b)?;
         let n = self.entries.len();
         b.entries(n)?;
         b.loop_work(n, self.shape.extents.len().saturating_add(1))?;
