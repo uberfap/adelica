@@ -13,7 +13,7 @@ pub struct LinearValue {
 
 impl LinearValue {
     const ZERO: Self = Self::integer(0);
-    const ONE: Self = Self::integer(1);
+    pub(super) const ONE: Self = Self::integer(1);
 
     const fn integer(numerator: i128) -> Self {
         Self {
@@ -32,7 +32,7 @@ impl LinearValue {
         self.denominator
     }
 
-    fn from_integer(n: i64, modulus: Option<i128>) -> Self {
+    pub(super) fn from_integer(n: i64, modulus: Option<i128>) -> Self {
         let n = i128::from(n);
         Self::integer(modulus.map_or(n, |p| n.rem_euclid(p)))
     }
@@ -208,6 +208,50 @@ fn cells(a: usize, b: usize) -> Result<usize, Error> {
         .ok_or(Error::LimitExceeded(Resource::Entries))
 }
 
+// The earlier coefficient columns of active rows are already zero.
+// Operate only on the trailing coefficients and every augmented column.
+pub(super) fn reduce_pivot(
+    a: &mut [LinearValue],
+    stride: usize,
+    rank: usize,
+    col: usize,
+    p: usize,
+    modulus: Option<i128>,
+    budget: &mut Budget,
+) -> Result<(), Error> {
+    let rows = a.len() / stride;
+    let start = rank * stride;
+    if p != rank {
+        budget.work(stride - col)?;
+        for j in col..stride {
+            a.swap(start + j, p * stride + j);
+        }
+    }
+
+    // All earlier columns are zero in non-pivot rows. Normalizing the
+    // new pivot and clearing both above and below produces reduced form.
+    let pivot = a[start + col];
+    budget.work(stride - col)?;
+    for value in &mut a[start + col..start + stride] {
+        *value = value.divide_by_pivot(pivot, modulus)?;
+    }
+    budget.work(rows)?;
+    for r in 0..rows {
+        let at = r * stride;
+        let factor = a[at + col];
+        if r == rank || factor.numerator == 0 {
+            continue;
+        }
+
+        budget.loop_work(stride - col, 2)?;
+        a[at + col] = LinearValue::ZERO;
+        for j in col + 1..stride {
+            a[at + j] = a[at + j].subtract_product(factor, a[start + j], modulus)?;
+        }
+    }
+    Ok(())
+}
+
 fn solve(
     (rows, cols): (usize, usize),
     input: Input<'_>,
@@ -272,35 +316,7 @@ fn solve(
         let Some(p) = (rank..rows).find(|&r| a[r * stride + col].numerator != 0) else {
             continue;
         };
-        let start = rank * stride;
-        if p != rank {
-            budget.work(stride - col)?;
-            for j in col..stride {
-                a.swap(start + j, p * stride + j);
-            }
-        }
-
-        // All earlier columns are zero in non-pivot rows. Normalizing the
-        // new pivot and clearing both above and below produces reduced form.
-        let pivot = a[start + col];
-        budget.work(stride - col)?;
-        for value in &mut a[start + col..start + stride] {
-            *value = value.divide_by_pivot(pivot, modulus)?;
-        }
-        budget.work(rows)?;
-        for r in 0..rows {
-            let at = r * stride;
-            let factor = a[at + col];
-            if r == rank || factor.numerator == 0 {
-                continue;
-            }
-
-            budget.loop_work(stride - col, 2)?;
-            a[at + col] = LinearValue::ZERO;
-            for j in col + 1..stride {
-                a[at + j] = a[at + j].subtract_product(factor, a[start + j], modulus)?;
-            }
-        }
+        reduce_pivot(&mut a, stride, rank, col, p, modulus, &mut budget)?;
         pivots.push(col);
     }
 

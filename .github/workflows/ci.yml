@@ -64,6 +64,10 @@ jobs:
       - run: cargo +1.85.0 run --locked --release --example linear_solve
       - run: cargo +1.85.0 run --locked --release --example tensor_network_plan
       - run: cargo +1.85.0 run --locked --release --example metric_wires
+      - name: Validate exact matrix invariants on Rust 1.85
+        run: |
+          cargo +1.85.0 test --locked --release --test exact_matrix_invariants
+          cargo +1.85.0 run --locked --release --example exact_matrix_invariants
       - name: Validate opt-in sparse rank on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test sparse_rank --test cubic_pivot --test automatic_sparse_rank
       - run: cargo +1.85.0 run --locked --release --example sparse_cycle_rank
