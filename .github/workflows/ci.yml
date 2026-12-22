@@ -72,6 +72,8 @@ jobs:
       - run: cargo +1.85.0 run --locked --release --example matrix_market
       - run: cargo +1.85.0 run --locked --release --example tensor_network_plan
       - run: cargo +1.85.0 run --locked --release --example tensor_network_execute
+      - run: cargo +1.85.0 test --locked --release --test einsum_network
+      - run: cargo +1.85.0 run --locked --release --example einsum_network
       - run: cargo +1.85.0 run --locked --release --example metric_wires
       - name: Validate opt-in sparse rank on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test sparse_rank --test cubic_pivot --test automatic_sparse_rank
