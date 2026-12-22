@@ -599,6 +599,27 @@ optimizer is not a distinct-site attaining placement.
   total process memory. Read each API's limits and whether it returns
   a valid open bracket, a best checked candidate or a typed error.
 
+## Unreleased: exact workflows in the development checkout
+
+These six opt-in additions are not part of the published 0.10.0 crate.
+Run the examples with `cargo run --locked --example NAME` from a checkout
+containing these changes. The stable install command above is unchanged.
+
+| If you want to… | Example | Exact guarantee and scope |
+| --- | --- | --- |
+| Compute with bounded arbitrary-precision signed integers | [`bounded_big_integer`](examples/bounded_big_integer.rs) | Checked arithmetic, decimal interchange, and explicit limb, work, and byte budgets. This does not widen existing tensor coefficients or change existing solver dispatch. |
+| Reconstruct exact values from prime-field residues | [`modular_reconstruction`](examples/modular_reconstruction.rs) | Chinese remainder reconstruction of bounded signed integers or fractions, with independently checkable residue replay; an opt-in determinant path uses caller-supplied primes and a proved bound. Too little modulus information is not a result. |
+| Execute explicit einsum notation directly on sparse inputs | [`sparse_einsum_network`](examples/sparse_einsum_network.rs) | Check signed sparse operands and a pairwise schedule, then return canonical sparse entries in the written output order without densifying. The same restricted syntax applies; there is no mixed dense and sparse execution. |
+| Choose a contraction order using stored sparse support | [`sparsity_aware_network`](examples/sparsity_aware_network.rs) | Optional checked plan for labeled sparse signed operands, with exact original-pair match counts and conservative intermediate bounds. It neither changes the default order nor guarantees an optimal or executable order. |
+| Check a linear system or inverse witness from another solver | [`linear_algebra_certificate`](examples/linear_algebra_certificate.rs) | Independently verify a solution, inverse, or inconsistency witness against the original matrix and field. Versioned text binds the original problem; a solution witness does not prove uniqueness or rank. |
+| Certify an exact matrix rank from independent witnesses | [`rank_certificate`](examples/rank_certificate.rs) | An invertible minor proves a lower bound; a checked column-span relation proves an upper bound. Equality alone proves exact rank. Modular evidence gives only a lower bound on rational rank. These rank witnesses are in-memory and separate from the linear-algebra interchange format. |
+
+On 96 deterministically seeded three-matrix chains, the optional support-aware
+order used 5,087 matched products in total versus 5,162 for the dimension-only
+order. It used fewer products in 22 cases, tied in 67, and used more in 7.
+Both had a peak of 80 stored entries in a single tensor. These are counts on
+that fixture, not timings, resident-memory figures, or a general speedup claim.
+
 ## New in 0.10.0: fields, networks, and certificates
 
 Run a linked example with `cargo run --locked --example NAME` from the
