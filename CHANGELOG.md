@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.9.0-rc.1 — 2026-12-22
+
+Release candidate for four exact matrix and tensor-network workflows. Existing
+defaults, Rust 1.85 support, zero production dependencies and no unsafe Rust
+remain unchanged.
 
 - Add checked elementwise addition, subtraction, multiplication and scaling
   for dense and sparse explicit signed tensors without densifying sparse data.
