@@ -26,13 +26,7 @@ The minimum supported Rust version is 1.85.
 Install the stable release:
 
 ```sh
-cargo add tensor-geometry@=0.5.0
-```
-
-To try the 0.6.0 release candidate once published:
-
-```sh
-cargo add tensor-geometry@=0.6.0-rc.1
+cargo add tensor-geometry@=0.6.0
 ```
 
 The current tree can be tested locally with `cargo test --locked`.
@@ -111,8 +105,9 @@ assert_eq!(cut.side, [false, true, true]); // A | BC
 assert_eq!(cut.rank.checked_value(), Some(2));
 ```
 
-The caller supplies the exceptions and resource limits. The solver does not
-search for exceptions or handle arbitrary explicit tensors.
+This API takes caller-supplied exceptions and resource limits. The separate
+`expression_minimum_rank_almost_laminar_auto` API can discover exceptions
+within a caller-supplied cap. Neither solver handles arbitrary explicit tensors.
 
 ## Choose a calculation
 
@@ -611,10 +606,9 @@ are still available. Exact arithmetic has
 resource and overflow limits. The new APIs neither evaluate the spectrum of
 arbitrary explicit tensors nor solve placement optimization automatically.
 
-## 0.6.0 release candidate workflows
+## 0.6.0 certified workflows
 
-The following opt-in tools are included in the 0.6.0 release candidate,
-not the stable 0.5.0 package:
+The following opt-in tools are available in the stable 0.6.0 release:
 
 - [Placement certificates](docs/anchored-certificates.md): `cargo run --example placement_gap`
   verifies a feasible upper bound and the lower witness, including exact attainment.
