@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.11.0-rc.1 — 2026-12-22
+
+Release candidate for six exact numerical, sparse-network, and certificate
+workflows. Existing defaults, Rust 1.85 support, zero production dependencies
+and no unsafe Rust remain unchanged.
 
 - Execute restricted explicit einsum notation directly on sparse signed
   networks, without densifying, in the written output axis order.
@@ -14,6 +18,8 @@
   match counts and conservative intermediate estimates; keep default planning.
 - Independently verify exact rank from invertible-minor and column-span
   witnesses; separate incomplete bounds from equality and from text interchange.
+- Write the full `tensor-geometry-placement 1` header for placement
+  certificates, while keeping legacy `tg-placement 1` input readable.
 
 ## 0.10.0 — 2026-12-22
 
