@@ -73,7 +73,7 @@ pub use gap::{
 mod minimum_rank;
 pub use minimum_rank::{
     MinRankBounds, MinRankBoundsError, MinRankBoundsLimits, MinRankTreeEdge, MinRankWitness,
-    expression_minimum_rank_bounds,
+    TerminalMinRankBounds, expression_minimum_rank_between, expression_minimum_rank_bounds,
 };
 
 mod certified_gap;
