@@ -29,6 +29,12 @@ Install the stable release:
 cargo add tensor-geometry@=0.6.0
 ```
 
+To try the 0.7.0 release candidate once published:
+
+```sh
+cargo add tensor-geometry@=0.7.0-rc.1
+```
+
 The current tree can be tested locally with `cargo test --locked`.
 
 ## Why does the cut matter?
@@ -624,10 +630,10 @@ The following opt-in tools are available in the stable 0.6.0 release:
 - [Certified cut masses](docs/certified-cut-mass.md): `cargo run --example certified_cut_mass`
   returns a rigorous enclosure of a prescribed planar cut beyond three sites.
 
-## Development checkout: new bounded workflows
+## 0.7.0 release candidate workflows
 
-These opt-in workflows are available from the source checkout. They are not
-included in the published 0.6.0 crate.
+These opt-in workflows are included in the 0.7.0 release candidate, not the
+stable 0.6.0 package.
 
 | Task | Run from the checkout | What the result means |
 | --- | --- | --- |
