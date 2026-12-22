@@ -55,7 +55,7 @@ jobs:
         run: cargo +1.85.0 test --locked --release --test explicit_independent --test explicit_materialization
       - run: cargo +1.85.0 run --locked --release --example explicit_flattening
       - name: Validate opt-in sparse rank on Rust 1.85
-        run: cargo +1.85.0 test --locked --release --test sparse_rank --test cubic_pivot
+        run: cargo +1.85.0 test --locked --release --test sparse_rank --test cubic_pivot --test automatic_sparse_rank
       - run: cargo +1.85.0 run --locked --release --example sparse_cycle_rank
       - name: Validate laminar and anchored APIs on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test laminar_minimum_rank --test anchored_certificate --test alpha4_certificates_verification
@@ -68,6 +68,7 @@ jobs:
       - run: cargo +1.85.0 run --locked --release --example single_site_search
       - run: cargo +1.85.0 run --locked --release --example automatic_minimum_rank
       - run: cargo +1.85.0 run --locked --release --example sparse_cubic_choice
+      - run: cargo +1.85.0 run --locked --release --example automatic_sparse_rank
       - run: cargo +1.85.0 run --locked --release --example certified_cut_mass
       - run: python tools/oracle_counted_placement.py
       - name: Run current and published baselines on Rust 1.85
