@@ -25,6 +25,11 @@ entries. Supported planar models let you estimate spectral costs, enclose
 cut integrals, and exchange rational anchored placement certificates that
 a receiver can independently replay.
 
+The [0.12.0 release candidate](#new-in-the-0120-release-candidate) adds
+exact integer normal forms, congruent lifts, prime-field tensor trains,
+linear-code trellises, exterior algebra, and conditional cut-rank bounds.
+These workflows are separate from the stable 0.11.0 APIs below.
+
 [API docs] · [Interactive project page] · [Runnable examples] · [Changelog] · [Roadmap](https://github.com/uberfap/tensor-geometry/blob/main/ROADMAP.md)
 
 ## Install
@@ -35,9 +40,77 @@ Latest stable:
 cargo add tensor-geometry@=0.11.0
 ```
 
+Release candidate, for the six new workflows:
+
+```sh
+cargo add tensor-geometry@=0.12.0-rc.1
+```
+
+This is a prerelease pin, not the latest stable version. The candidate quick
+start below uses it. The other quick starts still work with stable 0.11.0.
+
 Requires Rust **1.85** or later. No production dependencies or unsafe Rust.
 The Cargo package is `tensor-geometry` and the Rust import is `tensor_geometry`.
 Versions published under the old name remain in the [adelica release archive].
+
+## Release-candidate quick start: certify a congruent integral lift
+
+This example requires the 0.12.0 release candidate. The diagonal matrix with
+entries 6, 10 and 15 has Smith invariant factors 1, 30 and 30. Exactly one
+is not divisible by 30, so an integral matrix with the same residues modulo
+30 can attain rational rank one, and cannot have rank zero.
+
+```rust
+use tensor_geometry::bigint::{BigInt, BigIntBudget, BigIntLimits};
+use tensor_geometry::explicit::{DenseTensor, Limits, SmithNormalFormLimits};
+use tensor_geometry::explicit::congruent_rank::{
+    reconstruct_minimum_congruent_lift, verify_minimum_congruent_rank,
+};
+
+let limits = Limits::default();
+let smith_limits = SmithNormalFormLimits::default();
+let mut budget = BigIntBudget::new(BigIntLimits::default());
+let matrix = DenseTensor::new(&[3, 3], &[6, 0, 0, 0, 10, 0, 0, 0, 15], limits)
+    .unwrap()
+    .flatten(&[true, false], limits)
+    .unwrap();
+let form = matrix.smith_normal_form(smith_limits, &mut budget).unwrap();
+let factors = form.invariant_factors();
+assert_eq!(factors.iter().map(|x| x.try_to_i128()).collect::<Vec<_>>(),
+           [Some(1), Some(30), Some(30)]);
+let modulus = BigInt::from_u64(30, &mut budget).unwrap();
+let witness = form.congruent_rank_witness();
+assert_eq!(verify_minimum_congruent_rank(
+    (&matrix).into(), witness, &modulus, smith_limits, &mut budget,
+).unwrap(), 1);
+let lift = reconstruct_minimum_congruent_lift(
+    (&matrix).into(), witness, &modulus, smith_limits, &mut budget,
+).unwrap();
+assert_eq!(lift.rank(), 1);
+```
+
+This is rank over the rationals of an integral representative, not rank
+over a composite residue ring. The verifier replays the Smith operations
+against the original matrix before using them.
+
+## New in the 0.12.0 release candidate
+
+These six bounded workflows are available in the candidate source, not
+in stable 0.11.0. Use the linked guides or run
+`cargo run --locked --example NAME` from the [candidate source checkout](https://github.com/uberfap/tensor-geometry/tree/9442a50027f3a3c6017ab681911af400c9de6a40).
+
+| If you want to… | Runnable example | What it checks |
+| --- | --- | --- |
+| [Smith normal form and operation replay](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/docs/smith-normal-form.md) | [`smith_normal_form`](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/examples/smith_normal_form.rs) | Compute exact integral invariant factors and independently replay checked row and column operations. |
+| [p-adic profiles and congruent integral lifts](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/docs/congruent-rank.md) | [`congruent_rank`](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/examples/congruent_rank.rs) | Use verified Smith data for exact valuations, symbolic optimal errors and bounded minimum-rank lifts modulo a supplied integer. No modulus factorization. |
+| [Exact prime-field tensor trains](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/docs/prime-tensor-train.md) | [`prime_tensor_train`](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/examples/prime_tensor_train.rs) | Construct minimal bond dimensions in a supplied axis order and independently reconstruct the entries. General tree capacities are checked without synthesizing branching cores. |
+| [Linear-code indicators and trellises](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/docs/linear-code-trellises.md) | [`linear_code_trellis`](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/examples/linear_code_trellis.rs) | Compute exact prime-power cut ranks, build a bounded minimal-state trellis in the supplied order, and replay membership or export signed zero-one sparse factors. No decoding or order search. |
+| [Grouped determinant tensors and exterior multiplication](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/docs/grouped-determinant-tensors.md) | [`grouped_determinant_tensor`](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/examples/grouped_determinant_tensor.rs) | Compute signed exterior basis products, exact symbolic grouped determinant cut ranks and optional bounded sparse materializations. |
+| [Conditional two-error hypergraph cut-rank bounds](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/docs/hypergraph-approximation.md) | [`hypergraph_approximation`](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/examples/hypergraph_approximation.rs) | Compute a conservative lower bound without materializing the reference tensor. The result assumes the stated arithmetic and norm bounds and does not verify a proposed decomposition. |
+
+Separate regression coverage checks bounded integer arithmetic and reads
+placement and linear-algebra certificate fixtures from prior releases.
+The existing version 1 formats and default algorithms are unchanged.
 
 ## Quick start: run einsum directly on sparse inputs
 
@@ -175,7 +248,7 @@ assert_eq!(matrix.rank(Field::Rational, limits).unwrap(), 3);
 assert_eq!(matrix.rank(Field::F2, limits).unwrap(), 2);
 ```
 
-## Choose a workflow
+## Choose a stable workflow (0.11.0)
 
 | If you want to… | Start with | Try `cargo run --locked --example …` |
 | --- | --- | --- |
@@ -725,21 +798,6 @@ For a cut-scan benchmark with known extrema, run
 see [Contributing] and the [issue tracker].
 To migrate an older adelica project, update the Cargo package name to
 `tensor-geometry` and Rust imports from `adelica::` to `tensor_geometry::`.
-
-## In development: exact algebra and tensor-network workflows
-
-These workflows require a development checkout; they are not in the
-published 0.11.0 crate. Run the linked examples with
-`cargo run --locked --example NAME` from that checkout.
-
-| If you want to… | Runnable example | Scope |
-| --- | --- | --- |
-| [Construct and verify an exact prime-field tensor train](docs/prime-tensor-train.md) | [`prime_tensor_train`](examples/prime_tensor_train.rs) | Minimal bonds in the supplied path order and independent entry replay; general trees are checked for capacity, not synthesized. |
-| [Compute signed exterior products or grouped determinant tensor ranks](docs/grouped-determinant-tensors.md) | [`grouped_determinant_tensor`](examples/grouped_determinant_tensor.rs) | Exact symbolic cut ranks and optional sparse materialization within limits. |
-| [Verify a conditional hypergraph approximation rank bound](docs/hypergraph-approximation.md) | [`hypergraph_approximation`](examples/hypergraph_approximation.rs) | No dense reference tensor; the result assumes the supplied arithmetic and residual hypotheses and does not check the existence of a decomposition. |
-| [Find Smith invariant factors and replay their operations](docs/smith-normal-form.md) | [`smith_normal_form`](examples/smith_normal_form.rs) | Bounded exact integer normal form with independently replayable row and column operations. |
-| [Analyze a linear-code indicator or build its fixed-order trellis](docs/linear-code-trellises.md) | [`linear_code_trellis`](examples/linear_code_trellis.rs) | Exact prime-power counts and a bounded minimal-state trellis in the supplied order; no decoding or order optimization. |
-| [Compute p-adic rank/error profiles and minimum-rank congruent integer lifts](docs/congruent-rank.md) | [`congruent_rank`](examples/congruent_rank.rs) | Replayed Smith forms give exact profiles, symbolic p-adic errors and bounded integral lifts; no modulus factorization or general low-rank optimization. |
 
 ## Mathematical references
 

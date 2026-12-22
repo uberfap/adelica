@@ -4,4 +4,4 @@ version = 4
 
 [[package]]
 name = "tensor-geometry"
-version = "0.11.0"
+version = "0.12.0-rc.1"
