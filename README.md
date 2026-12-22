@@ -25,10 +25,12 @@ entries. Supported planar models let you estimate spectral costs, enclose
 cut integrals, and exchange rational anchored placement certificates that
 a receiver can independently replay.
 
-The [0.12.0 release candidate](#new-in-the-0120-release-candidate) adds
-exact integer normal forms, congruent lifts, prime-field tensor trains,
-linear-code trellises, exterior algebra, and conditional cut-rank bounds.
-These workflows are separate from the stable 0.11.0 APIs below.
+Compute Smith normal form and replay its integer operations. Reuse the
+verified factors to obtain p-adic rank and error profiles or an exact
+minimum-rank congruent integral lift. For tensor workflows, construct an exact
+prime-field train in a supplied order, build fixed-order linear-code
+trellises, or compute symbolic grouped determinant ranks. Conditional
+two-error bounds apply to independent shared-index hypergraph tensors.
 
 [API docs] · [Interactive project page] · [Runnable examples] · [Changelog] · [Roadmap](https://github.com/uberfap/tensor-geometry/blob/main/ROADMAP.md)
 
@@ -37,28 +39,19 @@ These workflows are separate from the stable 0.11.0 APIs below.
 Latest stable:
 
 ```sh
-cargo add tensor-geometry@=0.11.0
+cargo add tensor-geometry@=0.12.0
 ```
-
-Release candidate, for the six new workflows:
-
-```sh
-cargo add tensor-geometry@=0.12.0-rc.1
-```
-
-This is a prerelease pin, not the latest stable version. The candidate quick
-start below uses it. The other quick starts still work with stable 0.11.0.
 
 Requires Rust **1.85** or later. No production dependencies or unsafe Rust.
 The Cargo package is `tensor-geometry` and the Rust import is `tensor_geometry`.
 Versions published under the old name remain in the [adelica release archive].
 
-## Release-candidate quick start: certify a congruent integral lift
+## Quick start: certify a congruent integral lift
 
-This example requires the 0.12.0 release candidate. The diagonal matrix with
-entries 6, 10 and 15 has Smith invariant factors 1, 30 and 30. Exactly one
-is not divisible by 30, so an integral matrix with the same residues modulo
-30 can attain rational rank one, and cannot have rank zero.
+The diagonal matrix with entries 6, 10 and 15 has Smith invariant factors
+1, 30 and 30. Exactly one is not divisible by 30, so an integral matrix
+with the same residues modulo 30 can attain rational rank one, and cannot
+have rank zero.
 
 ```rust
 use tensor_geometry::bigint::{BigInt, BigIntBudget, BigIntLimits};
@@ -93,20 +86,20 @@ This is rank over the rationals of an integral representative, not rank
 over a composite residue ring. The verifier replays the Smith operations
 against the original matrix before using them.
 
-## New in the 0.12.0 release candidate
+## New in 0.12.0: exact algebra and tensor-network workflows
 
-These six bounded workflows are available in the candidate source, not
-in stable 0.11.0. Use the linked guides or run
-`cargo run --locked --example NAME` from the [candidate source checkout](https://github.com/uberfap/tensor-geometry/tree/9442a50027f3a3c6017ab681911af400c9de6a40).
+These six bounded workflows are available in the stable crate. Use the
+linked guides or run `cargo run --locked --example NAME` from
+the [0.12.0 source checkout](https://github.com/uberfap/tensor-geometry/tree/v0.12.0).
 
-| If you want to… | Runnable example | What it checks |
+| Workflow | Runnable example | What it checks |
 | --- | --- | --- |
-| [Smith normal form and operation replay](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/docs/smith-normal-form.md) | [`smith_normal_form`](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/examples/smith_normal_form.rs) | Compute exact integral invariant factors and independently replay checked row and column operations. |
-| [p-adic profiles and congruent integral lifts](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/docs/congruent-rank.md) | [`congruent_rank`](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/examples/congruent_rank.rs) | Use verified Smith data for exact valuations, symbolic optimal errors and bounded minimum-rank lifts modulo a supplied integer. No modulus factorization. |
-| [Exact prime-field tensor trains](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/docs/prime-tensor-train.md) | [`prime_tensor_train`](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/examples/prime_tensor_train.rs) | Construct minimal bond dimensions in a supplied axis order and independently reconstruct the entries. General tree capacities are checked without synthesizing branching cores. |
-| [Linear-code indicators and trellises](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/docs/linear-code-trellises.md) | [`linear_code_trellis`](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/examples/linear_code_trellis.rs) | Compute exact prime-power cut ranks, build a bounded minimal-state trellis in the supplied order, and replay membership or export signed zero-one sparse factors. No decoding or order search. |
-| [Grouped determinant tensors and exterior multiplication](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/docs/grouped-determinant-tensors.md) | [`grouped_determinant_tensor`](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/examples/grouped_determinant_tensor.rs) | Compute signed exterior basis products, exact symbolic grouped determinant cut ranks and optional bounded sparse materializations. |
-| [Conditional two-error hypergraph cut-rank bounds](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/docs/hypergraph-approximation.md) | [`hypergraph_approximation`](https://github.com/uberfap/tensor-geometry/blob/9442a50027f3a3c6017ab681911af400c9de6a40/examples/hypergraph_approximation.rs) | Compute a conservative lower bound without materializing the reference tensor. The result assumes the stated arithmetic and norm bounds and does not verify a proposed decomposition. |
+| [Smith normal form and operation replay](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/docs/smith-normal-form.md) | [`smith_normal_form`](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/smith_normal_form.rs) | Compute exact integral invariant factors and independently replay checked row and column operations. |
+| [p-adic profiles and congruent integral lifts](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/docs/congruent-rank.md) | [`congruent_rank`](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/congruent_rank.rs) | Use verified Smith data for exact valuations, symbolic optimal errors and bounded minimum-rank lifts modulo a supplied integer. No modulus factorization. |
+| [Exact prime-field tensor trains](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/docs/prime-tensor-train.md) | [`prime_tensor_train`](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/prime_tensor_train.rs) | Construct minimal bond dimensions in a supplied axis order and independently reconstruct the entries. General tree capacities are checked without synthesizing branching cores. |
+| [Linear-code indicators and trellises](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/docs/linear-code-trellises.md) | [`linear_code_trellis`](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/linear_code_trellis.rs) | Compute exact prime-power cut ranks, build a bounded minimal-state trellis in the supplied order, and replay membership or export signed zero-one sparse factors. No decoding or order search. |
+| [Grouped determinant tensors and exterior multiplication](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/docs/grouped-determinant-tensors.md) | [`grouped_determinant_tensor`](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/grouped_determinant_tensor.rs) | Compute signed exterior basis products, exact symbolic grouped determinant cut ranks and optional bounded sparse materializations. |
+| [Conditional two-error hypergraph cut-rank bounds](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/docs/hypergraph-approximation.md) | [`hypergraph_approximation`](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/hypergraph_approximation.rs) | Compute a conservative lower bound without materializing the reference tensor. The result assumes the stated arithmetic and norm bounds and does not verify a proposed decomposition. |
 
 Separate regression coverage checks bounded integer arithmetic and reads
 placement and linear-algebra certificate fixtures from prior releases.
@@ -248,10 +241,16 @@ assert_eq!(matrix.rank(Field::Rational, limits).unwrap(), 3);
 assert_eq!(matrix.rank(Field::F2, limits).unwrap(), 2);
 ```
 
-## Choose a stable workflow (0.11.0)
+## Choose a workflow
 
 | If you want to… | Start with | Try `cargo run --locked --example …` |
 | --- | --- | --- |
+| Find and independently check integral Smith invariant factors | [`SmithNormalForm`](https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/explicit/struct.SmithNormalForm.html) | [`smith_normal_form`](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/smith_normal_form.rs) |
+| Compute p-adic ranks or a minimum-rank congruent integral lift | [`congruent_rank`](https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/explicit/congruent_rank/) | [`congruent_rank`](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/congruent_rank.rs) |
+| Construct or replay a prime-field tensor train and check tree capacities | [`prime_tensor_train`](https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/explicit/prime_tensor_train/) | [`prime_tensor_train`](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/prime_tensor_train.rs) |
+| Analyze a linear-code indicator or replay a fixed-order trellis | [`linear_codes`](https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/explicit/linear_codes/) | [`linear_code_trellis`](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/linear_code_trellis.rs) |
+| Multiply exterior basis elements or compute grouped determinant cut ranks | [`exterior`](https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/explicit/exterior/) | [`grouped_determinant_tensor`](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/grouped_determinant_tensor.rs) |
+| Check a conditional two-error bound on a hypergraph cut rank | [`hypergraph_approximation`](https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/hypergraph_approximation/) | [`hypergraph_approximation`](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/hypergraph_approximation.rs) |
 | Execute restricted sparse einsum or choose a support-aware order | [`einsum`][einsum-api] or [`network_plan`][network-plan-api] | [`sparse_einsum_network`][sparse-einsum-example], [`sparsity_aware_network`][sparsity-aware-example] |
 | Work with bounded large integers or reconstruct an exact value from residues | [`bigint`][big-integer-api] or [`modular_reconstruction`][modular-reconstruction-api] | [`bounded_big_integer`][big-integer-example], [`modular_reconstruction`][modular-reconstruction-example] |
 | Independently check a linear-algebra or exact rank claim | [`explicit`][explicit-api] | [`linear_algebra_certificate`][linear-algebra-certificate-example], [`rank_certificate`][rank-certificate-example] |
@@ -715,11 +714,10 @@ optimizer is not a distinct-site attaining placement.
   total process memory. Read each API's limits and whether it returns
   a valid open bracket, a best checked candidate or a typed error.
 
-## New in 0.11.0: exact numerical and sparse workflows
+## Exact numerical and sparse workflows added in 0.11.0
 
-These six opt-in workflows are available in the stable crate. Run the
-linked examples with `cargo run --locked --example NAME` from the 0.11.0
-source checkout.
+These six opt-in workflows remain available. Run the linked examples
+with `cargo run --locked --example NAME` from the stable source checkout.
 
 The placement certificate writer now uses `tensor-geometry-placement 1`.
 The reader still accepts `tg-placement 1` with the same v1 grammar. If the
@@ -818,52 +816,52 @@ not independently validate the volumes' main research results.
 
 [MIT][license] © 2026 uberfap.
 
-[API docs]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/
+[API docs]: https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/
 [Interactive project page]: https://uberfap.github.io/tensor-geometry/
-[Runnable examples]: https://github.com/uberfap/tensor-geometry/tree/v0.11.0/examples
-[Changelog]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/CHANGELOG.md
+[Runnable examples]: https://github.com/uberfap/tensor-geometry/tree/v0.12.0/examples
+[Changelog]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/CHANGELOG.md
 [adelica release archive]: https://crates.io/crates/adelica/versions
-[explicit-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/explicit/
-[sparse-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/sparse_rank/
-[expression-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/expression/
-[multi-site]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/docs/multisite-placement-search.md
-[sparse-auto]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/docs/automatic-sparse-rank.md
-[planar-integral]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/docs/certified-planar-rank-integral.md
-[terminals]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/docs/terminal-minimum-rank.md
-[wire-lower]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/docs/automatic-wire-lower.md
-[cut-mass]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/docs/certified-cut-mass.md
-[kappa]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/docs/research/planar-kappa-reference.md
-[certificates]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/docs/anchored-certificates.md
-[single-site]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/docs/placement-search.md
-[network-plan-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/network_plan/
-[metric-wires-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/metric_wires/
-[indexing-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/explicit_indexing.rs
-[contraction-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/explicit_contraction.rs
-[rank-profile-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/explicit_rank_profile.rs
-[linear-solve-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/linear_solve.rs
-[network-plan-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/tensor_network_plan.rs
-[metric-wires-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/metric_wires.rs
-[network-execute-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/network_execute/
-[algebra-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/explicit_algebra.rs
-[matrix-invariants-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/exact_matrix_invariants.rs
-[matrix-market-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/matrix_market.rs
-[network-execute-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/tensor_network_execute.rs
-[prime-field-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/explicit/struct.PrimeField.html
-[einsum-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/einsum/
-[placement-interchange-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/expression/placement_interchange/
-[prime-field-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/prime_field_linear_algebra.rs
-[sparse-network-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/sparse_network_execute.rs
-[einsum-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/einsum_network.rs
-[placement-interchange-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/placement_interchange.rs
+[explicit-api]: https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/explicit/
+[sparse-api]: https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/sparse_rank/
+[expression-api]: https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/expression/
+[multi-site]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/docs/multisite-placement-search.md
+[sparse-auto]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/docs/automatic-sparse-rank.md
+[planar-integral]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/docs/certified-planar-rank-integral.md
+[terminals]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/docs/terminal-minimum-rank.md
+[wire-lower]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/docs/automatic-wire-lower.md
+[cut-mass]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/docs/certified-cut-mass.md
+[kappa]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/docs/research/planar-kappa-reference.md
+[certificates]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/docs/anchored-certificates.md
+[single-site]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/docs/placement-search.md
+[network-plan-api]: https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/network_plan/
+[metric-wires-api]: https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/metric_wires/
+[indexing-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/explicit_indexing.rs
+[contraction-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/explicit_contraction.rs
+[rank-profile-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/explicit_rank_profile.rs
+[linear-solve-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/linear_solve.rs
+[network-plan-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/tensor_network_plan.rs
+[metric-wires-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/metric_wires.rs
+[network-execute-api]: https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/network_execute/
+[algebra-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/explicit_algebra.rs
+[matrix-invariants-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/exact_matrix_invariants.rs
+[matrix-market-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/matrix_market.rs
+[network-execute-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/tensor_network_execute.rs
+[prime-field-api]: https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/explicit/struct.PrimeField.html
+[einsum-api]: https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/einsum/
+[placement-interchange-api]: https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/expression/placement_interchange/
+[prime-field-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/prime_field_linear_algebra.rs
+[sparse-network-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/sparse_network_execute.rs
+[einsum-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/einsum_network.rs
+[placement-interchange-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/placement_interchange.rs
 [Contributing]: https://github.com/uberfap/tensor-geometry/blob/main/CONTRIBUTING.md
 [issue tracker]: https://github.com/uberfap/tensor-geometry/issues
 [reference]: https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026
 [license]: https://github.com/uberfap/tensor-geometry/blob/main/LICENSE
-[big-integer-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/bigint/
-[modular-reconstruction-api]: https://docs.rs/tensor-geometry/0.11.0/tensor_geometry/modular_reconstruction/
-[big-integer-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/bounded_big_integer.rs
-[modular-reconstruction-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/modular_reconstruction.rs
-[sparse-einsum-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/sparse_einsum_network.rs
-[sparsity-aware-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/sparsity_aware_network.rs
-[linear-algebra-certificate-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/linear_algebra_certificate.rs
-[rank-certificate-example]: https://github.com/uberfap/tensor-geometry/blob/v0.11.0/examples/rank_certificate.rs
+[big-integer-api]: https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/bigint/
+[modular-reconstruction-api]: https://docs.rs/tensor-geometry/0.12.0/tensor_geometry/modular_reconstruction/
+[big-integer-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/bounded_big_integer.rs
+[modular-reconstruction-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/modular_reconstruction.rs
+[sparse-einsum-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/sparse_einsum_network.rs
+[sparsity-aware-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/sparsity_aware_network.rs
+[linear-algebra-certificate-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/linear_algebra_certificate.rs
+[rank-certificate-example]: https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/rank_certificate.rs
