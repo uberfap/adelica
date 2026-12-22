@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.11.0 — 2026-12-22
+
+Promote the verified candidate source unchanged. Existing defaults, Rust 1.85
+support, zero production dependencies and no unsafe Rust remain unchanged.
+
+### Added
+
+- Execute restricted explicit einsum notation directly on sparse signed
+  networks, without densifying, in the written output axis order.
+- Add bounded arbitrary-precision signed integer arithmetic and canonical
+  decimal interchange without changing existing tensor coefficient types.
+- Reconstruct bounded signed integers and fractions from validated prime
+  residues, and opt into exact determinant reconstruction with proved bounds.
+- Check candidate solutions, inverses, and inconsistency witnesses using
+  exact identities; exchange them with a separate versioned text format.
+- Plan sparse network contractions from stored support with exact original
+  match counts and conservative intermediate estimates; keep default planning.
+- Independently verify exact rank from invertible-minor and column-span
+  witnesses; separate incomplete bounds from equality and from text interchange.
+### Documentation and compatibility
+
+- Write the full `tensor-geometry-placement 1` header for placement
+  certificates, while keeping legacy `tg-placement 1` input readable.
+- Link both AI-authored *Arithmetic Tensor Geometry* volumes and their TeX
+  sources, and distinguish implemented workflows from unreviewed research claims.
+
 ## 0.11.0-rc.1 — 2026-12-22
 
 Release candidate for six exact numerical, sparse-network, and certificate
