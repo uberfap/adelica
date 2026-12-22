@@ -34,6 +34,12 @@ Requires Rust **1.85** or later. No production dependencies or unsafe Rust.
 The Cargo package is `tensor-geometry` and the Rust import is `tensor_geometry`.
 Versions published under the old name remain in the [adelica release archive].
 
+To test the 0.11.0 release candidate once published, pin it explicitly:
+
+```sh
+cargo add tensor-geometry@=0.11.0-rc.1
+```
+
 ## Quick start: contract a dense network with einsum
 
 This example multiplies two signed matrices and returns the product with the
@@ -599,11 +605,16 @@ optimizer is not a distinct-site attaining placement.
   total process memory. Read each API's limits and whether it returns
   a valid open bracket, a best checked candidate or a typed error.
 
-## Unreleased: exact workflows in the development checkout
+## 0.11.0 release candidate: exact tensor workflows
 
-These six opt-in additions are not part of the published 0.10.0 crate.
-Run the examples with `cargo run --locked --example NAME` from a checkout
-containing these changes. The stable install command above is unchanged.
+These six opt-in additions are included in 0.11.0-rc.1, not in the published
+0.10.0 stable crate or its source tag. Run the linked examples with
+`cargo run --locked --example NAME` from the candidate checkout.
+
+The candidate placement certificate writer uses `tensor-geometry-placement 1`.
+The reader still accepts `tg-placement 1` with the same v1 grammar. The
+older 0.10.0 release writes the legacy header; its reader does not accept
+the new output header.
 
 | If you want to… | Example | Exact guarantee and scope |
 | --- | --- | --- |
@@ -678,10 +689,21 @@ see [Contributing] and the [issue tracker].
 To migrate an older adelica project, update the Cargo package name to
 `tensor-geometry` and Rust imports from `adelica::` to `tensor_geometry::`.
 
-## Reference and license
+## Mathematical references
 
-OpenAI, [*Arithmetic tensor geometry*][reference] (December 11, 2026).
-tensor-geometry is an independent implementation of selected definitions.
+*Arithmetic Tensor Geometry*, credited to GPT-6.3 Astra, revised December 2026:
+
+- [Volume I: Multilinear algebra and Diophantine approximation](https://drive.google.com/file/d/1FOS-PoFtr0YxukRdV9SvJzzu4BUJVFJT/view)
+- [Volume II: The modular plane](https://drive.google.com/file/d/1h-fTkHzh8B8temB1gvj5s6GIDwRd7Wma/view)
+
+[Shared folder with both PDFs and TeX sources](https://drive.google.com/drive/mobile/folders/1e5Yf121oOEzIHhhOHv9O85xL77fxs7Pi).
+
+See also OpenAI, [*Arithmetic tensor geometry*][reference] (December 11, 2026).
+This crate independently implements selected finite workflows; it does not
+verify the volumes' broader research claims.
+
+## License
+
 [MIT][license] © 2026 uberfap.
 
 [API docs]: https://docs.rs/tensor-geometry/0.10.0/tensor_geometry/
