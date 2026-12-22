@@ -77,6 +77,8 @@ jobs:
       - run: cargo +1.85.0 run --locked --release --example sparse_network_execute
       - run: cargo +1.85.0 test --locked --release --test einsum_network
       - run: cargo +1.85.0 run --locked --release --example einsum_network
+      - run: cargo +1.85.0 test --locked --release --test sparse_einsum_network
+      - run: cargo +1.85.0 run --locked --release --example sparse_einsum_network
       - run: cargo +1.85.0 run --locked --release --example metric_wires
       - name: Validate prime-field linear algebra on Rust 1.85
         run: |
