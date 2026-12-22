@@ -8,6 +8,7 @@ pub use block_sum_rank::{BlockSumRank, block_sum_rank};
 pub mod certified_costs;
 mod cost;
 pub use cost::{product_cost, semiperimeter, site_cost};
+pub mod einsum;
 mod entry_dimensions;
 pub use entry_dimensions::DimensionProduct;
 pub mod explicit;

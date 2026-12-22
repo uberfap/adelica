@@ -585,6 +585,19 @@ current stable source checkout. These workflows remain available in 0.9.0.
 | Plan tensor-network contractions | [`tensor_network_plan`][network-plan-example] | From dimensions alone, count dense arithmetic operations and peak entries in a single tensor for a checked order. Greedy planning does not guarantee a globally optimal order. |
 | Analyze weighted wires on a finite metric | [`metric_wires`][metric-wires-example] | Compare distance-weighted costs and compute cut ranks for products of independent two-site power-of-two wires. |
 
+## Development checkout only
+
+These workflows are on the development branch, not in the published 0.9.0
+crate. Run the linked examples with `cargo run --locked --example NAME` from
+a checkout that contains the changes.
+
+| If you want to… | Example | What it does |
+| --- | --- | --- |
+| Solve a system or compute a rank over a different prime | [`prime_field_linear_algebra`](examples/prime_field_linear_algebra.rs) | Validates a `u64` prime and computes exact ranks, determinants, inverses, solutions and nullspaces in that field. Modular rank is a lower bound, not a reconstruction of rational rank. |
+| Contract a network whose inputs are sparse | [`sparse_network_execute`](examples/sparse_network_execute.rs) | Executes a checked pairwise schedule without dense intermediates. Actual nonzero join products and cumulative execution limits are separate from the planner's dense-model counts. |
+| Describe a dense contraction with index notation | [`einsum_network`](examples/einsum_network.rs) | Parses expressions such as `ij,jk->ki`, checks operand shapes, and returns open axes in the written order. Traces, broadcasting, ellipses and labels on more than two operands are out of scope. |
+| Replay a placement certificate from another program | [`placement_interchange`](examples/placement_interchange.rs) | Exchanges rational witnesses and coordinates as versioned text. A receiver supplies the problem independently and recomputes both bounds; the file cannot choose a different feasibility domain or assert a gap. |
+
 ## Run locally
 
 Run the stable examples from the 0.9.0 source checkout:

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- Validate unsigned 64-bit prime fields and compute bounded exact ranks,
+  determinants, inverses, solutions and nullspace bases over the chosen prime.
+  Existing ℚ, F₂ and F₃ APIs and their dispatch are unchanged.
+- Execute labeled sparse signed tensor networks without dense intermediates.
+  Check schedules and cap cumulative sparse work and storage; report actual
+  nonzero join products separately from the dense-model plan estimates.
+- Parse explicit-output einsum strings into checked dense network plans, and
+  execute them with the open axes in the requested order.
+- Encode, decode and independently replay versioned rational placement
+  certificates bound to a receiver-supplied anchored problem and domain.
+
 ## 0.9.0 — 2026-12-22
 
 Promote the verified release candidate's Rust source unchanged. Existing
