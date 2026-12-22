@@ -10,6 +10,7 @@ mod matrix_invariants;
 mod matrix_market;
 mod prime_field;
 mod rank;
+pub mod rank_certificate;
 mod rank_profile;
 mod storage;
 
