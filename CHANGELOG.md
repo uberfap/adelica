@@ -6,6 +6,9 @@
   products and powers, using exact rational feasibility and an outward-rounded
   upper bound. One reachable counted direct sum is supported.
 
+- Add an opt-in, evaluation-bounded local placement search for one free site;
+  the verifier certifies every accepted upper bound.
+
 ## 0.5.0
 
 The first stable release under the `tensor-geometry` name. The Rust import is
