@@ -4,9 +4,12 @@ use std::{fmt, mem::size_of};
 
 #[path = "cubic.rs"]
 mod cubic;
+#[path = "indexing.rs"]
+mod indexing;
 pub use cubic::{
     CubicPivot, CubicPivotCandidate, CubicPivotError, choose_cubic_pivot, cubic_pivot,
 };
+pub use indexing::{AxisSelection, IndexingError};
 
 /// Per-call admission limits for explicit tensor operations.
 ///
