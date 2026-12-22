@@ -2,11 +2,16 @@
 
 use std::{fmt, mem::size_of};
 
+#[path = "contraction.rs"]
+pub(super) mod contraction;
 #[path = "cubic.rs"]
 mod cubic;
+#[path = "indexing.rs"]
+mod indexing;
 pub use cubic::{
     CubicPivot, CubicPivotCandidate, CubicPivotError, choose_cubic_pivot, cubic_pivot,
 };
+pub use indexing::{AxisSelection, IndexingError};
 
 /// Per-call admission limits for explicit tensor operations.
 ///
@@ -441,8 +446,15 @@ impl DenseTensor {
     ///
     /// An empty row or column side has length one; a scalar becomes 1 × 1.
     pub fn flatten(&self, row_axes: &[bool], limits: Limits) -> Result<DenseMatrix, Error> {
-        let mut b = Budget::new(limits);
-        let layout = self.shape.flatten_layout(row_axes, &mut b)?;
+        self.flatten_budgeted(row_axes, &mut Budget::new(limits))
+    }
+
+    pub(super) fn flatten_budgeted(
+        &self,
+        row_axes: &[bool],
+        b: &mut Budget,
+    ) -> Result<DenseMatrix, Error> {
+        let layout = self.shape.flatten_layout(row_axes, b)?;
         let n = self.entries.len();
         b.entries(n)?;
         let entries = if layout.order_preserved {
@@ -594,8 +606,15 @@ impl SparseTensor {
 
     /// Flatten only stored nonzeros; no dense ambient buffer is created.
     pub fn flatten(&self, row_axes: &[bool], limits: Limits) -> Result<SparseMatrix, Error> {
-        let mut b = Budget::new(limits);
-        let layout = self.shape.flatten_layout(row_axes, &mut b)?;
+        self.flatten_budgeted(row_axes, &mut Budget::new(limits))
+    }
+
+    pub(super) fn flatten_budgeted(
+        &self,
+        row_axes: &[bool],
+        b: &mut Budget,
+    ) -> Result<SparseMatrix, Error> {
+        let layout = self.shape.flatten_layout(row_axes, b)?;
         let n = self.entries.len();
         b.entries(n)?;
         let entries = if layout.order_preserved {

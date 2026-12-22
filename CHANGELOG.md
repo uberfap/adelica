@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+- Slice explicit signed dense and sparse tensors by ranges or fixed
+  coordinates, and reshape them without changing flat coefficient order.
+- Contract explicit signed dense or sparse tensors along caller-paired axes
+  with checked exact accumulation and bounded intermediate storage.
+- Profile explicit bipartition ranks or find their extrema over ℚ, F₂, and F₃
+  under a single shared work budget.
+- Solve exact explicit matrix systems and compute nullspace bases over ℚ,
+  F₂, and F₃ with checked rational arithmetic and bounded scratch use.
+- Plan and replay dense network contractions from dimensions alone, with
+  exact operation counts and peak single-tensor entries. The greedy order is
+  not guaranteed globally optimal.
+- Compute and compare weighted-wire costs on finite metrics, and report
+  exact cut ranks for independent two-site power-of-two wires.
+
 ## 0.7.0 — 2026-12-22
 
 Promote the fully verified release candidate’s Rust source unchanged.

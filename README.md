@@ -636,6 +636,20 @@ These opt-in workflows are included in the stable 0.7.0 package.
 | Find a low-rank cut separating designated sites | `cargo run --locked --example terminal_minimum_rank` | Return exact lower and feasible upper bounds; a closed bracket proves the canonical constrained optimum. |
 | Generate a placement lower witness | `cargo run --locked --example automatic_wire_lower` | For supported products of power-of-two wires with two rational anchors at rational distance, produce a replayable lower witness and a collision-relaxed placement. This does not prove distinct-site attainment. |
 
+## Development checkout: general tensor workflows
+
+These opt-in workflows are available from the source checkout. They are not
+included in the published 0.7.0 crate.
+
+| Task | Run from the checkout | What the result means |
+| --- | --- | --- |
+| Slice or reshape an explicit tensor | `cargo run --locked --example explicit_indexing` | Select whole axes, half-open ranges, or fixed coordinates; reshape preserves row-major order and does not densify sparse data. |
+| Contract two explicit tensors | `cargo run --locked --example explicit_contraction` | Sum exact signed products across paired axes, with checked output and scratch limits. |
+| Profile explicit cut ranks | `cargo run --locked --example explicit_rank_profile` | Compute every cut rank or only the extrema over ℚ, F₂, or F₃ under a shared work budget. |
+| Solve an exact linear system | `cargo run --locked --example linear_solve` | Find a particular solution and kernel basis, or prove inconsistency, over ℚ, F₂, or F₃. |
+| Plan tensor-network contractions | `cargo run --locked --example tensor_network_plan` | Compare exact dense operation counts and peak single-tensor entries for replayable orders; the greedy order is not guaranteed optimal. |
+| Analyze weighted wires on a finite metric | `cargo run --locked --example metric_wires` | Compare distance-weighted costs and compute cut ranks for products of independent two-site power-of-two wires. |
+
 ## Run locally
 
 Use stable Rust with Cargo to test the current source and open the API documentation.
