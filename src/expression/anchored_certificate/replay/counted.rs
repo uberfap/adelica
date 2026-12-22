@@ -8,7 +8,7 @@ const TAYLOR_STEPS: u128 = 18;
 const LOG_STEPS: u128 = 24;
 
 fn ceil_div(n: u128, d: u128) -> u128 {
-    n / d + u128::from(n % d != 0)
+    n.div_ceil(d)
 }
 
 /// Positive partial series with each operation rounded downward.
@@ -107,16 +107,18 @@ fn ratio(diff: Q, scale: Q, cap: u128) -> Check<Option<Q>> {
     // A real overflow in this optional precomparison need not prevent
     // evaluating the ratio: a large cap product can exceed i128 even
     // when the ratio itself is small.
-    if let Ok(limit) = scale.mul_count(cap) {
-        if let Ok(true) = limit.less(diff) {
-            return Ok(None);
-        }
+    if matches!(
+        scale.mul_count(cap).and_then(|limit| limit.less(diff)),
+        Ok(true)
+    ) {
+        return Ok(None);
     }
     let a = diff.mul(Q::new(scale.denominator(), scale.numerator())?)?;
     let n = a.numerator() as u128;
     let d = a.denominator() as u128;
     let q = n / d;
-    Ok((q < cap || (q == cap && n % d == 0)).then_some(a))
+    // CertificateRational stores its fractions in lowest terms.
+    Ok((q < cap || (q == cap && d == 1)).then_some(a))
 }
 
 fn shift_add(
@@ -210,6 +212,28 @@ mod tests {
 
     fn work() -> Work {
         Work::new(InvariantLimits::default())
+    }
+
+    #[test]
+    fn ceil_div_and_ratio_cutoff_keep_their_boundary_semantics() {
+        assert_eq!(ceil_div(u128::MAX, 2), 1 << 127);
+        assert_eq!(ceil_div(u128::MAX, u128::MAX), 1);
+
+        let half = Q::new(1, 2).unwrap();
+        assert_eq!(
+            ratio(Q::new(255, 4).unwrap(), half, 128).unwrap(),
+            Some(Q::new(255, 2).unwrap())
+        );
+        assert_eq!(
+            ratio(Q::integer(64), half, 128).unwrap(),
+            Some(Q::integer(128))
+        );
+        assert_eq!(ratio(Q::new(257, 4).unwrap(), half, 128).unwrap(), None);
+
+        // The precomparison's cap product overflows, but cancellation keeps
+        // the actual ratio representable.
+        let large = Q::integer(i128::MAX);
+        assert_eq!(ratio(large, large, 128).unwrap(), Some(Q::ONE));
     }
 
     #[test]
