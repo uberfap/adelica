@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.10.0-rc.1 — 2026-12-22
+
+Release candidate for four exact field, network, and certificate workflows.
+Existing defaults, Rust 1.85 support, zero production dependencies and no
+unsafe Rust remain unchanged.
 
 - Validate unsigned 64-bit prime fields and compute bounded exact ranks,
   determinants, inverses, solutions and nullspace bases over the chosen prime.

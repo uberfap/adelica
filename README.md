@@ -31,6 +31,12 @@ Requires Rust **1.85** or later. No production dependencies or unsafe Rust.
 The Cargo package is `tensor-geometry` and the Rust import is `tensor_geometry`.
 Versions published under the old name remain in the [adelica release archive].
 
+To test the 0.10.0 release candidate once published, pin it explicitly:
+
+```sh
+cargo add tensor-geometry@=0.10.0-rc.1
+```
+
 ## Quick start: import and invert a sparse matrix
 
 Read a Matrix Market coordinate matrix, compute its determinant, and obtain an
@@ -585,11 +591,13 @@ current stable source checkout. These workflows remain available in 0.9.0.
 | Plan tensor-network contractions | [`tensor_network_plan`][network-plan-example] | From dimensions alone, count dense arithmetic operations and peak entries in a single tensor for a checked order. Greedy planning does not guarantee a globally optimal order. |
 | Analyze weighted wires on a finite metric | [`metric_wires`][metric-wires-example] | Compare distance-weighted costs and compute cut ranks for products of independent two-site power-of-two wires. |
 
-## Development checkout only
+## 0.10.0 release candidate: fields, networks, and certificates
 
-These workflows are on the development branch, not in the published 0.9.0
-crate. Run the linked examples with `cargo run --locked --example NAME` from
-a checkout that contains the changes.
+These four workflows are included in 0.10.0-rc.1, not in the published 0.9.0
+stable crate or its source tag. Run the linked examples with
+`cargo run --locked --example NAME` from the candidate checkout. Prime fields
+apply to the listed matrix operations, not tensor contraction. The interchange
+format carries anchored placement certificates, not rank or solve witnesses.
 
 | If you want to… | Example | What it does |
 | --- | --- | --- |
