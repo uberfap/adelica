@@ -11,6 +11,9 @@ use super::{
 };
 use std::fmt::{self, Write as _};
 
+const FORMAT_NAME: &str = "tensor-geometry-placement";
+const LEGACY_FORMAT_NAME: &str = "tg-placement";
+
 /// The trusted problem a certificate file must match.
 #[derive(Clone, Copy)]
 pub struct PlacementInterchangeProblem<'a> {
@@ -654,7 +657,7 @@ fn read_arcs(input: &mut Reader<'_>, sites: &[SiteId]) -> Checked<Vec<Certificat
     Ok(arcs)
 }
 
-/// Encode an anchored placement witness in canonical v1 text.
+/// Encode an anchored placement witness as canonical `tensor-geometry-placement 1` text.
 ///
 /// Numeric tokens are minimal decimal integers, rationals are reduced
 /// numerator/denominator token pairs, and sites are in increasing label order.
@@ -672,7 +675,7 @@ pub fn encode_placement_certificate(
         count: 0,
         meter: Meter::new(limits),
     };
-    out.word("tg-placement")?;
+    out.word(FORMAT_NAME)?;
     out.uint(1)?;
     let binding = Binding::new(problem, &mut out.meter)?;
     bind_graph(&binding, &mut out)?;
@@ -744,6 +747,9 @@ pub fn encode_placement_certificate(
 
 /// Parse v1 witness data only after binding it to an exact checked problem.
 ///
+/// The legacy `tg-placement 1` header is accepted for reading. Encoding
+/// always writes `tensor-geometry-placement 1`.
+///
 /// Byte/token/shape limits and complete structural comparison do not make a
 /// parsed witness mathematically valid. Use [replay_placement_certificate] or
 /// the in-process verifier before relying on any placement claim.
@@ -753,7 +759,9 @@ pub fn decode_placement_certificate(
     limits: PlacementInterchangeLimits,
 ) -> Checked<PlacementInterchangeWitness> {
     let mut input = Reader::new(text, limits)?;
-    input.body_word("tg-placement")?;
+    if !matches!(input.token()?, FORMAT_NAME | LEGACY_FORMAT_NAME) {
+        return Err(input.malformed());
+    }
     let version = input.unsigned()?;
     if version != 1 {
         return Err(Error::UnsupportedVersion(version));

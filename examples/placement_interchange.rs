@@ -1,4 +1,8 @@
 //! Write a v1 placement certificate or replay one produced by an external solver.
+//!
+//! The writer emits `tensor-geometry-placement 1`. Use `--emit` to write the
+//! text to `placement-certificate.txt` and `--check placement-certificate.txt`
+//! to replay it for the same problem.
 
 use std::{
     env,

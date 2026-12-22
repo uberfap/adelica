@@ -34,7 +34,11 @@ or collision-relaxed; a file cannot switch the domain.
 
 ## Token grammar
 
-The canonical encoding is ASCII with one space between tokens and a final LF.
+The canonical encoding starts with `tensor-geometry-placement 1`. It uses
+ASCII with one space between tokens and a final LF. Readers also accept the
+legacy, case-sensitive header `tg-placement 1`; writers never emit it. Both
+headers use the same structure and proof semantics. A tighter byte or token
+width limit may need adjustment for the longer canonical header.
 The reader also accepts ASCII whitespace between tokens, including CRLF. It
 rejects additional tokens after the last component. Labels, counts and slots
 are unsigned minimal decimal integers, without leading zeroes; unsigned values
@@ -44,7 +48,7 @@ fit i128, use a leading minus only for a negative value, and forbid `-0`,
 then positive denominator, reduced to lowest terms. Zero is `0 1`.
 
 ```text
-document  := tg-placement 1 domain
+document  := tensor-geometry-placement 1 domain
              sites site-count site{site-count}
              anchors anchor-count assignment{anchor-count}
              nodes node-count root-slot node{node-count}
@@ -91,9 +95,9 @@ mismatches and mathematical replay failures are distinct errors.
 ## External solver workflow
 
 ```sh
-cargo run --locked --example placement_interchange -- --emit > witness.tgp
+cargo run --locked --example placement_interchange -- --emit > placement-certificate.txt
 # Change the witness and free coordinates, not the exact problem header.
-cargo run --locked --example placement_interchange -- --check witness.tgp
+cargo run --locked --example placement_interchange -- --check placement-certificate.txt
 ```
 
 The example binds two binary wires from A through B to C, with A=(0,0) and
