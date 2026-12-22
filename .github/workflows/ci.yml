@@ -86,6 +86,10 @@ jobs:
         run: cargo +1.85.0 test --locked --release --test bigint
       - run: cargo +1.85.0 run --locked --release --example bounded_big_integer
       - run: python tools/bigint_oracle.py --check
+      - name: Validate modular reconstruction on Rust 1.85
+        run: cargo +1.85.0 test --locked --release --test modular_reconstruction
+      - run: cargo +1.85.0 run --locked --release --example modular_reconstruction
+      - run: python tools/modular_reconstruction_oracle.py --check
       - name: Validate opt-in sparse rank on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test sparse_rank --test cubic_pivot --test automatic_sparse_rank
       - run: cargo +1.85.0 run --locked --release --example sparse_cycle_rank
