@@ -726,6 +726,14 @@ see [Contributing] and the [issue tracker].
 To migrate an older adelica project, update the Cargo package name to
 `tensor-geometry` and Rust imports from `adelica::` to `tensor_geometry::`.
 
+## In development: exact prime-field tensor trains
+
+The development tree can factor a dense tensor into exact prime-field cores in
+a supplied axis order, independently replay its entries, and check bond limits
+on a supplied tree. See the [tensor-train guide](docs/prime-tensor-train.md) and
+run `cargo run --locked --example prime_tensor_train`. This is not included in
+the 0.11.0 install above.
+
 ## Mathematical references
 
 Both volumes of *Arithmetic Tensor Geometry* are AI-authored, credited to

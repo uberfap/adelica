@@ -100,6 +100,10 @@ jobs:
       - name: Validate exact rank certificates on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test rank_certificate
       - run: cargo +1.85.0 run --locked --release --example rank_certificate
+      - name: Validate exact prime-field tensor trains on Rust 1.85
+        run: |
+          cargo +1.85.0 test --locked --release --test prime_tensor_train
+          cargo +1.85.0 run --locked --release --example prime_tensor_train
       - name: Validate opt-in sparse rank on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test sparse_rank --test cubic_pivot --test automatic_sparse_rank
       - run: cargo +1.85.0 run --locked --release --example sparse_cycle_rank
