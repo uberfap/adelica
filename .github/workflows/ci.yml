@@ -82,6 +82,10 @@ jobs:
         run: |
           cargo +1.85.0 test --locked --release --test prime_field_linear_algebra
           cargo +1.85.0 run --locked --release --example prime_field_linear_algebra
+      - name: Validate bounded signed integer arithmetic on Rust 1.85
+        run: cargo +1.85.0 test --locked --release --test bigint
+      - run: cargo +1.85.0 run --locked --release --example bounded_big_integer
+      - run: python tools/bigint_oracle.py --check
       - name: Validate opt-in sparse rank on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test sparse_rank --test cubic_pivot --test automatic_sparse_rank
       - run: cargo +1.85.0 run --locked --release --example sparse_cycle_rank
