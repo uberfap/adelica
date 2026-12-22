@@ -656,3 +656,107 @@ fn encoding_and_decoding_enforce_exact_allocation_boundaries() {
         decode_linear_algebra_certificate(prime, &prime_text, with_bytes(residue_bytes)).is_ok()
     );
 }
+
+#[test]
+fn released_linear_algebra_texts_bind_and_replay_all_three_claims() {
+    const SOLUTION: &str =
+        include_str!("fixtures/certificate-interchange/linear-algebra-solution-0.11.0.txt");
+    const INVERSE: &str =
+        include_str!("fixtures/certificate-interchange/linear-algebra-inverse-0.11.0.txt");
+    const INCONSISTENCY: &str =
+        include_str!("fixtures/certificate-interchange/linear-algebra-inconsistency-0.11.0.txt");
+    let default = InterchangeLimits::default();
+    for (text, entries, rhs, field, claim, (old, bad)) in [
+        (
+            SOLUTION,
+            [2, 0, 0, 3],
+            Some(&[1, 2][..]),
+            Field::Rational,
+            Claim::Solution,
+            ("solution 2 1 2 2 3", "solution 2 1 2 1 3"),
+        ),
+        (
+            INVERSE,
+            [2, 1, -1, 2],
+            None,
+            Field::Rational,
+            Claim::Inverse,
+            ("inverse 4 2 5 -1 5 1 5 2 5", "inverse 4 2 5 -1 5 1 5 1 5"),
+        ),
+        (
+            INCONSISTENCY,
+            [1, 2, -1, -2],
+            Some(&[2, 2][..]),
+            Field::Prime(PrimeField::new(5).unwrap()),
+            Claim::Inconsistency,
+            ("inconsistency 2 1 1", "inconsistency 2 1 0"),
+        ),
+    ] {
+        let a = matrix(2, 2, &entries);
+        let problem = Problem {
+            matrix: (&a).into(),
+            right_hand_side: rhs,
+            field,
+        };
+        let limits = InterchangeLimits {
+            max_text_bytes: text.len(),
+            ..default
+        };
+        assert_eq!(
+            replay_linear_algebra_certificate(problem, text, limits)
+                .unwrap()
+                .claim(),
+            claim
+        );
+        let decoded = decode_linear_algebra_certificate(problem, text, limits).unwrap();
+        assert_eq!(
+            encode_linear_algebra_certificate(problem, decoded.witness(), limits).unwrap(),
+            text.replace("\r\n", "\n")
+        );
+        assert!(matches!(
+            replay_linear_algebra_certificate(
+                problem,
+                text,
+                InterchangeLimits {
+                    max_text_bytes: text.len() - 1,
+                    ..default
+                }
+            ),
+            Err(Error::TextLimitExceeded(Text::Bytes))
+        ));
+        assert!(matches!(
+            replay_linear_algebra_certificate(
+                problem,
+                &text.replacen(" 1 field", " 2 field", 1),
+                default
+            ),
+            Err(Error::UnsupportedVersion(2))
+        ));
+        let changed = text.replacen(old, bad, 1);
+        assert_ne!(changed, text);
+        assert!(decode_linear_algebra_certificate(problem, &changed, default).is_ok());
+        assert!(matches!(
+            replay_linear_algebra_certificate(problem, &changed, default),
+            Err(Error::InvalidWitness)
+        ));
+    }
+    let a = matrix(2, 2, &[1, 2, -1, -2]);
+    let problem = Problem {
+        matrix: (&a).into(),
+        right_hand_side: Some(&[2, 2]),
+        field: Field::Prime(PrimeField::new(5).unwrap()),
+    };
+    for changed in [
+        INCONSISTENCY.replacen("field prime 5", "field prime 7", 1),
+        // Replacing -2 by 3 does not change arithmetic in F5, but changes
+        // the problem's exact signed matrix, so binding must still fail.
+        INCONSISTENCY.replacen("3 -2", "3 3", 1),
+        INCONSISTENCY.replacen("present 2 2 2", "present 2 2 3", 1),
+    ] {
+        assert_ne!(changed, INCONSISTENCY);
+        assert!(matches!(
+            replay_linear_algebra_certificate(problem, &changed, default),
+            Err(Error::ProblemMismatch)
+        ));
+    }
+}

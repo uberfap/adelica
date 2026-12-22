@@ -579,3 +579,122 @@ fn full_fixed_width_rationals_round_trip_without_claiming_replay_success() {
         Err(Error::LimitExceeded(Resource::TokenBytes))
     ));
 }
+
+#[test]
+fn released_placement_texts_replay_and_upgrade_without_changing_the_certificate() {
+    const LEGACY: &str = include_str!("fixtures/certificate-interchange/placement-0.10.0.txt");
+    const CANONICAL: &str = include_str!("fixtures/certificate-interchange/placement-0.11.0.txt");
+    let mut arena = Arena::new(vec![
+        Point::new(0.0, 0.0).unwrap(),
+        Point::new(2.0, 0.0).unwrap(),
+        Point::new(4.0, 0.0).unwrap(),
+    ])
+    .unwrap();
+    let [a, b, c] = std::array::from_fn(|i| arena.site(i).unwrap());
+    let ab = arena.placement(&[a, b]).unwrap();
+    let bc = arena.placement(&[b, c]).unwrap();
+    let all = arena.placement(&[a, b, c]).unwrap();
+    let left = arena.push(ab, diagonal(2)).unwrap();
+    let right = arena.push(bc, diagonal(2)).unwrap();
+    let root = arena
+        .push(
+            all,
+            Op::Product {
+                children: vec![left, right],
+            },
+        )
+        .unwrap();
+    let anchors = [
+        RationalAnchor {
+            site: a,
+            point: point(0, 0),
+        },
+        RationalAnchor {
+            site: c,
+            point: point(4, 0),
+        },
+    ];
+    let problem = Problem {
+        arena: &arena,
+        root,
+        anchors: &anchors,
+        domain: PlacementDomain::Distinct,
+    };
+    let default = Limits::default();
+    let expected = replay_placement_certificate(problem, CANONICAL, default).unwrap();
+    assert_eq!(
+        (expected.lower, expected.upper, expected.gap_bound),
+        (Q::integer(4), Q::integer(5), Q::ONE)
+    );
+    assert!(!expected.proves_attainment());
+    for text in [LEGACY, CANONICAL] {
+        let limits = Limits {
+            max_bytes: text.len(),
+            ..default
+        };
+        let decoded = decode_placement_certificate(problem, text, limits).unwrap();
+        assert_eq!(
+            decoded.free_sites,
+            [RationalFreeSite {
+                site: b,
+                point: [Q::integer(2), Q::new(3, 2).unwrap()]
+            }]
+        );
+        assert_eq!(
+            replay_placement_certificate(problem, text, limits).unwrap(),
+            expected
+        );
+        let canonical = encode_placement_certificate(
+            problem,
+            &decoded.components,
+            &decoded.free_sites,
+            default,
+        )
+        .unwrap();
+        assert_eq!(canonical, CANONICAL.replace("\r\n", "\n"));
+        assert!(matches!(
+            replay_placement_certificate(
+                problem,
+                text,
+                Limits {
+                    max_bytes: text.len() - 1,
+                    ..default
+                }
+            ),
+            Err(Error::LimitExceeded(Resource::Bytes))
+        ));
+        if text == LEGACY {
+            // The alias remains readable under its old budget, but a longer
+            // canonical header must not sneak past the same output byte cap.
+            assert!(matches!(
+                encode_placement_certificate(
+                    problem,
+                    &decoded.components,
+                    &decoded.free_sites,
+                    limits
+                ),
+                Err(Error::LimitExceeded(Resource::Bytes))
+            ));
+        }
+    }
+
+    assert!(matches!(
+        replay_placement_certificate(
+            problem,
+            &CANONICAL.replacen(" 1 distinct", " 2 distinct", 1),
+            default
+        ),
+        Err(Error::UnsupportedVersion(2))
+    ));
+    assert!(matches!(
+        replay_placement_certificate(problem, &LEGACY.replacen("distinct", "relaxed", 1), default),
+        Err(Error::ProblemMismatch)
+    ));
+    let false_log = CANONICAL.replacen("components 1 1 1 1 1 2", "components 1 1 1 2 1 2", 1);
+    assert_ne!(false_log, CANONICAL);
+    assert!(decode_placement_certificate(problem, &false_log, default).is_ok());
+    assert!(matches!(
+        replay_placement_certificate(problem, &false_log, default),
+        Err(Error::Replay(_))
+    ));
+}
