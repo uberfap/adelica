@@ -11,6 +11,6 @@ mod storage;
 pub use materialization::{BridgeError, BridgeLimits, Materialized, materialize};
 pub use rank::Field;
 pub use storage::{
-    CubicPivot, CubicPivotError, DenseMatrix, DenseTensor, Error, Limits, Resource, Shape,
-    SparseMatrix, SparseTensor, cubic_pivot,
+    CubicPivot, CubicPivotCandidate, CubicPivotError, DenseMatrix, DenseTensor, Error, Limits,
+    Resource, Shape, SparseMatrix, SparseTensor, choose_cubic_pivot, cubic_pivot,
 };

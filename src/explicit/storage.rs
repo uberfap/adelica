@@ -4,7 +4,9 @@ use std::{fmt, mem::size_of};
 
 #[path = "cubic.rs"]
 mod cubic;
-pub use cubic::{CubicPivot, CubicPivotError, cubic_pivot};
+pub use cubic::{
+    CubicPivot, CubicPivotCandidate, CubicPivotError, choose_cubic_pivot, cubic_pivot,
+};
 
 /// Per-call admission limits for explicit tensor operations.
 ///

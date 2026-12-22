@@ -1,5 +1,6 @@
 use tensor_geometry::explicit::{
-    CubicPivotError, Error, Field, Limits, Resource, SparseMatrix, SparseTensor, cubic_pivot,
+    CubicPivotCandidate, CubicPivotError, Error, Field, Limits, Resource, SparseMatrix,
+    SparseTensor, choose_cubic_pivot, cubic_pivot,
 };
 
 fn sparse<const R: usize, const C: usize>(a: [[i64; C]; R]) -> SparseMatrix {
@@ -213,4 +214,161 @@ fn same_support_sign_flip_controls_the_leaf_cascade() {
             assert_eq!(after.total_block_cells == 0, *leaves > 0);
         }
     }
+}
+
+fn oracle_choice(matrix: &SparseMatrix, field: Field) -> Option<CubicPivotCandidate> {
+    let (_, columns) = matrix.dimensions();
+    let live_before = matrix
+        .entries()
+        .iter()
+        .filter(|&&(_, v)| match field {
+            Field::Rational => v != 0,
+            Field::F2 => v.rem_euclid(2) != 0,
+            Field::F3 => v.rem_euclid(3) != 0,
+        })
+        .count();
+    let mut best: Option<CubicPivotCandidate> = None;
+    for &(i, _) in matrix.entries() {
+        let position = [i / columns, i % columns];
+        match cubic_pivot(matrix, position, field, Limits::default()) {
+            Ok(pivot) => {
+                let live_entries_removed = live_before - pivot.residual.entries().len();
+                if best.is_none_or(|old| old.live_entries_removed < live_entries_removed) {
+                    best = Some(CubicPivotCandidate {
+                        position,
+                        overlaps: pivot.overlaps,
+                        cancellations: pivot.cancellations,
+                        live_entries_removed,
+                    });
+                }
+            }
+            Err(
+                CubicPivotError::NotCubic { .. }
+                | CubicPivotError::NoOverlap
+                | CubicPivotError::MissingPivot
+                | CubicPivotError::Explicit(Error::ArithmeticOverflow),
+            ) => {}
+            Err(error) => panic!("unexpected pivot error: {error}"),
+        }
+    }
+    best
+}
+
+#[test]
+fn choice_matches_all_materialized_candidates_and_independent_minors() {
+    let mut state = 0x26e2_b8c3_u32;
+    for _ in 0..512 {
+        let a: [[i64; 4]; 4] = std::array::from_fn(|_| {
+            std::array::from_fn(|_| {
+                state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                i64::from((state >> 16) % 7) - 3
+            })
+        });
+        let matrix = sparse(a);
+        for field in [Field::Rational, Field::F2, Field::F3] {
+            let got = choose_cubic_pivot(&matrix, field, Limits::default()).unwrap();
+            assert_eq!(got, oracle_choice(&matrix, field));
+            if let Some(choice) = got {
+                let pivot =
+                    cubic_pivot(&matrix, choice.position, field, Limits::default()).unwrap();
+                assert_eq!(
+                    1 + minor_rank(&pivot.residual, field),
+                    minor_rank(&matrix, field)
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn choice_is_row_major_and_limits_are_not_partial_success() {
+    let tied = sparse([[1; 3]; 3]);
+    assert_eq!(
+        choose_cubic_pivot(&tied, Field::Rational, Limits::default()).unwrap(),
+        Some(CubicPivotCandidate {
+            position: [0, 0],
+            overlaps: 4,
+            cancellations: 4,
+            live_entries_removed: 9,
+        })
+    );
+    let budget = Limits {
+        max_work: 150,
+        ..Limits::default()
+    };
+    assert_eq!(
+        choose_cubic_pivot(&tied, Field::Rational, budget),
+        Err(Error::LimitExceeded(Resource::Work))
+    );
+    let budget = Limits {
+        max_bytes: 0,
+        ..Limits::default()
+    };
+    assert_eq!(
+        choose_cubic_pivot(&tied, Field::Rational, budget),
+        Err(Error::LimitExceeded(Resource::Bytes))
+    );
+
+    let heawood: [[i64; 7]; 7] = std::array::from_fn(|r| {
+        std::array::from_fn(|c| i64::from([0, 1, 3].contains(&((c + 7 - r) % 7))))
+    });
+    let heawood = sparse(heawood);
+    assert_eq!(
+        choose_cubic_pivot(&heawood, Field::Rational, Limits::default()).unwrap(),
+        None
+    );
+    assert_eq!(
+        choose_cubic_pivot(&tied, Field::F2, Limits::default()).unwrap(),
+        oracle_choice(&tied, Field::F2)
+    );
+}
+
+#[test]
+fn choice_checks_unmodified_scaled_entries_without_rejecting_replaced_extrema() {
+    let replaced = sparse([[2, 1, 1], [i64::MAX, i64::MAX, 0], [1, 0, 1]]);
+    let untouched = sparse([[2, 1, 1, 0], [1, 1, 0, i64::MAX], [1, 0, 1, 0]]);
+    let schur_overflow = sparse([[i64::MAX, 1, 1], [i64::MAX, 3, 0], [1, 0, 0]]);
+    let default = Limits::default();
+    let good = choose_cubic_pivot(&replaced, Field::Rational, default)
+        .unwrap()
+        .unwrap();
+    assert_eq!(good.position, [0, 0]);
+    assert_eq!(good, oracle_choice(&replaced, Field::Rational).unwrap());
+    assert_eq!(
+        cubic_pivot(&untouched, [0, 0], Field::Rational, default).unwrap_err(),
+        CubicPivotError::Explicit(Error::ArithmeticOverflow)
+    );
+    for matrix in [&untouched, &schur_overflow] {
+        assert_eq!(
+            choose_cubic_pivot(matrix, Field::Rational, default).unwrap(),
+            oracle_choice(matrix, Field::Rational)
+        );
+    }
+    assert_eq!(
+        choose_cubic_pivot(&schur_overflow, Field::Rational, default).unwrap(),
+        None
+    );
+}
+
+#[test]
+fn choice_uses_no_ambient_dense_storage() {
+    let limits = Limits {
+        max_entries: 16,
+        max_bytes: 4096,
+        ..Limits::default()
+    };
+    let entries: Vec<_> = (999_997..1_000_000)
+        .flat_map(|r| (250..253).map(move |c| ([r, c], 1)))
+        .collect();
+    let matrix = SparseTensor::new(&[1_000_000, 256], &entries, limits)
+        .unwrap()
+        .flatten(&[true, false], limits)
+        .unwrap();
+    assert_eq!(
+        choose_cubic_pivot(&matrix, Field::Rational, limits)
+            .unwrap()
+            .unwrap()
+            .position,
+        [999_997, 250]
+    );
 }

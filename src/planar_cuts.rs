@@ -3,6 +3,7 @@
 //! The prescribed-cut classifier and scaled support-arc arithmetic derive
 //! from adelica PR #71, based on the Crofton identity developed in PR #64.
 
+use crate::certified_costs::{CutLengthSum, Enclosure, EnclosureError};
 use crate::geometry::parts;
 use crate::{Point, convex_hull};
 use std::cmp::Ordering;
@@ -78,6 +79,26 @@ fn measure(
     side: &[bool],
     remaining: &mut usize,
 ) -> Result<PlanarCutMeasure, PlanarCutError> {
+    let hull = cut_difference_hull(sites, side, remaining)?;
+    let separation = origin_status(&hull);
+    let estimated_mass = if separation == PlanarCutSeparation::Strict {
+        positive_mass(&hull)
+            .and_then(Scale::to_f64)
+            .filter(|&mass| mass > 0.0)
+    } else {
+        Some(0.0)
+    };
+    Ok(PlanarCutMeasure {
+        separation,
+        estimated_mass,
+    })
+}
+
+fn cut_difference_hull(
+    sites: &[Point],
+    side: &[bool],
+    remaining: &mut usize,
+) -> Result<Vec<Difference>, PlanarCutError> {
     if side.len() != sites.len() {
         return Err(PlanarCutError::PartitionLength {
             expected: sites.len(),
@@ -108,19 +129,97 @@ fn measure(
     for x in a {
         differences.extend(b.iter().map(|&y| Difference { a: x, b: y }));
     }
-    let hull = difference_hull(differences);
+    Ok(difference_hull(differences))
+}
+
+/// Exact support and, when representable, an outward interval for a cut mass.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CertifiedPlanarCutMass {
+    /// Exact for the binary64 coordinates stored in the input.
+    pub separation: PlanarCutSeparation,
+    /// A finite, nonnegative enclosure, or a separately typed numerical failure.
+    /// Strict separation need not give a positive lower endpoint.
+    pub mass: Result<Enclosure, EnclosureError>,
+}
+
+/// Certify the Crofton mass of a prescribed planar cut, including on more
+/// than three sites. The normalization is the increase in hull semiperimeter
+/// on adjoining the origin to the convex hull of pairwise side differences.
+///
+/// No distance, square root, or cancellation-sensitive perimeter subtraction
+/// is rounded in binary64 before the final enclosure. On near-tangent cuts
+/// the interval can still be wide relative to the mass; use `separation` for
+/// exact positivity. Touching or overlapping side hulls return exact zero.
+/// The difference budget bounds the product of the two side-hull vertex
+/// counts, not the number of input sites read and sorted.
+///
+/// # Errors
+/// A malformed partition or exhausted difference budget returns
+/// [PlanarCutError]. If the mass cannot be given a finite upper endpoint,
+/// `mass` contains [EnclosureError] without invalidating exact separation.
+pub fn certified_planar_cut_mass(
+    sites: &[Point],
+    side: &[bool],
+    mut max_differences: usize,
+) -> Result<CertifiedPlanarCutMass, PlanarCutError> {
+    let hull = cut_difference_hull(sites, side, &mut max_differences)?;
     let separation = origin_status(&hull);
-    let estimated_mass = if separation == PlanarCutSeparation::Strict {
-        positive_mass(&hull)
-            .and_then(Scale::to_f64)
-            .filter(|&mass| mass > 0.0)
+    let mass = if separation == PlanarCutSeparation::Strict {
+        certified_positive_mass(&hull)
     } else {
-        Some(0.0)
+        Ok(Enclosure::thin(0.0))
     };
-    Ok(PlanarCutMeasure {
-        separation,
-        estimated_mass,
-    })
+    Ok(CertifiedPlanarCutMass { separation, mass })
+}
+
+fn certified_positive_mass(hull: &[Difference]) -> Result<Enclosure, EnclosureError> {
+    let zero = Difference::origin();
+    let mut added = CutLengthSum::new();
+    let mut removed = CutLengthSum::new();
+    match hull {
+        [a] => {
+            let v = a.subtract(zero);
+            added.add(v.x, v.y);
+            return added.finish(&removed, 0);
+        }
+        [a, b] if orientation(*a, *b, zero).is_eq() => {
+            // Collinear and strict: the nearer endpoint alone is the mass.
+            let nearest = if b.compare(zero).is_lt() { b } else { a };
+            let v = nearest.subtract(zero);
+            added.add(v.x, v.y);
+            return added.finish(&removed, 0);
+        }
+        [a, b] => {
+            // A segment has a doubled boundary before adding the origin;
+            // one copy remains on the boundary of the resulting triangle.
+            for endpoint in [a, b] {
+                let v = endpoint.subtract(zero);
+                added.add(v.x, v.y);
+            }
+            let v = b.subtract(*a);
+            removed.add(v.x, v.y);
+        }
+        _ => {
+            // A strictly exterior origin sees one connected chain of
+            // boundary edges. Replace that chain with two tangent edges.
+            // Edges on a tangent line may remain collinear in this walk;
+            // that does not change boundary length.
+            let mut was_visible = orientation(hull[hull.len() - 1], hull[0], zero).is_lt();
+            for (&a, &b) in hull.iter().zip(hull.iter().cycle().skip(1)) {
+                let visible = orientation(a, b, zero).is_lt();
+                if was_visible != visible {
+                    let v = a.subtract(zero);
+                    added.add(v.x, v.y);
+                }
+                if visible {
+                    let v = b.subtract(a);
+                    removed.add(v.x, v.y);
+                }
+                was_visible = visible;
+            }
+        }
+    }
+    added.finish(&removed, 1)
 }
 
 #[derive(Clone, Copy)]

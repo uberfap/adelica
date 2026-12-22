@@ -1,8 +1,10 @@
-//! Bounded all-pairs reference for the planar Crofton comparison factor.
+//! Certified fixed-placement planar Crofton comparison factors.
 //!
 //! Exact predicates accept only integer point pairs. This independent backend
 //! prioritizes auditability, not scale; the worst-case pair-scan work is
-//! `O(n^5)`, with repeated cut minima cached.
+//! `O(n^5)`, with repeated cut minima cached. [planar_kappa_mst] reuses
+//! exact lexicographic tree witnesses and advances the projection order
+//! through angular events, returning the same enclosure and cut table.
 //!
 //! ```
 //! use tensor_geometry::planar_kappa::{KAPPA_INTERVAL_DENOMINATOR, planar_kappa_reference};
@@ -13,10 +15,14 @@
 //! ```
 use std::{collections::BTreeMap, fmt};
 
+mod mst;
+
 /// Fixed-point denominator used for every reported numeric interval.
 pub const KAPPA_INTERVAL_DENOMINATOR: u128 = 1 << 31;
 /// Hard site cap of the deliberately small all-pairs reference.
 pub const MAX_KAPPA_REFERENCE_SITES: usize = 32;
+/// Hard site cap of the MST-backed analyzer, bounded by the cut mask width.
+pub const MAX_KAPPA_MST_SITES: usize = u64::BITS as usize;
 
 /// A nonnegative closed interval; divide each endpoint by
 /// [KAPPA_INTERVAL_DENOMINATOR]. These are exact rational encodings.
@@ -46,6 +52,26 @@ impl Default for KappaReferenceLimits {
     }
 }
 
+/// Limits for an MST-backed query. These are independent of reference limits.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct KappaMstLimits {
+    pub max_sites: usize,
+    /// Number of open angular cells after exact event deduplication.
+    pub max_cells: usize,
+    /// Logical operation budget, including tree construction and traversals.
+    pub max_work: usize,
+}
+
+impl Default for KappaMstLimits {
+    fn default() -> Self {
+        Self {
+            max_sites: MAX_KAPPA_MST_SITES,
+            max_cells: 2048,
+            max_work: 32_000_000,
+        }
+    }
+}
+
 /// A complete Crofton cut, aggregated across all its angular cells.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct KappaReferenceCut {
@@ -59,7 +85,7 @@ pub struct KappaReferenceCut {
     pub contribution: KappaInterval,
 }
 
-/// Complete reference result under the line measure dθ dt / 2.
+/// Complete result under the line measure dθ dt / 2.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct KappaReferenceAnalysis {
     pub kappa: KappaInterval,
@@ -68,7 +94,7 @@ pub struct KappaReferenceAnalysis {
     pub cuts: Vec<KappaReferenceCut>,
 }
 
-/// Failure to obtain a complete reference result.
+/// Failure to obtain a complete planar κ result.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum KappaReferenceError {
@@ -124,7 +150,7 @@ fn delta(a: Vector, b: Vector) -> Vector {
 
 // The largest squared difference norm for i32 coordinates is below 2^65.
 // Scaling by Q^2 stays below 2^127. All event determinants, dot products,
-// accumulation over at most 497 cells, and scaled quotient numerators
+// accumulation over at most 2017 cells, and scaled quotient numerators
 // are also strictly within their respective 128-bit types.
 fn square_root_interval(squared: u128) -> KappaInterval {
     let radicand = squared * Q * Q;
@@ -184,14 +210,56 @@ pub fn planar_kappa_reference(
     sites: &[(i32, i32)],
     limits: KappaReferenceLimits,
 ) -> Result<KappaReferenceAnalysis, KappaReferenceError> {
+    analyze(
+        sites,
+        limits.max_sites.min(MAX_KAPPA_REFERENCE_SITES),
+        limits.max_cells,
+        limits.max_work,
+        false,
+    )
+}
+
+/// Compute a rigorous enclosure of planar κ using a deterministic MST sweep.
+///
+/// Input is distinct i32 points, interpreted exactly. First enumerate exact
+/// angular events and sort the projections once in the initial open cell.
+/// At each next event, reverse its tied groups to obtain the subsequent
+/// projection order. Use the first crossing edge of a lexicographically
+/// selected Euclidean spanning tree for each distinct cut. This preserves
+/// the reference analyzer's complete cut table and fixed-point endpoints.
+///
+/// # Errors
+///
+/// Returns an error for fewer than two sites, duplicate coordinates, or a
+/// site, angular-cell or work budget that is exceeded. No partial result is
+/// returned. At most [MAX_KAPPA_MST_SITES] sites are supported.
+pub fn planar_kappa_mst(
+    sites: &[(i32, i32)],
+    limits: KappaMstLimits,
+) -> Result<KappaReferenceAnalysis, KappaReferenceError> {
+    analyze(
+        sites,
+        limits.max_sites.min(MAX_KAPPA_MST_SITES),
+        limits.max_cells,
+        limits.max_work,
+        true,
+    )
+}
+
+fn analyze(
+    sites: &[(i32, i32)],
+    max_sites: usize,
+    max_cells: usize,
+    mut remaining: usize,
+    use_mst: bool,
+) -> Result<KappaReferenceAnalysis, KappaReferenceError> {
     let n = sites.len();
     if n < 2 {
         return Err(KappaReferenceError::TooFewSites);
     }
-    if n > limits.max_sites.min(MAX_KAPPA_REFERENCE_SITES) {
+    if n > max_sites {
         return Err(KappaReferenceError::BudgetExhausted { stage: "sites" });
     }
-    let mut remaining = limits.max_work;
     spend(&mut remaining, n, "coordinates")?;
     let points: Vec<_> = sites
         .iter()
@@ -227,28 +295,38 @@ pub fn planar_kappa_reference(
     events.dedup_by(|a, b| cross(*a, *b) == 0);
     events.push((-1, 0));
     let angular_cells = events.len() - 1;
-    if angular_cells > limits.max_cells {
+    if angular_cells > max_cells {
         return Err(KappaReferenceError::BudgetExhausted {
             stage: "angular cells",
         });
     }
-    let full = (1_u64 << n) - 1;
+    let tree = if use_mst {
+        Some(mst::tree(&points, &mut remaining)?)
+    } else {
+        None
+    };
+    let full = u64::MAX >> (u64::BITS as usize - n);
     let mut table = BTreeMap::<u64, CutAccum>::new();
     let mut order = vec![(0_i128, 0_usize); n];
     let mut left = primitive(events[0]);
-    for w in events.windows(2) {
-        spend(
-            &mut remaining,
-            n * (2 * n.ilog2() as usize + 8),
-            "projection sorting",
-        )?;
-        let mid = (w[0].0 + w[1].0, w[0].1 + w[1].1);
-        // Only a whole half-turn has antipodal endpoints.
-        let mid = if mid == (0, 0) { (0, 1) } else { mid };
-        for (i, (&point, item)) in points.iter().zip(&mut order).enumerate() {
-            *item = (dot(point, mid), i);
+    for (cell, w) in events.windows(2).enumerate() {
+        if use_mst && cell != 0 {
+            spend(&mut remaining, 2 * n, "projection sweep")?;
+            mst::advance_order(&points, &mut order, w[0]);
+        } else {
+            spend(
+                &mut remaining,
+                n * (2 * n.ilog2() as usize + 8),
+                "projection sorting",
+            )?;
+            let mid = (w[0].0 + w[1].0, w[0].1 + w[1].1);
+            // Only a whole half-turn has antipodal endpoints.
+            let mid = if mid == (0, 0) { (0, 1) } else { mid };
+            for (i, (&point, item)) in points.iter().zip(&mut order).enumerate() {
+                *item = (dot(point, mid), i);
+            }
+            order.sort_unstable();
         }
-        order.sort_unstable();
         let right = primitive(w[1]);
         let dx = subtract(right.0, left.0);
         let dy = subtract(right.1, left.1);
@@ -274,14 +352,19 @@ pub fn planar_kappa_reference(
             let entry = if let Some(entry) = table.get_mut(&key) {
                 entry
             } else {
-                spend(&mut remaining, split * (n - split), "separated pairs")?;
-                let mut minimum = (u128::MAX, usize::MAX, usize::MAX);
-                for &(_, i) in &order[..split] {
-                    for &(_, j) in &order[split..] {
-                        let d = delta(points[i], points[j]);
-                        minimum = minimum.min((dot(d, d) as u128, i.min(j), i.max(j)));
+                let minimum = if let Some(tree) = &tree {
+                    mst::first_crossing(tree, key, &mut remaining)?
+                } else {
+                    spend(&mut remaining, split * (n - split), "separated pairs")?;
+                    let mut minimum = (u128::MAX, usize::MAX, usize::MAX);
+                    for &(_, i) in &order[..split] {
+                        for &(_, j) in &order[split..] {
+                            let d = delta(points[i], points[j]);
+                            minimum = minimum.min((dot(d, d) as u128, i.min(j), i.max(j)));
+                        }
                     }
-                }
+                    minimum
+                };
                 table.entry(key).or_insert(CutAccum {
                     measure: KappaInterval::default(),
                     minimum,
