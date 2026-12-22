@@ -726,6 +726,16 @@ see [Contributing] and the [issue tracker].
 To migrate an older adelica project, update the Cargo package name to
 `tensor-geometry` and Rust imports from `adelica::` to `tensor_geometry::`.
 
+### Development checkout: grouped determinant tensors
+
+Not part of the published 0.11.0 crate. In a checkout containing this
+feature, run `cargo run --locked --example grouped_determinant_tensor` for
+a signed exterior basis product, exact subset indexing and a grouped
+determinant with rank six across its two-column cut. Exact symbolic ranks
+do not require materialization. The separate sparse construction only
+enumerates nonzero coefficients and remains subject to explicit storage
+limits. See [grouped determinant tensors](docs/grouped-determinant-tensors.md).
+
 ## Mathematical references
 
 Both volumes of *Arithmetic Tensor Geometry* are AI-authored, credited to

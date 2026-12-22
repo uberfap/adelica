@@ -100,6 +100,9 @@ jobs:
       - name: Validate exact rank certificates on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test rank_certificate
       - run: cargo +1.85.0 run --locked --release --example rank_certificate
+      - name: Validate grouped determinant tensors on Rust 1.85
+        run: cargo +1.85.0 test --locked --release --test grouped_determinant_tensor
+      - run: cargo +1.85.0 run --locked --release --example grouped_determinant_tensor
       - name: Validate opt-in sparse rank on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test sparse_rank --test cubic_pivot --test automatic_sparse_rank
       - run: cargo +1.85.0 run --locked --release --example sparse_cycle_rank
