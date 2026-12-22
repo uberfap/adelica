@@ -16,6 +16,8 @@ placement is to optimal.
 
 ## Install
 
+Latest stable:
+
 ```sh
 cargo add tensor-geometry@=0.7.0
 ```
@@ -23,6 +25,12 @@ cargo add tensor-geometry@=0.7.0
 Requires Rust **1.85** or later. No production dependencies or unsafe Rust.
 The Cargo package is `tensor-geometry` and the Rust import is `tensor_geometry`.
 Versions published under the old name remain in the [adelica release archive].
+
+To test the 0.8.0 release candidate once published, pin it explicitly:
+
+```sh
+cargo add tensor-geometry@=0.8.0-rc.1
+```
 
 ## Quick start: exact rank, two fields
 
@@ -491,10 +499,11 @@ optimizer is not a distinct-site attaining placement.
   total process memory. Read each API's limits and whether it returns
   a valid open bracket, a best checked candidate or a typed error.
 
-## Development checkout: general tensor workflows
+## 0.8.0 release candidate: general tensor workflows
 
-These opt-in workflows are available from the current development checkout.
-They are not included in the published 0.7.0 crate or its source tag.
+These six opt-in workflows are included in 0.8.0-rc.1, not in the published
+0.7.0 stable crate or its source tag. The table's example commands run from the
+candidate checkout.
 
 | Task | Run from the checkout | What the result means |
 | --- | --- | --- |

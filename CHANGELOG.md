@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.8.0-rc.1 — 2026-12-22
+
+Release candidate for six general-purpose exact tensor workflows. Existing
+defaults, Rust 1.85 support, zero production dependencies and no unsafe Rust
+remain unchanged.
 
 - Slice explicit signed dense and sparse tensors by ranges or fixed
   coordinates, and reshape them without changing flat coefficient order.
