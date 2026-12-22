@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.6.0-rc.1 — 2026-12-22
+
+Release candidate for the new certified placement and exact-cut APIs. The
+ordinary rank dispatch is unchanged; the bounded algorithms are opt-in.
 
 - Add an opt-in exact planar κ tree sweep for up to 64 integer sites,
   with the same certified intervals and crossing witnesses as the reference.
