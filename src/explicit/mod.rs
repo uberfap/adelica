@@ -13,6 +13,7 @@ mod materialization;
 mod matrix_invariants;
 mod matrix_market;
 mod prime_field;
+pub mod prime_tensor;
 pub mod prime_tensor_train;
 mod rank;
 pub mod rank_certificate;

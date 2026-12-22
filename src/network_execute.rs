@@ -5,7 +5,13 @@
 //! their storage. Every materialized intermediate coefficient must fit
 //! `i64`, even when another order would give a representable result.
 
+mod prime;
 mod sparse;
+
+pub use prime::{
+    LabeledPrimeTensor, PrimeNetworkError, PrimeNetworkExecution, execute_prime_dense_network,
+    execute_prime_sparse_network,
+};
 
 pub use sparse::{
     LabeledSparseTensor, SparseNetworkError, SparseNetworkExecution, SparseNetworkLimits,

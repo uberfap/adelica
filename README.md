@@ -797,6 +797,16 @@ see [Contributing] and the [issue tracker].
 To migrate an older adelica project, update the Cargo package name to
 `tensor-geometry` and Rust imports from `adelica::` to `tensor_geometry::`.
 
+## In development: explicit prime-field tensor execution
+
+The development checkout adds canonical unsigned dense and sparse tensor
+storage over a validated prime field, exact paired and labeled network
+contraction, and explicit einsum integration. The [prime-field tensor
+guide](docs/prime-tensor-execution.md) and
+`cargo run --locked --example prime_tensor_execution` show how to replay
+full-width inverse and solver residues through a tensor network. Existing
+signed tensor execution is unchanged. This API is not in stable 0.12.0.
+
 ## Mathematical references
 
 Both volumes of *Arithmetic Tensor Geometry* are AI-authored, credited to
