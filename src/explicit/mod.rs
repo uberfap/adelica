@@ -6,12 +6,17 @@
 
 mod linear_solve;
 mod materialization;
+mod matrix_market;
 mod rank;
 mod rank_profile;
 mod storage;
 
 pub use linear_solve::{LinearSolution, LinearSystem, LinearValue};
 pub use materialization::{BridgeError, BridgeLimits, Materialized, materialize};
+pub use matrix_market::{
+    MatrixMarketError, MatrixMarketFeature, MatrixMarketLimits, read_matrix_market,
+    read_matrix_market_tensor, write_matrix_market, write_matrix_market_tensor,
+};
 pub use rank::Field;
 pub use rank_profile::{
     BipartitionRank, RankProfile, RankProfileError, RankProfileExtrema, RankProfileLimits,
