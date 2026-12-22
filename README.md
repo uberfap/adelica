@@ -26,13 +26,7 @@ The minimum supported Rust version is 1.85.
 Install the stable release:
 
 ```sh
-cargo add tensor-geometry@=0.6.0
-```
-
-To try the 0.7.0 release candidate once published:
-
-```sh
-cargo add tensor-geometry@=0.7.0-rc.1
+cargo add tensor-geometry@=0.7.0
 ```
 
 The current tree can be tested locally with `cargo test --locked`.
@@ -630,10 +624,9 @@ The following opt-in tools are available in the stable 0.6.0 release:
 - [Certified cut masses](docs/certified-cut-mass.md): `cargo run --example certified_cut_mass`
   returns a rigorous enclosure of a prescribed planar cut beyond three sites.
 
-## 0.7.0 release candidate workflows
+## 0.7.0 certified workflows
 
-These opt-in workflows are included in the 0.7.0 release candidate, not the
-stable 0.6.0 package.
+These opt-in workflows are included in the stable 0.7.0 package.
 
 | Task | Run from the checkout | What the result means |
 | --- | --- | --- |
