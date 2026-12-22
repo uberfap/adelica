@@ -59,6 +59,9 @@ jobs:
           --test tensor_network_plan --test metric_wires
       - run: cargo +1.85.0 run --locked --release --example explicit_flattening
       - run: cargo +1.85.0 run --locked --release --example explicit_indexing
+      - name: Validate checked explicit tensor algebra on Rust 1.85
+        run: cargo +1.85.0 test --locked --release --test explicit_algebra
+      - run: cargo +1.85.0 run --locked --release --example explicit_algebra
       - run: cargo +1.85.0 run --locked --release --example explicit_contraction
       - run: cargo +1.85.0 run --locked --release --example explicit_rank_profile
       - run: cargo +1.85.0 run --locked --release --example linear_solve

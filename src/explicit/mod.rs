@@ -16,6 +16,7 @@ pub use rank::Field;
 pub use rank_profile::{
     BipartitionRank, RankProfile, RankProfileError, RankProfileExtrema, RankProfileLimits,
 };
+pub use storage::algebra::AlgebraError;
 pub use storage::contraction::{ContractionError, ContractionSide};
 pub use storage::{
     AxisSelection, CubicPivot, CubicPivotCandidate, CubicPivotError, DenseMatrix, DenseTensor,

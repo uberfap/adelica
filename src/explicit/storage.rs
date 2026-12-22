@@ -2,6 +2,8 @@
 
 use std::{fmt, mem::size_of};
 
+#[path = "algebra.rs"]
+pub(super) mod algebra;
 #[path = "contraction.rs"]
 pub(super) mod contraction;
 #[path = "cubic.rs"]
