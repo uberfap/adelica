@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.8.0 — 2026-12-22
+
+Promote the verified release candidate's Rust source unchanged. Existing
+defaults, Rust 1.85 support, zero production dependencies and no unsafe Rust
+remain unchanged.
+
+- Slice explicit signed dense and sparse tensors by ranges or fixed
+  coordinates, and reshape them without changing flat coefficient order.
+- Contract explicit signed dense or sparse tensors along caller-paired axes
+  with checked exact accumulation and bounded intermediate storage.
+- Profile explicit bipartition ranks or find their extrema over ℚ, F₂, and F₃
+  under a single shared work budget.
+- Solve exact explicit matrix systems and compute nullspace bases over ℚ,
+  F₂, and F₃ with checked rational arithmetic and bounded scratch use.
+- Plan and replay dense network contractions from dimensions alone, with
+  exact operation counts and peak single-tensor entries. The greedy order is
+  not guaranteed globally optimal.
+- Compute and compare weighted-wire costs on finite metrics, and report
+  exact cut ranks for independent two-site power-of-two wires.
+
 ## 0.8.0-rc.1 — 2026-12-22
 
 Release candidate for six general-purpose exact tensor workflows. Existing
