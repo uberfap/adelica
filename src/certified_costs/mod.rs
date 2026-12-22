@@ -22,9 +22,11 @@ use std::collections::HashMap;
 use std::fmt;
 use std::num::NonZeroU128;
 
+mod cut_length;
 mod logarithm;
 mod wide;
 
+pub(crate) use cut_length::CutLengthSum;
 use logarithm::{EXP_GRID_BITS, MANTISSA_BITS, integer_log2, negative_exp2_fraction, scaled_log2};
 use wide::Wide;
 
