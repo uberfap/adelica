@@ -160,3 +160,26 @@ The resulting interval brackets the infimum, and its width bounds the
 suboptimality of the supplied placement. Exact equality of its endpoints
 proves attainment in the requested domain. Positive width does not certify
 that the placement is suboptimal or that it attains the infimum.
+
+### Check a proposed placement
+
+Run the repository example (this uses the replay API on the development branch):
+
+```sh
+cargo run --locked --example placement_gap
+cargo run --locked --example placement_gap -- 2 1/2
+```
+
+The example fixes A at (0, 0) and C at (4, 0), with one binary wire on each
+of A–B and B–C. Only B is free. The first command checks two rational
+placements:
+
+- (2, 0) returns lower = upper = 4 and proves attainment.
+- (2, 3/2) returns lower = 4, upper = 5, and a certified gap bound of 1.
+  The midpoint independently attains 4, so the off-axis placement really
+  does cost 1 extra. A positive gap alone would not prove that.
+
+Coordinates supplied after `--` are integers or fractions such as `1/2`.
+A collision with an anchor is rejected in this example's distinct-site
+domain. Results are printed as exact rationals; the upper endpoint can be
+a conservative bound rather than the placement's exact cost.

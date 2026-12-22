@@ -61,6 +61,8 @@ jobs:
         run: cargo +1.85.0 test --locked --release --test laminar_minimum_rank --test anchored_certificate --test alpha4_certificates_verification
       - run: cargo +1.85.0 run --locked --release --example laminar_materialized_rank
       - run: cargo +1.85.0 run --locked --release --example anchored_certificate
+      - run: cargo +1.85.0 run --locked --release --example placement_gap
+      - run: cargo +1.85.0 test --locked --release --example placement_gap
       - name: Run current and published baselines on Rust 1.85
         env:
           RUSTUP_TOOLCHAIN: 1.85.0
