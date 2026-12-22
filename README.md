@@ -624,6 +624,19 @@ The following opt-in tools are available in the stable 0.6.0 release:
 - [Certified cut masses](docs/certified-cut-mass.md): `cargo run --example certified_cut_mass`
   returns a rigorous enclosure of a prescribed planar cut beyond three sites.
 
+## Development checkout: new bounded workflows
+
+These opt-in workflows are available from the source checkout. They are not
+included in the published 0.6.0 crate.
+
+| Task | Run from the checkout | What the result means |
+| --- | --- | --- |
+| Improve a placement of several free sites | `cargo run --locked --example multi_site_search` | Given a verified lower witness, search nearby rational placements and report the best certified gap found. Only a zero gap proves optimality. |
+| Compute rank of a sparse explicit matrix | `cargo run --locked --example automatic_sparse_rank` | Try bounded leaf, cycle and cubic-pivot reductions before the exact backend over ℚ, F₂ or F₃. Ordinary rank dispatch is unchanged. |
+| Certify integrated planar cut rank | `cargo run --locked --example certified_planar_rank` | For 2–64 distinct integer-coordinate sites, report exact ranks and a rigorous enclosure of their Crofton-weighted log-rank sum. This does not certify geometric cost or a spectral gap. |
+| Find a low-rank cut separating designated sites | `cargo run --locked --example terminal_minimum_rank` | Return exact lower and feasible upper bounds; a closed bracket proves the canonical constrained optimum. |
+| Generate a placement lower witness | `cargo run --locked --example automatic_wire_lower` | For supported products of power-of-two wires with two rational anchors at rational distance, produce a replayable lower witness and a collision-relaxed placement. This does not prove distinct-site attainment. |
+
 ## Run locally
 
 Use stable Rust with Cargo to test the current source and open the API documentation.

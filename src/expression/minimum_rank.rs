@@ -1,5 +1,8 @@
 //! Exact pair lower bounds and explicit tree-cut witnesses.
 
+mod terminals;
+pub use terminals::{TerminalMinRankBounds, expression_minimum_rank_between};
+
 use super::{
     CircuitError, ExactInvariant, ExpressionPlan, InvariantError, InvariantLimits, SiteId,
     exact::{Work, scalar_op},
@@ -37,6 +40,12 @@ impl Default for MinRankBoundsLimits {
 pub enum MinRankBoundsError {
     /// A query takes a plan with exactly one root request.
     RootCount { actual: usize },
+    /// A conditioned query requires at least one terminal on each side.
+    MissingTerminalSide,
+    /// The terminal does not belong to the requested root placement.
+    TerminalOutsideRoot { site: SiteId },
+    /// The same terminal was listed twice, possibly on different sides.
+    RepeatedTerminal { site: SiteId },
     /// A plan view was invalid.
     Circuit(CircuitError),
     /// A work, limb, or exact evaluation check failed.
@@ -50,6 +59,21 @@ impl fmt::Display for MinRankBoundsError {
         match self {
             Self::RootCount { actual } => {
                 write!(f, "minimum-rank bounds need one root, received {actual}")
+            }
+            Self::MissingTerminalSide => f.write_str("both terminal lists must be nonempty"),
+            Self::TerminalOutsideRoot { site } => {
+                write!(
+                    f,
+                    "terminal site {} is outside the root placement",
+                    site.index()
+                )
+            }
+            Self::RepeatedTerminal { site } => {
+                write!(
+                    f,
+                    "terminal site {} was listed more than once",
+                    site.index()
+                )
             }
             Self::Circuit(error) => write!(f, "invalid expression plan: {error}"),
             Self::Exact(error) => write!(f, "cannot evaluate minimum-rank bounds: {error}"),
@@ -156,6 +180,10 @@ fn check_scratch(
 #[derive(Clone, Copy)]
 enum Mode<'a> {
     Pair(SiteId, SiteId),
+    Forced {
+        sites: &'a [SiteId],
+        pins: &'a [Option<bool>],
+    },
     Actual {
         sites: &'a [SiteId],
         side: &'a [bool],
@@ -179,6 +207,22 @@ fn active(sites: &[SiteId], mode: Mode<'_>, work: &mut Work) -> Result<bool, Inv
         Mode::Pair(u, v) => {
             work.charge(2 * (sites.len().ilog2() as usize + 1))?;
             Ok(sites.binary_search(&u).is_ok() && sites.binary_search(&v).is_ok())
+        }
+        Mode::Forced { sites: root, pins } => {
+            let mut sides = 0u8;
+            for site in sites {
+                work.charge(root.len().ilog2() as usize + 1)?;
+                let i = root
+                    .binary_search(site)
+                    .map_err(|_| InvariantError::PlacementMismatch)?;
+                if let Some(side) = pins[i] {
+                    sides |= 1 << u8::from(side);
+                    if sides == 3 {
+                        return Ok(true);
+                    }
+                }
+            }
+            Ok(false)
         }
         Mode::Actual { sites: root, side } => {
             let lookup = |site: &SiteId, work: &mut Work| {

@@ -73,7 +73,7 @@ pub use gap::{
 mod minimum_rank;
 pub use minimum_rank::{
     MinRankBounds, MinRankBoundsError, MinRankBoundsLimits, MinRankTreeEdge, MinRankWitness,
-    expression_minimum_rank_bounds,
+    TerminalMinRankBounds, expression_minimum_rank_between, expression_minimum_rank_bounds,
 };
 
 mod certified_gap;
@@ -82,13 +82,26 @@ pub use certified_gap::{
     CertifiedTwoTermGap, certified_small_cut_mass, certified_two_term_gap,
 };
 
+mod certified_planar_rank;
+pub use certified_planar_rank::{
+    CertifiedPlanarRankCut, CertifiedPlanarRankError, CertifiedPlanarRankIntegral,
+    CertifiedPlanarRankLimits, certified_planar_rank_integral,
+};
+
 mod anchored_certificate;
 pub use anchored_certificate::{
     AnchoredCertificateError, AnchoredCertificateLimits, AnchoredNodeWitness,
     AnchoredWitnessComponent, CertificateArc, CertificateGroup, CertificateRational,
+    MultiSiteSearchError, MultiSiteSearchOptions, MultiSiteSearchResult, MultiSiteSearchStop,
     PlacementDomain, PlacementReplayError, RationalAnchor, RationalFreeSite, SingleSiteSearchError,
     SingleSiteSearchOptions, SingleSiteSearchResult, SingleSiteSearchStop, VerifiedPlacementGap,
-    search_anchored_single_site_gap, verify_anchored_lower_bound, verify_anchored_placement_gap,
+    search_anchored_multi_site_gap, search_anchored_single_site_gap, verify_anchored_lower_bound,
+    verify_anchored_placement_gap,
+};
+
+pub use anchored_certificate::automatic_wire::{
+    AutomaticWireLowerWitness, WireLowerWitnessError, WireLowerWitnessLimits,
+    synthesize_two_anchor_wire_lower_witness,
 };
 
 mod laminar_rank;
