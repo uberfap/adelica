@@ -5,6 +5,13 @@
 //! not shared by the two operands remain. Disconnected components are
 //! supported. Repeated labels within one tensor and hyperedges are not.
 
+mod sparsity;
+
+pub use sparsity::{
+    SparseJoinProductEstimate, SparsePlanStepEstimate, SparsityAwareNetworkPlan,
+    SparsityAwarePlanningError, SparsityAwarePlanningLimits, plan_sparsity_aware_network,
+};
+
 use std::{
     collections::BTreeMap,
     fmt,

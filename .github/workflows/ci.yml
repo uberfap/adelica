@@ -75,6 +75,8 @@ jobs:
       - name: Validate sparse tensor-network execution on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test sparse_network_execute
       - run: cargo +1.85.0 run --locked --release --example sparse_network_execute
+      - run: cargo +1.85.0 test --locked --release --test sparsity_aware_network
+      - run: cargo +1.85.0 run --locked --release --example sparsity_aware_network
       - run: cargo +1.85.0 test --locked --release --test einsum_network
       - run: cargo +1.85.0 run --locked --release --example einsum_network
       - run: cargo +1.85.0 run --locked --release --example metric_wires
