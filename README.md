@@ -188,6 +188,7 @@ assert_eq!(matrix.rank(Field::F2, limits).unwrap(), 2);
 | Replay an anchored placement certificate from another program | [`placement_interchange`][placement-interchange-api] | [`placement_interchange`][placement-interchange-example] |
 | Add, subtract, scale, or multiply tensors entry by entry | [`explicit`][explicit-api] | [`explicit_algebra`][algebra-example] |
 | Compute a determinant or inverse in a chosen field | [`explicit`][explicit-api] | [`exact_matrix_invariants`][matrix-invariants-example] |
+| Compute integral Smith invariant factors and replay their operations (development branch) | [`explicit`][explicit-api] | [`smith_normal_form`](examples/smith_normal_form.rs) |
 | Import or export sparse Matrix Market data | [`explicit`][explicit-api] | [`matrix_market`][matrix-market-example] |
 | Execute a labeled dense tensor network or replay its plan | [`network_execute`][network-execute-api] | [`tensor_network_execute`][network-execute-example] |
 | Slice, reshape, or contract a dense or sparse tensor | [`explicit`][explicit-api] | [`explicit_indexing`][indexing-example], [`explicit_contraction`][contraction-example] |
