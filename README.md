@@ -25,7 +25,7 @@ entries. Supported planar models let you estimate spectral costs, enclose
 cut integrals, and exchange rational anchored placement certificates that
 a receiver can independently replay.
 
-[API docs] · [Interactive project page] · [Runnable examples] · [Changelog]
+[API docs] · [Interactive project page] · [Runnable examples] · [Changelog] · [Roadmap](https://github.com/uberfap/tensor-geometry/blob/main/ROADMAP.md)
 
 ## Install
 
