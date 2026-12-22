@@ -668,6 +668,10 @@ order. It used fewer products in 22 cases, tied in 67, and used more in 7.
 Both had a peak of 80 stored entries in a single tensor. These are counts on
 that fixture, not timings, resident-memory figures, or a general speedup claim.
 
+## Development: exact linear-code indicators and trellises
+
+From a checkout with this feature, run `cargo run --locked --example linear_code_trellis`. A linear code over a validated prime alphabet has an implicit indicator support size and cut ranks, kept as exact prime powers. You can also build a bounded minimal-state trellis for a supplied coordinate order and replay exact membership, or export its signed 0/1 sparse tensor factors. The alphabet and coefficient fields are independent; this does not decode errors or optimize coordinate order. See [the linear-code guide](docs/linear-code-trellises.md). This API is not in the published 0.11.0 crate.
+
 ## Field, network, and certificate workflows added in 0.10.0
 
 Run a linked example with `cargo run --locked --example NAME` from the

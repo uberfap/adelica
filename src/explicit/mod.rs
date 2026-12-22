@@ -5,6 +5,7 @@
 //! general explicit tensors.
 
 pub mod linear_algebra_certificate;
+pub mod linear_codes;
 mod linear_solve;
 mod materialization;
 mod matrix_invariants;
