@@ -4,38 +4,97 @@
 [![CI](https://github.com/uberfap/tensor-geometry/actions/workflows/ci.yml/badge.svg)](https://github.com/uberfap/tensor-geometry/actions/workflows/ci.yml)
 [![License MIT](https://img.shields.io/badge/license-MIT-black)](https://github.com/uberfap/tensor-geometry/blob/main/LICENSE)
 
-**Arithmetic tensor geometry in Rust**
+**Exact tensor ranks, planar cut analysis, and placement certificates in Rust**
 
-tensor-geometry is a dependency-free library that computes exact flattening ranks
-across cuts and estimates the geometric cost of sharing indices across
-planar sites. Specify which sites share each index and how many values
-it can take. The library computes from those inputs without building a
-dense tensor.
+Compute the rank of an explicit dense or sparse tensor across a partition.
+Or describe a tensor by the indices its sites share, then compute exact ranks
+and counts without constructing its entries. For supported planar models,
+estimate spectral costs, enclose cut integrals, and verify how close a proposed
+placement is to optimal.
 
-[Interactive example](https://uberfap.github.io/tensor-geometry/) · [API documentation](https://docs.rs/tensor-geometry) · [Examples](https://github.com/uberfap/tensor-geometry/tree/main/examples)
-
-[Past adelica releases](https://crates.io/crates/adelica/versions) · [Roadmap](https://github.com/uberfap/tensor-geometry/issues) · [Contributing](CONTRIBUTING.md)
+[API docs] · [Interactive project page] · [Runnable examples] · [Changelog]
 
 ## Install
-
-The library was previously published as `adelica`. Older versions remain available
-under that name. To migrate to the renamed crate, change the Cargo dependency
-to `tensor-geometry` and Rust imports from `adelica::` to `tensor_geometry::`.
-The minimum supported Rust version is 1.85.
-
-Install the stable release:
 
 ```sh
 cargo add tensor-geometry@=0.7.0
 ```
 
-The current tree can be tested locally with `cargo test --locked`.
+Requires Rust **1.85** or later. No production dependencies or unsafe Rust.
+The Cargo package is `tensor-geometry` and the Rust import is `tensor_geometry`.
+Versions published under the old name remain in the [adelica release archive].
 
-## Why does the cut matter?
+## Quick start: exact rank, two fields
 
-Put A, B and C at the corners of a 3–4–5 triangle. All three share one
-bit. A and B also share a separate four-valued index. Which site you
-isolate changes the rank, even though the geometry stays the same.
+A cut groups tensor axes into the rows and columns of a matrix. The same
+integer matrix below has rank **3 over ℚ** and **2 over F₂**. The field is an
+explicit part of the calculation, not a fallback chosen by the library.
+
+```rust
+use tensor_geometry::explicit::{DenseTensor, Field, Limits};
+
+let limits = Limits::default();
+let tensor = DenseTensor::new(&[3, 3], &[1, 1, 0, 1, 0, 1, 0, 1, 1], limits).unwrap();
+let matrix = tensor.flatten(&[true, false], limits).unwrap();
+assert_eq!(matrix.rank(Field::Rational, limits).unwrap(), 3);
+assert_eq!(matrix.rank(Field::F2, limits).unwrap(), 2);
+```
+
+## Choose a workflow
+
+| If you want to… | Start with | Try `cargo run --locked --example …` |
+| --- | --- | --- |
+| Flatten an explicit tensor and compute its exact rank | [`explicit`][explicit-api] | `explicit_flattening` |
+| Reduce a sparse matrix before exact elimination | [`sparse_rank`][sparse-api] | `automatic_sparse_rank` |
+| Compute ranks and counts without materializing entries | `TensorProduct` or an [`expression::Arena`][expression-api] | `expression_triangle` |
+| Find a minimum-rank cut or bound its value | [Cut search](#minimum-rank-cuts) | `laminar_materialized_rank`, `automatic_minimum_rank`, `terminal_minimum_rank` |
+| Measure planar cuts or explain a spectral gap | [Planar analysis](#planar-cuts-and-certified-geometry) | `certified_cut_mass`, `certified_planar_rank`, `explain_spectral_gap` |
+| Check or improve a proposed anchored placement | [Placement certificates](#placement-certificates-and-search) | `placement_gap`, `multi_site_search`, `automatic_wire_lower` |
+
+## New in 0.7.0
+
+| Workflow | API and guarantee |
+| --- | --- |
+| [Multi-site placement search][multi-site] | `search_anchored_multi_site_gap` checks nearby rational assignments against a supplied lower witness. A positive gap or an exhausted evaluation budget does not prove optimality. |
+| [Automatic sparse-rank reduction][sparse-auto] | `sparse_rank::rank_automatically` tries leaves, cycles and bounded cubic pivots, then calls the bounded exact backend as needed. Ordinary rank dispatch is unchanged. |
+| [Certified planar cut-rank integration][planar-integral] | `certified_planar_rank_integral` combines exact per-cut ranks with outward bounds on their Crofton masses and on the total for 2–64 distinct i32-coordinate sites. It does not certify spectral cost or a spectral gap. |
+| [Terminal-constrained minimum rank][terminals] | `expression_minimum_rank_between` gives an exact lower bound and a rank attained by a feasible cut. A closed bracket proves the canonical constrained optimum. |
+| [Automatic two-anchor lower witnesses][wire-lower] | `synthesize_two_anchor_wire_lower_witness` handles supported products of power-of-two wires with two distinct rational anchors at rational distance. It supplies a replayable lower witness and an optimal collision-relaxed placement, not a distinct-site minimizer. |
+
+## Explicit tensors and sparse matrices
+
+Dense entries are row-major. Sparse tensors use unique coordinates with
+implicit zeros; duplicate coordinates and explicit zero entries are rejected.
+Flattening preserves the original axis order within each side. The explicit
+APIs also support checked axis permutations and dense/sparse conversion.
+Use `explicit::materialize` to expand a supported structured expression in
+its canonical 0/1 basis, subject to shape, work and storage limits.
+
+For sparse matrices, `sparse_rank::rank` can decompose connected components,
+eliminate leaves and recognize isolated cycles after field reduction.
+`rank_automatically` also tries bounded cubic pivots. To inspect just the
+reduction, `reduce_automatically` returns a rank offset and an exact
+residual; the offset alone is not the input rank. You can also choose a
+pivot explicitly with `explicit::cubic_pivot` or ask `explicit::choose_cubic_pivot`
+to suggest one. A successful cubic pivot reduces the selected-field rank
+by one while preserving the original matrix shape. Try `sparse_cycle_rank`
+for a signed-cycle example or `sparse_cubic_choice` for one automatic pick.
+
+All these rank paths support ℚ, F₂ and F₃. An exact computation can return
+arithmetic overflow or hit a declared resource limit. Rational overflow
+never silently changes the field. The explicit tensor APIs do not evaluate
+general spectral functionals.
+
+## Shared indices and structured expressions
+
+In `TensorProduct`, an index with **d** possible values shared by labeled
+sites contributes **h × log₂(d)**, where **h** is half the perimeter of
+their planar convex hull. For a wire joining two sites, h is the distance
+between them; a single site has h = 0. Costs add across independent indices.
+
+Here all three sites of a 3–4–5 triangle share one bit, and A and B share
+a separate four-valued index. The geometry is fixed, but which indices
+cross the cut depends on the partition:
 
 ```rust
 use tensor_geometry::{Point, TensorProduct};
@@ -53,78 +112,20 @@ let isolate_last = tensor.cut_rank(&[false, false, true]).unwrap();
 assert_eq!(isolate_last.checked_value(), Some(2));
 ```
 
-| Isolate | Indices crossing the cut | Exact rank |
-| --- | --- | ---: |
-| A or B | Shared bit and four-valued wire | 2 × 4 = 8 |
-| C | Shared bit only | 2 |
+| Isolate | Exact rank |
+| --- | ---: |
+| A or B | 2 × 4 = 8 |
+| C | 2 |
 
-The shared bit costs half the perimeter, or 6. The wire costs its length
-times two bits, or 3 × 2 = 6. Together they cost 12.
+The shared bit costs 6 (the triangle's half-perimeter). The A–B wire costs
+3 × 2 = 6, for a total of 12. The cut rank is the product of crossing
+cardinalities for this independent model, not a method for arbitrary tensors.
+Site IDs are separate from coordinates, so coincident `TensorProduct` sites
+still have distinct tensor factors.
 
-Site IDs refer to positions in the input array,
-so two sites can occupy the same point without becoming the same tensor factor.
-
-For products of independent shared indices, the flattening rank is the
-product of the cardinalities crossing the cut. The exact factors remain
-available when the rank exceeds `u128`. This calculation does not determine
-the rank of an arbitrary tensor.
-
-### Exact minimum cuts with crossing supports
-
-The supports `AB` and `BC` overlap at `B`, but neither contains the other.
-With `BC` supplied as an exception, the solver checks that the remaining
-supports are laminar, then finds the canonical exact minimum cut of the
-**full** expression. The exception changes the search, not the rank being
-computed. Here the minimum is 2, at `A | BC`.
-
-```rust
-use std::num::NonZeroU32;
-use tensor_geometry::{Point, expression::{
-    Arena, LaminarMinRankLimits, Op, expression_minimum_rank_almost_laminar,
-}};
-
-let points = [(0., 0.), (1., 0.), (1., 1.)].map(|(x, y)| Point::new(x, y).unwrap());
-let mut arena = Arena::new(points.to_vec()).unwrap();
-let a = arena.site(0).unwrap();
-let b = arena.site(1).unwrap();
-let c = arena.site(2).unwrap();
-let ab = arena.placement(&[a, b]).unwrap();
-let bc = arena.placement(&[b, c]).unwrap();
-let all = arena.placement(&[a, b, c]).unwrap();
-
-let left = arena.push(ab, Op::Diagonal { cardinality: NonZeroU32::new(2).unwrap() }).unwrap();
-let right = arena.push(bc, Op::Diagonal { cardinality: NonZeroU32::new(3).unwrap() }).unwrap();
-let root = arena.push(all, Op::Product { children: vec![left, right] }).unwrap();
-
-let plan = arena.plan(&[root]).unwrap();
-let cut = expression_minimum_rank_almost_laminar(
-    &plan, &[bc], LaminarMinRankLimits::default(),
-).unwrap().unwrap();
-
-assert_eq!(cut.side, [false, true, true]); // A | BC
-assert_eq!(cut.rank.checked_value(), Some(2));
-```
-
-This API takes caller-supplied exceptions and resource limits. The separate
-`expression_minimum_rank_almost_laminar_auto` API can discover exceptions
-within a caller-supplied cap. Neither solver handles arbitrary explicit tensors.
-
-## Choose a calculation
-
-| Given | Use |
-| --- | --- |
-| A known half-perimeter | `shared_index_cost` |
-| Planar coordinates | `convex_hull`, `semiperimeter`, `site_cost` |
-| Independent factors, cost only | `product_cost` |
-| Site IDs and index dimensions | `TensorProduct` |
-| One partition | `cut_rank` |
-| A search budget | `cuts` or `cut_extrema` |
-
-## What does a shared bit cost?
-
-Place three sites at the corners of a unit equilateral triangle. The perimeter
-is 3. Sharing a single binary index across all three sites gives a geometric
-cost of 1.5. An index with four possible values doubles that cost.
+For geometry alone, use `shared_index_cost` if you already know the
+half-perimeter, or `convex_hull`, `semiperimeter`, `site_cost` and
+`product_cost` if you have coordinates:
 
 ```rust
 use tensor_geometry::shared_index_cost;
@@ -132,28 +133,6 @@ use tensor_geometry::shared_index_cost;
 assert_eq!(shared_index_cost(1.5, 2), Some(1.5));
 assert_eq!(shared_index_cost(1.5, 4), Some(3.0));
 ```
-
-For an index with **d** possible values, let **h** be half the perimeter
-of the convex hull of the sites.
-
-**Cost = h × log₂(d)**
-
-For the triangle above, h = 1.5. A wire between two sites uses their
-distance for h. A single site has h = 0.
-
-The scalar API accepts a precomputed length and a positive `u32` cardinality.
-It returns a floating-point estimate or `None` on invalid input or overflow.
-The cost alone does not establish that a particular network can realize the sharing.
-
-| Configuration | Half-perimeter | Index values | Cost |
-| --- | ---: | ---: | ---: |
-| Single site | 0 | 8 | 0 |
-| Wire of length 5 | 5 | 8 | 15 |
-| Unit equilateral triangle | 1.5 | 2 | 1.5 |
-
-## From coordinates
-
-Supply coordinates to compute the hull and cost together.
 
 ```rust
 use tensor_geometry::{Point, convex_hull, product_cost, semiperimeter, site_cost};
@@ -168,135 +147,44 @@ assert_eq!(site_cost(&rectangle, 4), Some(14.0));
 assert_eq!(product_cost([(&rectangle[..], 4), (wire, 2)]), Some(17.0));
 ```
 
-The hull excludes duplicate sites, interior points and points between edge
-endpoints. Its orientation tests are exact for the stored finite binary64
-coordinates. Sorting and constructing the hull take O(n log n) time and
-O(n) space. Distances, logarithms and sums are floating-point estimates.
-Rounding can be significant for very small distances or when the input
-coordinates have already lost precision.
+The hull excludes duplicate and interior points and points strictly between
+edge endpoints. Its orientation tests are exact for the stored finite
+binary64 coordinates; distances, logarithms and ordinary costs are estimates.
+A nonempty constant index costs zero. An empty site set has no cost estimate;
+an empty product costs zero.
 
-Empty site sets have no cost estimate. A single distinct site costs zero.
-Product costs add across factors, and the empty product costs zero.
+### Expression DAGs and full-block sums
 
-## Finding extreme cuts
-
-Ask for the lowest and highest ranks together.
-The argument limits how many cuts may be examined. For three sites there
-are three distinct nontrivial cuts, since swapping sides preserves rank.
-
-```rust
-use tensor_geometry::{Point, TensorProduct};
-
-let sites = [(0., 0.), (3., 0.), (0., 4.)].map(|(x, y)| Point::new(x, y).unwrap());
-let mut tensor = TensorProduct::new(sites);
-tensor.add_index(&[0, 1, 2], 2).unwrap();
-tensor.add_index(&[0, 1], 4).unwrap();
-
-assert_eq!(tensor.cut_count(), Some(3));
-assert!(tensor.cut_extrema(2).is_err());
-let cuts = tensor.cut_extrema(3).unwrap().unwrap();
-assert_eq!(cuts.minimum.rank.checked_value(), Some(2));
-assert_eq!(cuts.minimum.side, [false, false, true]);
-assert_eq!(cuts.maximum.rank.checked_value(), Some(8));
-```
-
-A cut assigns one side to each site. Enumerating cuts fixes site 0 on the
-false side and omits the all-false assignment. Site 1 toggles fastest.
-When several cuts tie, the first in this order wins. Isolated sites count.
-
-### Choosing a search limit
-
-For n ≥ 1 sites the number of cuts is 2^(n − 1) − 1. Each new site roughly
-doubles the search space.
-
-| Sites | Cuts |
-| ---: | ---: |
-| 12 | 2,047 |
-| 16 | 32,767 |
-| 20 | 524,287 |
-| 30 | 536,870,911 |
-
-Use `cut_rank` to test a specific partition and `cuts(limit)` to stream
-the partitions. Both `cuts` and `cut_extrema` reject an insufficient limit
-before scanning. Choose a limit based on the number of cuts you can afford.
-The limit counts partitions. Run time also depends on index sizes and
-how many sites each index touches.
-
-When all varying cardinalities are powers of two, `cut_extrema` compares
-integer exponents and combines repeated supports. For other cardinalities
-it can require large integer products. Both paths give exact comparisons.
-
-### Handling boundary cases
-
-- `Point::new` rejects non-finite coordinates. `add_index` rejects missing or
-  repeated site IDs, an empty support and zero cardinality without mutation.
-- `cut_rank` needs one boolean per site. A trivial cut has rank one.
-  `cut_extrema` returns `Ok(None)` for fewer than two sites.
-- `cut_count` returns `None` if the count exceeds `usize`. Individual
-  `cut_rank` queries are still available.
-- `checked_value` returns `None` above `u128::MAX`. Use `factors` to keep
-  the exact product, `cmp_value` for exact ordering or `log2` for an estimate.
-- Costs and lengths use floating-point arithmetic. A non-finite estimate
-  returns `None`. A constant index on a nonempty support costs zero.
-
-## Directional costs
-
-From the source checkout, run `cargo run --example projection_cut_check` to
-see the individual gaps and angular integration.
+Use an `expression::Arena` for units, shared diagonals, explicit trivial
+lifts, overlapping independent products, positive powers and counted
+full-block sums. This arena rejects coincident site coordinates; the
+anchored certificate APIs offer a separate collision-relaxed domain.
+Build a reusable plan to share traversal across roots, or use
+`plan_with_limits` to cap graph size. Exact invariants include local
+dimensions, ambient and nonzero entry counts, supported squared Frobenius
+norms and flattening ranks. They do not require dense materialization.
 
 ```rust
-use tensor_geometry::{Direction, Point, TensorProduct};
+use tensor_geometry::{Point, expression::{Arena, InvariantLimits, Op, expression_cut_rank}};
+use std::num::NonZeroU32;
 
-let sites = [(0., 0.), (3., 0.), (0., 4.)].map(|(x, y)| Point::new(x, y).unwrap());
-let mut t = TensorProduct::new(sites);
-t.add_index(&[0, 1, 2], 2).unwrap();
-t.add_index(&[0, 1], 4).unwrap();
-
-let horizontal = Direction::new(1., 0.).unwrap();
-assert_eq!(t.directional_cost(horizontal), Some(9.));
-assert_eq!(t.swept_cost(horizontal), Some(9.));
-assert_eq!(t.swept_cost(Direction::new(0., 1.).unwrap()), Some(4.));
-assert!((t.midpoint_cost(4096).unwrap() - 12.).abs() < 0.004);
+let mut arena = Arena::new(vec![Point::new(0., 0.).unwrap(), Point::new(1., 0.).unwrap()]).unwrap();
+let sites = [arena.site(0).unwrap(), arena.site(1).unwrap()];
+let placement = arena.placement(&sites).unwrap();
+let wire = arena.push(placement, Op::Diagonal { cardinality: NonZeroU32::new(2).unwrap() }).unwrap();
+assert_eq!(arena.evaluate(wire).unwrap(), 1.);
+let rank = expression_cut_rank(&arena, wire, &[true, false], InvariantLimits::default()).unwrap();
+assert_eq!(rank.checked_value(), Some(2));
 ```
 
-Project the sites onto a line. Each index contributes its projected width
-times log₂(d). In the horizontal direction, the triangle and the wire
-both span 3 units. Their combined cost is 3 × (1 + 2) = 9. Vertically the
-wire collapses, leaving just the triangle and a cost of 4.
-
-The same cost can be computed by moving a cut along the line. All sites
-at one projected position move together. Each index crosses exactly the gaps
-between its extreme projections, whose lengths sum to its width. Multiply
-each gap length by log₂ of the cut rank and sum to recover the direct cost.
-The iterator retains exact rank factors even when the product exceeds u128.
-
-Direct widths scan the supports once. The sweep sorts the sites and visits
-at most n − 1 gaps. Its adaptive event path updates the active supports as
-projected sites cross; short or small scans use direct rank calculations.
-Larger complete scans can benefit from incremental updates, but stopping just
-after the switch can be slower than direct scanning: setup is paid before
-later gaps can recover that cost. Directions must be finite and nonzero. Projection ordering uses exact signs for the
-stored coordinates. Widths and costs are floating-point estimates. An
-unrepresentable active width can return `None` in one path even if the
-other path succeeds, for instance when an extra site splits a tiny gap.
-
-By Cauchy's perimeter formula, half the integral of the directional cost
-from 0 to π equals the geometric cost. With N midpoint samples, the
-absolute discretization error in exact arithmetic is at most
-π² × geometric cost / (8N). The width changes by at most the diameter
-times the angular change. Integrating that bound on either side of each
-midpoint gives the estimate. Rounding error is additional. Zero steps
-return `None`.
-
-## Spectral direct sums
-
-The geometric cost is the planar spectral functional on a product of
-independent shared indices. For a **block-disjoint direct sum** of such
-products, let Δ be the half-perimeter of the common placement and hⱼ the
-geometric cost of summand j. The spectral functional is
-`Δ × log₂(Σⱼ 2^(hⱼ/Δ))` when Δ > 0, and zero when all sites coincide.
-This uses spectral additivity before taking the logarithm; it is not a
-flattening-rank estimate.
+For a full-block sum at positive common scale Δ (the placement's
+half-perimeter), with summand costs hⱼ and positive block counts mⱼ,
+the spectral value is **Δ × log₂(Σⱼ mⱼ 2^(hⱼ/Δ))**. Blocks are distinct
+at every site, even when a summand has a trivial local factor. Lift smaller
+supports to the common placement first. The ordinary computation uses a
+max-shifted logarithmic sum and returns zero when the placement collapses;
+it estimates the spectral functional, not a cut rank. Ordinary untagged
+sums and the zero tensor are outside this model.
 
 ```rust
 use tensor_geometry::{Point, TensorProduct, spectral_direct_sum_cost};
@@ -308,22 +196,6 @@ first.add_index(&[0, 1], 2).unwrap();
 second.add_index(&[0, 1], 8).unwrap();
 assert!((spectral_direct_sum_cost(&[first, second]).unwrap() - 10_f64.log2()).abs() < 1e-14);
 ```
-
-On these two sites the corresponding block-diagonal matrix has rank
-2 + 8 = 10. Every summand must use the same nonempty ordered site list.
-Blocks are separate at every placed point, including where a summand
-has a trivial local factor. An empty sum (the zero tensor), ordinary
-untagged sums, and arbitrary tensors are outside this API. The formula
-is exact in real arithmetic; the API gives a binary64 estimate using a
-max-shifted logarithmic sum instead of constructing the unlogged values.
-See Theorem 1.1 and §3.2 of [*Arithmetic tensor geometry*](https://github.com/openai/math/blob/main/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf).
-
-## Spectral and support calculations
-
-A positive multiplicity counts how many disjoint blocks a summand contributes.
-At positive scale Δ the counted value is
-`Δ × log₂(Σⱼ mⱼ 2^(hⱼ/Δ))`. The library does not expand the blocks.
-For a two-site placement the exact matrix rank gives a separate check:
 
 ```rust
 use tensor_geometry::{BlockSumRank, FrobeniusResidual, Point, TensorProduct, TwoErrorDecomposition,
@@ -356,214 +228,61 @@ assert_eq!(diagnostics.log2_reference_norm, 1.);
 assert_eq!(diagnostics.log2_entry_count, 4.);
 ```
 
-Exact rank comparisons and size factors are available even if a checked
-integer conversion overflows. Costs, norms, logarithms and the two-error
-expression are floating-point estimates. Two-error diagnostics derive the
-reference geometry and format from the copy tensor, but do not verify the
-caller’s decomposition, residual norm or entrywise arithmetic conditions.
-The strict applicability condition is α + β < 1. Equality and values above
-the cutoff are outside the theorem. The checked product evaluator also
-rejects a case when outward-rounded bounds cannot establish strictness,
-so a mathematically valid input close to the cutoff can be rejected. An
-accepted evaluation reports a floating-point estimate, not a certificate
+The counted example checks a separate exact block rank, 3 × 2 + 2 × 4 = 14.
+Exact rank and size factors remain useful if conversion to a machine
+integer overflows. Two-error diagnostics use the supplied decomposition
+without proving its residual or entrywise arithmetic assumptions. They
+require a strict α + β < 1 check; a result is an estimate, not a certificate
 for the decomposition.
 
-## Placement-aware expressions
+## Minimum-rank cuts
 
-Build checked expressions for the nonzero shared-index model.
+- **One specified cut:** use `TensorProduct::cut_rank` or
+  `expression_cut_rank`. If `checked_value` cannot fit a rank, keep the
+  `TensorProduct` factors or the expression rank’s exact integer limbs.
+- **Small exhaustive scan:** `cuts` and `cut_extrema` reject an insufficient
+  partition budget before scanning. There are 2^(n − 1) − 1 proper cuts
+  up to complementation for n ≥ 1: already 524,287 at 20 sites.
+- **Independent shared indices:** `TensorProduct::minimum_cut` uses a
+  polynomial number of oracle scores to find the exact minimum, not the
+  maximum. It keeps first-mask tie-breaking. Log-rank need not be submodular
+  for a general expression DAG.
+- **Structured expressions:** use the canonical laminar solver when
+  overlapping effective supports are nested. The almost-laminar solver
+  checks supplied exceptions or discovers them under a cap. Exceptions
+  change the search, not the expression whose rank is minimized; cost can
+  grow exponentially in their number.
+- **Bounds when a canonical solution is not needed:** the pairwise
+  minimum-rank routine combines exact lower bounds with actual ranks of
+  tree cuts. Equal endpoints prove the value, not the canonical cut.
+  For designated terminals, the separate conditioned routine can prove a
+  canonical cut in the specified orientation when its bracket closes.
 
-The opt-in enclosure APIs certify supported intervals. Separately,
-`verify_anchored_lower_bound` checks a supplied exact rational lower-bound
-witness. Ordinary cost estimates and coordinate gradients are not certificates.
-A closed pairwise rank bracket certifies the minimum value, not the canonical
-minimizing cut. Work budgets are not wall-clock or total-memory limits.
+### Exhaustive extrema
 
-The expression engine supports units, shared diagonals, explicit trivial
-extensions, overlapping products, positive powers, and counted
-full-block sums. A sum needs the same declared placement on each term:
-lift first if a term lives on fewer sites.
-
-The expression API is under `tensor_geometry::expression`. It keeps labels separate
-from geometric points, rejects inputs with coincident coordinates rather
-than identifying their tensor factors, and does not change the original
-`TensorProduct` API. A plan for several roots shares traversal; each
-evaluation recomputes numerical estimates. Use `plan_with_limits` to
-limit roots, reachable nodes and listed edges, and `InvariantLimits` to
-cap exact limb and logical work budgets. These are not elapsed-time or
-total-memory guarantees.
-
-A two-site binary wire has spectral cost 1 and exact flattening rank 2:
-
-```rust
-use tensor_geometry::{Point, expression::{Arena, InvariantLimits, Op, expression_cut_rank}};
-use std::num::NonZeroU32;
-
-let mut arena = Arena::new(vec![Point::new(0., 0.).unwrap(), Point::new(1., 0.).unwrap()]).unwrap();
-let sites = [arena.site(0).unwrap(), arena.site(1).unwrap()];
-let placement = arena.placement(&sites).unwrap();
-let wire = arena.push(placement, Op::Diagonal { cardinality: NonZeroU32::new(2).unwrap() }).unwrap();
-assert_eq!(arena.evaluate(wire).unwrap(), 1.);
-let rank = expression_cut_rank(&arena, wire, &[true, false], InvariantLimits::default()).unwrap();
-assert_eq!(rank.checked_value(), Some(2));
-```
-
-Run `cargo run --example expression_triangle` from the source checkout.
-Two padded binary wires in a 3–4–5 triangle have exact singleton-cut ranks
-4, 3, 3. Their spectral cost is about 9.51443; integrating the logarithmic
-cut ranks for this triangle gives about 9.92481. Two identical blocks attain
-equality instead. The example uses analytically known cut weights for this
-triangle; it is not a general cut-measure or tensor-spectrum evaluator.
-
-Local dimensions, ambient entry counts, nonzero counts, squared Frobenius
-norms in the supported 0/1 basis, and flattening ranks use exact integers
-within the supplied limits. Geometry, logarithms and spectral costs are
-floating-point estimates, not numerical certificates.
-
-## Explain a spectral gap
-
-Run `cargo run --example explain_spectral_gap` from the source checkout.
-For the 3–4–5 triangle, the full-block sum of padded binary AB and AC
-has exact singleton cut ranks 4, 3, 3 and estimated cut masses 1, 2, 3.
-The spectral cost is about 9.51443; integrating the logarithmic ranks
-gives about 9.92481. The diagnostic reports an exact mismatch of child
-rank ratios and breaks the roughly 0.41038 gap into local contributions.
-Two identical AB blocks attain equality at 9.
-
-`spectral_gap_diagnostics` keeps an exact positive cut and rank even
-when its mass estimate is unavailable. Use the equality or strictness
-witness, not a threshold on the estimated gap. Optional cut labels let
-you inspect how revealing more cut information changes the score.
-
-For a supported expression `root` in `arena`, inspect an exact witness and
-the estimated costs separately:
+The scan fixes site 0 on the false side, omits the all-false assignment,
+and toggles site 1 fastest. The first cut wins a tie.
 
 ```rust
-use tensor_geometry::{Point, expression::{Arena, Op, SpectralGapEquality, SpectralGapLimits, spectral_gap_diagnostics}};
-use std::num::NonZeroU32;
+use tensor_geometry::{Point, TensorProduct};
 
-let mut arena = Arena::new(vec![Point::new(0., 0.).unwrap(), Point::new(1., 0.).unwrap()]).unwrap();
-let sites = [arena.site(0).unwrap(), arena.site(1).unwrap()];
-let placement = arena.placement(&sites).unwrap();
-let wire = arena.push(placement, Op::Diagonal { cardinality: NonZeroU32::new(2).unwrap() }).unwrap();
-let report = spectral_gap_diagnostics(&arena, wire, SpectralGapLimits::default(), None).unwrap();
-assert!(matches!(report.equality, SpectralGapEquality::Equal));
-assert_eq!(report.cuts[0].rank.checked_value(), Some(2));
+let sites = [(0., 0.), (3., 0.), (0., 4.)].map(|(x, y)| Point::new(x, y).unwrap());
+let mut tensor = TensorProduct::new(sites);
+tensor.add_index(&[0, 1, 2], 2).unwrap();
+tensor.add_index(&[0, 1], 4).unwrap();
+
+assert_eq!(tensor.cut_count(), Some(3));
+assert!(tensor.cut_extrema(2).is_err());
+let cuts = tensor.cut_extrema(3).unwrap().unwrap();
+assert_eq!(cuts.minimum.rank.checked_value(), Some(2));
+assert_eq!(cuts.minimum.side, [false, false, true]);
+assert_eq!(cuts.maximum.rank.checked_value(), Some(8));
 ```
 
-`ExpressionPlan::sensitivity` reports grouped block probabilities and
-scalar sensitivities, and checks reuse of a policy on another placement
-with matching labeled expression topology. See `expression_movement`
-for a runnable example. Its estimate of policy regret is not a
-site-coordinate gradient or an interval certificate.
+### Laminar and almost-laminar search
 
-For independent shared-index products, `TensorProduct::minimum_cut`
-finds the exact nontrivial minimum with a polynomial number of oracle
-scores and explicit limits. It preserves the legacy first-mask tie
-rule. It does not find the maximum or apply to general expression
-DAGs; their logarithmic cut rank need not be submodular.
-
-## Enclosures, coordinate gradients and minimum-rank bounds
-
-The enclosure API is opt-in. It provides outward bounds for supported
-geometry and expression costs, without changing the existing estimate APIs.
-It distinguishes proved overflow from an unresolved upper bound and exhausted
-work. For example, a 3–4–5 distance is enclosed exactly:
-
-```rust
-use tensor_geometry::{Point, certified_costs::distance};
-
-let origin = Point::new(0., 0.).unwrap();
-let point = Point::new(3., 4.).unwrap();
-let enclosure = distance(origin, point).unwrap();
-assert_eq!(enclosure.lower(), 5.);
-assert_eq!(enclosure.upper(), 5.);
-```
-
-Run `cargo run --example certified_triangle` for a numerical enclosure of
-the strict AB/AC spectral gap and a separate coordinate-gradient check.
-`certified_two_term_gap` covers the documented small two-term class, not
-every expression. An interval that includes zero does not establish equality;
-an exact mismatch witness can still establish strictness.
-
-`ExpressionSensitivity::coordinate_gradient` estimates coordinate gradients
-at supported distinct labeled placements. At a collinear placement only
-the extreme sites contribute to half-perimeter. The gradient is not
-an interval certificate or a subgradient at coincident labels. Run
-`cargo run --example expression_anchored_gradient` for a constrained example
-with a known analytic optimum.
-
-`expression_minimum_rank_bounds` uses exact pair bounds and tests actual ranks
-of maximum-tree cuts. Run `cargo run --example minimum_rank_certificate`
-to see both an exact certificate and an open bracket. Equal endpoints
-certify a value, not the canonical minimizing partition. The procedure
-does not exhaust all cuts or solve general nonlinear optimization.
-
-## Explicit tensors
-
-tensor-geometry provides checked dense and sparse tensors, flattening across any
-bipartition, and exact rank with an explicit choice of field.
-
-```rust
-use tensor_geometry::explicit::{DenseTensor, Field, Limits};
-
-let limits = Limits::default();
-let tensor = DenseTensor::new(&[3, 3], &[1, 1, 0, 1, 0, 1, 0, 1, 1], limits).unwrap();
-let matrix = tensor.flatten(&[true, false], limits).unwrap();
-assert_eq!(matrix.rank(Field::Rational, limits).unwrap(), 3);
-assert_eq!(matrix.rank(Field::F2, limits).unwrap(), 2);
-```
-
-Dense entries are row-major. Sparse coordinates are unique with implicit
-zeros; duplicate coordinates and explicit zero entries are rejected. Matrix
-flattenings preserve the original axis order within each side.
-Rational rank can return an arithmetic overflow error; it never falls
-back to modular rank. The limits bound logical work and owned buffers,
-not wall-clock time or total process memory.
-
-Use `explicit::materialize` to opt in to bounded expansion of a supported
-structured expression in its canonical 0/1 basis. Run
-`cargo run --example explicit_flattening` from the source checkout for a
-runnable comparison. This feature does not evaluate spectral functionals
-for arbitrary explicit tensors.
-
-## Opt-in sparse rank (0.5.0-alpha.1)
-
-[The sparse-cycle example](examples/sparse_cycle_rank.rs)
-shows how to use `sparse_rank::rank` on an explicit sparse matrix. It recognizes
-simple cycle components after field reduction and exact leaf elimination. Other
-components use the existing bounded exact backend, which may reject a block
-that exceeds its limits. The ordinary `SparseMatrix::rank` method is unchanged.
-
-This API is available in 0.5.0-alpha.1, not the stable 0.4.0 package.
-
-## Caller-selected cubic pivot (0.5.0-alpha.2)
-
-`explicit::cubic_pivot` performs one exact sparse pivot over ℚ, F₂ or F₃.
-Both pivot axes must have three live entries, and at least one of the
-four Schur targets must already be live. The returned residual keeps
-the input shape with the pivot row and column zeroed; its rank plus
-one is the input rank over the selected field. The operation has
-explicit limits, and does not change default rank or choose a pivot
-automatically.
-
-## Canonical laminar cuts and anchored certificates
-
-The `expression_minimum_rank_laminar` finds the exact minimum
-proper cut rank and, among ties, the first root-local mask. It applies
-only when the effective shared-index supports and counted block-sum
-placements are jointly laminar: any two overlapping supports must be
-nested. A crossing gives a structural error, not a heuristic answer.
-When a few effective supports cross, call
-`expression_minimum_rank_almost_laminar` with their placement IDs. The solver
-checks that the remainder is laminar and evaluates the original full expression,
-including the exceptions. It returns the same exact rank and canonical first cut
-as exhaustive search for this checked class. Search grows exponentially in the
-number of exceptions; the work, scratch and limb limits are still enforced.
-The function does not discover the exception list.
-
-Run `cargo run --example laminar_materialized_rank` to compare the
-canonical cut with exhaustive search and independently flatten its explicit
-tensor over ℚ, F₂ and F₃.
+Laminarity means any two overlapping effective supports are nested.
+A violation produces a crossing-support error rather than a heuristic result.
 
 ```rust
 use tensor_geometry::{Point, expression::{Arena, LaminarMinRankLimits, Op, expression_minimum_rank_laminar}};
@@ -579,67 +298,203 @@ assert_eq!(cut.side, [false, true]);
 assert_eq!(cut.rank.checked_value(), Some(3));
 ```
 
-`verify_anchored_lower_bound` checks caller-supplied rational witnesses
-for the anchored scalar spectral cost. It verifies logarithm lower
-bounds, arc support forces and exact balance at free sites under explicit
-limits. It returns a lower bound, not a minimizing placement or a
-certificate of attainment. Run `cargo run --example anchored_certificate`
-for a bound attained at 22 and a separate infimum at 16 that is not
-attained by a distinct-site placement.
+The supports AB and BC overlap without nesting. By supplying BC as an
+exception, the solver verifies the remaining structure and still evaluates
+**both** wires. The minimum is rank 2 for A | BC instead of rank 3 for
+C | AB.
 
-## Try the 0.4.0 workflows
+```rust
+use std::num::NonZeroU32;
+use tensor_geometry::{Point, expression::{
+    Arena, LaminarMinRankLimits, Op, expression_minimum_rank_almost_laminar,
+}};
 
-Use these runnable examples from the source checkout:
+let points = [(0., 0.), (1., 0.), (1., 1.)].map(|(x, y)| Point::new(x, y).unwrap());
+let mut arena = Arena::new(points.to_vec()).unwrap();
+let a = arena.site(0).unwrap();
+let b = arena.site(1).unwrap();
+let c = arena.site(2).unwrap();
+let ab = arena.placement(&[a, b]).unwrap();
+let bc = arena.placement(&[b, c]).unwrap();
+let all = arena.placement(&[a, b, c]).unwrap();
 
-- `cargo run --example explicit_flattening` compares the same matrix over ℚ
-  and F₂, then materializes a structured wire and checks its rank over all
-  three supported fields.
-- `cargo run --example laminar_materialized_rank` finds the canonical
-  laminar cut and compares its rank with both exhaustive search and explicit
-  flattening over ℚ, F₂ and F₃.
-- `cargo run --example anchored_certificate` verifies rational lower bounds
-  and keeps them separate from a feasible placement's numerical value. The
-  examples distinguish an attained optimum from an unattained infimum.
+let left = arena.push(ab, Op::Diagonal { cardinality: NonZeroU32::new(2).unwrap() }).unwrap();
+let right = arena.push(bc, Op::Diagonal { cardinality: NonZeroU32::new(3).unwrap() }).unwrap();
+let root = arena.push(all, Op::Product { children: vec![left, right] }).unwrap();
 
-Existing 0.3.0 consumers can update the version pin; the structured APIs
-are still available. Exact arithmetic has
-resource and overflow limits. The new APIs neither evaluate the spectrum of
-arbitrary explicit tensors nor solve placement optimization automatically.
+let plan = arena.plan(&[root]).unwrap();
+let cut = expression_minimum_rank_almost_laminar(
+    &plan, &[bc], LaminarMinRankLimits::default(),
+).unwrap().unwrap();
 
-## 0.6.0 certified workflows
+assert_eq!(cut.side, [false, true, true]); // A | BC
+assert_eq!(cut.rank.checked_value(), Some(2));
+```
 
-The following opt-in tools are available in the stable 0.6.0 release:
+Try `laminar_materialized_rank` for a comparison against exhaustive cuts
+and explicit ranks over all three fields, or `minimum_rank_certificate` to
+see a closed bound and an open one.
 
-- [Placement certificates](docs/anchored-certificates.md): `cargo run --example placement_gap`
-  verifies a feasible upper bound and the lower witness, including exact attainment.
-- [Bounded single-site search](docs/placement-search.md): `cargo run --example single_site_search`
-  improves a rational placement with a supplied lower witness; a positive gap
-  or budget stop is not a proof of optimality.
-- [Automatic cut exceptions](docs/automatic-minimum-rank.md): `cargo run --example automatic_minimum_rank`
-  discovers a bounded exception set and computes the exact canonical cut.
-- [Planar κ analyzer](docs/research/planar-kappa-reference.md): `cargo run --release --example planar_kappa_bench`
-  compares the reference and the exact tree sweep, supporting up to 64 integer sites.
-- [Sparse pivot selection](docs/sparse-pivot-selection.md): `cargo run --example sparse_cubic_choice`
-  selects an exact, bounded one-step sparse cubic pivot without changing default rank dispatch.
-- [Certified cut masses](docs/certified-cut-mass.md): `cargo run --example certified_cut_mass`
-  returns a rigorous enclosure of a prescribed planar cut beyond three sites.
+## Planar cuts and certified geometry
 
-## 0.7.0 certified workflows
+Project the sites onto a line. Each independent index contributes its
+projected width times log₂(d). Equivalently, sweep a cut through the
+projection gaps and sum each gap length times the log-rank of its partition.
+Tied projections move together. By Cauchy's perimeter formula, half the
+angular integral on [0, π) recovers the geometric cost. The midpoint
+discretization error in exact arithmetic is at most π² × cost / (8N) for
+N steps; floating-point rounding is additional.
 
-These opt-in workflows are included in the stable 0.7.0 package.
+```rust
+use tensor_geometry::{Direction, Point, TensorProduct};
 
-| Task | Run from the checkout | What the result means |
-| --- | --- | --- |
-| Improve a placement of several free sites | `cargo run --locked --example multi_site_search` | Given a verified lower witness, search nearby rational placements and report the best certified gap found. Only a zero gap proves optimality. |
-| Compute rank of a sparse explicit matrix | `cargo run --locked --example automatic_sparse_rank` | Try bounded leaf, cycle and cubic-pivot reductions before the exact backend over ℚ, F₂ or F₃. Ordinary rank dispatch is unchanged. |
-| Certify integrated planar cut rank | `cargo run --locked --example certified_planar_rank` | For 2–64 distinct integer-coordinate sites, report exact ranks and a rigorous enclosure of their Crofton-weighted log-rank sum. This does not certify geometric cost or a spectral gap. |
-| Find a low-rank cut separating designated sites | `cargo run --locked --example terminal_minimum_rank` | Return exact lower and feasible upper bounds; a closed bracket proves the canonical constrained optimum. |
-| Generate a placement lower witness | `cargo run --locked --example automatic_wire_lower` | For supported products of power-of-two wires with two rational anchors at rational distance, produce a replayable lower witness and a collision-relaxed placement. This does not prove distinct-site attainment. |
+let sites = [(0., 0.), (3., 0.), (0., 4.)].map(|(x, y)| Point::new(x, y).unwrap());
+let mut t = TensorProduct::new(sites);
+t.add_index(&[0, 1, 2], 2).unwrap();
+t.add_index(&[0, 1], 4).unwrap();
+
+let horizontal = Direction::new(1., 0.).unwrap();
+assert_eq!(t.directional_cost(horizontal), Some(9.));
+assert_eq!(t.swept_cost(horizontal), Some(9.));
+assert_eq!(t.swept_cost(Direction::new(0., 1.).unwrap()), Some(4.));
+assert!((t.midpoint_cost(4096).unwrap() - 12.).abs() < 0.004);
+```
+
+For a prescribed cut, [`certified_planar_cut_mass`][cut-mass] decides strict
+separation exactly and encloses the line measure. Exact support information
+can survive an unresolved enclosure. The [MST-backed planar κ analyzer][kappa] reports
+a geometry-only comparison factor and witnesses for up to 64 distinct
+i32-coordinate sites. Try `projection_cut_check`, `certified_cut_mass`, or
+`planar_kappa_bench` from the checkout.
+
+### Certified integrated cut rank
+
+`certified_planar_rank_integral` computes the sum of each positive cut's
+Crofton mass times log₂ of its exact expression rank. At sites 0, 2, 5 and 9
+on a line, a binary wire from 0 to 5 and a quaternary wire from 2 to 9 give
+successive ranks 2, 8 and 4, with masses 2, 3 and 4. The integral is 19.
+
+```rust
+use std::num::NonZeroU32;
+use tensor_geometry::{Point, expression::{Arena, Op, certified_planar_rank_integral}};
+
+let points = [0., 2., 5., 9.].map(|x| Point::new(x, 0.).unwrap());
+let mut arena = Arena::new(points.to_vec()).unwrap();
+let [a, b, c, d] = std::array::from_fn(|i| arena.site(i).unwrap());
+let ac = arena.placement(&[a, c]).unwrap();
+let bd = arena.placement(&[b, d]).unwrap();
+let all = arena.placement(&[a, b, c, d]).unwrap();
+let wire = |n| Op::Diagonal { cardinality: NonZeroU32::new(n).unwrap() };
+let binary = arena.push(ac, wire(2)).unwrap();
+let quaternary = arena.push(bd, wire(4)).unwrap();
+let root = arena.push(all, Op::Product { children: vec![binary, quaternary] }).unwrap();
+
+let report = certified_planar_rank_integral(&arena, root, Default::default()).unwrap();
+let interval = report.integrated_log_cut_rank;
+assert!(interval.lower() <= 19.0 && 19.0 <= interval.upper());
+```
+
+The returned interval certifies this integral, not the spectral value or
+the difference between the two. A positive cut can have an interval with
+lower endpoint zero.
+
+### Spectral gaps, enclosures and sensitivity
+
+`spectral_gap_diagnostics` reports estimated costs separately from exact
+equality or mismatch witnesses. For the full-block sum of padded binary
+AB and AC wires on the 3–4–5 triangle, the singleton ranks are 4, 3, 3 and
+their cut masses are 1, 2, 3. Spectral cost is about 9.51443; integrated
+log-rank is about 9.92481. Try `explain_spectral_gap` to inspect the roughly
+0.41038 difference. Two identical AB blocks attain equality at 9.
+
+```rust
+use tensor_geometry::{Point, expression::{Arena, Op, SpectralGapEquality, SpectralGapLimits, spectral_gap_diagnostics}};
+use std::num::NonZeroU32;
+
+let mut arena = Arena::new(vec![Point::new(0., 0.).unwrap(), Point::new(1., 0.).unwrap()]).unwrap();
+let sites = [arena.site(0).unwrap(), arena.site(1).unwrap()];
+let placement = arena.placement(&sites).unwrap();
+let wire = arena.push(placement, Op::Diagonal { cardinality: NonZeroU32::new(2).unwrap() }).unwrap();
+let report = spectral_gap_diagnostics(&arena, wire, SpectralGapLimits::default(), None).unwrap();
+assert!(matches!(report.equality, SpectralGapEquality::Equal));
+assert_eq!(report.cuts[0].rank.checked_value(), Some(2));
+```
+
+For rigorous numerical bounds, opt in to `certified_costs` for supported
+distances, half-perimeters, logarithms and expression costs. An unresolved
+upper bound is different from proved overflow or budget exhaustion.
+
+```rust
+use tensor_geometry::{Point, certified_costs::distance};
+
+let origin = Point::new(0., 0.).unwrap();
+let point = Point::new(3., 4.).unwrap();
+let enclosure = distance(origin, point).unwrap();
+assert_eq!(enclosure.lower(), 5.);
+assert_eq!(enclosure.upper(), 5.);
+```
+
+`certified_two_term_gap` covers a separate, restricted small-site class.
+An interval containing zero does not establish equality. Use
+`certified_triangle` to see a positive gap enclosure.
+`ExpressionPlan::sensitivity` estimates grouped block policies, sensitivities
+and the effect of reusing a matching policy on a new placement.
+`ExpressionSensitivity::coordinate_gradient` estimates derivatives at
+supported distinct-site placements. These are not interval certificates;
+try `expression_movement` and `expression_anchored_gradient`.
+
+## Placement certificates and search
+
+Fix rational anchors, then keep the two sides of the optimality argument
+separate:
+
+1. **Lower bound:** `verify_anchored_lower_bound` checks a rational witness,
+   including its force balance at free sites. It bounds the infimum without
+   exhibiting a placement.
+2. **Feasible upper bound:** `verify_anchored_placement_gap` independently
+   checks a proposed rational placement and encloses its cost from above
+   for supported expressions.
+3. **Gap:** the difference bounds the candidate's possible suboptimality.
+   Matching certified endpoints prove attainment **in the chosen domain**.
+   A positive gap is not a proof of optimality or nonattainment.
+
+`cargo run --locked --example placement_gap` gives a hand-checkable
+case: with two binary wires between anchors four units apart, the
+midpoint has certified bounds [4, 4], while the off-axis candidate
+has bounds [4, 5]. Pass rational coordinates with
+`cargo run --locked --example placement_gap -- 2 3/2`.
+Run `cargo run --locked --example anchored_certificate` for examples of a
+minimizer and an unattained infimum; the [certificate guide][certificates]
+explains the distinction.
+
+The [single-site search][single-site] and [multi-site search][multi-site]
+check nearby rational candidates under caller-set limits. They use a
+supplied lower witness and can stop before finding an optimum.
+The separate [two-anchor wire synthesizer][wire-lower] constructs a lower
+witness automatically in its supported class. In its example, the
+collision-relaxed optimum is 5, while a distinct midpoint costs 15/2.
+A relaxed lower bound can bound the distinct problem, but a relaxed
+optimizer is not a distinct-site attaining placement.
+
+## Guarantees and limits
+
+- **Exact** ranks, counts, comparisons and supported structural witnesses
+  are not rounded. Some are represented by factors or bounded limbs
+  rather than a single machine integer.
+- **Certified** intervals enclose the stated mathematical quantity on the
+  supported input. Rounded input coordinates are not replaced with the
+  original real values. Not all expression classes have a certificate.
+- **Estimated** costs, gradients and ordinary numerical diagnostics are
+  binary64 calculations. Very small values and closely spaced coordinates
+  can lose precision; do not treat them as certified endpoints.
+- Budgets govern the stated work, sizes or buffers, not elapsed time or
+  total process memory. Read each API's limits and whether it returns
+  a valid open bracket, a best checked candidate or a typed error.
 
 ## Development checkout: general tensor workflows
 
-These opt-in workflows are available from the source checkout. They are not
-included in the published 0.7.0 crate.
+These opt-in workflows are available from the current development checkout.
+They are not included in the published 0.7.0 crate or its source tag.
 
 | Task | Run from the checkout | What the result means |
 | --- | --- | --- |
@@ -652,22 +507,48 @@ included in the published 0.7.0 crate.
 
 ## Run locally
 
-Use stable Rust with Cargo to test the current source and open the API documentation.
+Run the stable examples from the 0.7.0 source checkout:
 
 ```sh
-git clone https://github.com/uberfap/tensor-geometry.git
+git clone --branch v0.7.0 https://github.com/uberfap/tensor-geometry.git
 cd tensor-geometry
 cargo test --locked
+cargo run --locked --example explicit_flattening
+cargo run --locked --example certified_planar_rank
+cargo run --locked --example placement_gap
 cargo doc --locked --no-deps --open
-cargo run --locked --release --example cut_scan
 ```
 
-The example times five scans of each even cycle and verifies the ranks
-of the returned partitions against the known minimum and maximum.
+For a cut-scan benchmark with known extrema, run
+`cargo run --locked --release --example cut_scan`. For the development tree,
+see [Contributing] and the [issue tracker].
+To migrate an older adelica project, update the Cargo package name to
+`tensor-geometry` and Rust imports from `adelica::` to `tensor_geometry::`.
 
-## Reference
+## Reference and license
 
-OpenAI, [*Arithmetic tensor geometry*](https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026)
-(December 11, 2026). tensor-geometry is an independent implementation of selected definitions.
+OpenAI, [*Arithmetic tensor geometry*][reference] (December 11, 2026).
+tensor-geometry is an independent implementation of selected definitions.
+[MIT][license] © 2026 uberfap.
 
-[MIT](https://github.com/uberfap/tensor-geometry/blob/main/LICENSE) © 2026 uberfap
+[API docs]: https://docs.rs/tensor-geometry/0.7.0/tensor_geometry/
+[Interactive project page]: https://uberfap.github.io/tensor-geometry/
+[Runnable examples]: https://github.com/uberfap/tensor-geometry/tree/v0.7.0/examples
+[Changelog]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/CHANGELOG.md
+[adelica release archive]: https://crates.io/crates/adelica/versions
+[explicit-api]: https://docs.rs/tensor-geometry/0.7.0/tensor_geometry/explicit/
+[sparse-api]: https://docs.rs/tensor-geometry/0.7.0/tensor_geometry/sparse_rank/
+[expression-api]: https://docs.rs/tensor-geometry/0.7.0/tensor_geometry/expression/
+[multi-site]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/docs/multisite-placement-search.md
+[sparse-auto]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/docs/automatic-sparse-rank.md
+[planar-integral]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/docs/certified-planar-rank-integral.md
+[terminals]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/docs/terminal-minimum-rank.md
+[wire-lower]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/docs/automatic-wire-lower.md
+[cut-mass]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/docs/certified-cut-mass.md
+[kappa]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/docs/research/planar-kappa-reference.md
+[certificates]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/docs/anchored-certificates.md
+[single-site]: https://github.com/uberfap/tensor-geometry/blob/v0.7.0/docs/placement-search.md
+[Contributing]: https://github.com/uberfap/tensor-geometry/blob/main/CONTRIBUTING.md
+[issue tracker]: https://github.com/uberfap/tensor-geometry/issues
+[reference]: https://github.com/openai/math/tree/main/preprints/Arithmetic-tensor-geometry-December-11-2026
+[license]: https://github.com/uberfap/tensor-geometry/blob/main/LICENSE
