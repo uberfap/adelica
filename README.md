@@ -30,6 +30,12 @@ Requires Rust **1.85** or later. No production dependencies or unsafe Rust.
 The Cargo package is `tensor-geometry` and the Rust import is `tensor_geometry`.
 Versions published under the old name remain in the [adelica release archive].
 
+To test the 0.9.0 release candidate once published, pin it explicitly:
+
+```sh
+cargo add tensor-geometry@=0.9.0-rc.1
+```
+
 ## Quick start: slice and contract a tensor
 
 Take the first two columns of a signed matrix and contract them against a
@@ -539,10 +545,11 @@ Run the linked examples with `cargo run --locked --example NAME` from the
 | Plan tensor-network contractions | [`tensor_network_plan`][network-plan-example] | From dimensions alone, count dense arithmetic operations and peak entries in a single tensor for a checked order. Greedy planning does not guarantee a globally optimal order. |
 | Analyze weighted wires on a finite metric | [`metric_wires`][metric-wires-example] | Compare distance-weighted costs and compute cut ranks for products of independent two-site power-of-two wires. |
 
-## Development checkout: matrix and network tools
+## 0.9.0 release candidate: matrix and network tools
 
-These opt-in workflows are available from the source checkout. They are not
-included in the 0.8.0 release.
+These four opt-in workflows are included in 0.9.0-rc.1, not in the published
+0.8.0 stable crate or its source tag. The example commands below run from the
+candidate checkout.
 
 | Task | Run from the checkout | What the result means |
 | --- | --- | --- |
