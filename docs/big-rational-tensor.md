@@ -112,8 +112,9 @@ permutation or singleton network. The returned counters
 `arithmetic_work` and `arithmetic_requested_bytes` describe integer
 budget deltas for this call, and `multiplied_pairs` reports actual products
 (including canceled products). A failed call does not refund arithmetic
-charges or return a partial result. Mixed storage and general rational
-elimination are not implemented.
+charges or return a partial result. Mixed storage remains outside this
+scope. See the [bounded rational linear-system guide](big-rational-linear.md)
+for dense rectangular solving and operation replay.
 
 ```sh
 cargo run --locked --example big_rational_tensor

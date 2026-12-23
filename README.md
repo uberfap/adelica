@@ -93,7 +93,8 @@ joins use only matching stored coordinates and omit canceled coefficients,
 without allocating ambient dense arrays. The metadata/buffer limits and
 caller-shared integer arithmetic limits remain separate. An exhausted
 limb, work or byte allowance returns an error, never a partial or approximate
-result. General rational elimination and mixed storage remain future work.
+result. Bounded dense rational linear-system solving is described below;
+mixed storage remains future work.
 
 [Arbitrary-precision rational guide](https://github.com/uberfap/tensor-geometry/blob/main/docs/big-rational-tensor.md) ·
 [Dense example](https://github.com/uberfap/tensor-geometry/blob/main/examples/big_rational_tensor.rs) ·
@@ -142,6 +143,50 @@ let result = notation.execute_big_rational_sparse(&[&a, &c], SparseNetworkOrder:
 assert!(result.tensor.get(&[]).unwrap().is_none());
 assert_eq!(result.multiplied_pairs, 2);
 ```
+
+## Unreleased: arbitrary-precision rational linear systems
+
+Solve a dense rectangular system over ℚ without narrowing to fixed-width
+coefficients. The exact coefficient rank and pivot columns distinguish
+unique, underdetermined, and inconsistent systems. A consistent result
+contains a particular vector and a complete nullspace basis; an
+inconsistent result identifies a contradiction row in the reduced system.
+Replay checked elementary row operations against the trusted matrix and
+right-hand side to independently derive the entire outcome, rather than
+trusting a claimed rank or solution.
+
+[Rational linear-system guide](https://github.com/uberfap/tensor-geometry/blob/main/docs/big-rational-linear.md) ·
+[Runnable solution and tensor multiply-back](https://github.com/uberfap/tensor-geometry/blob/main/examples/big_rational_linear.rs)
+
+This development-source example verifies both a particular solution and
+the existence of one free direction in an exact rational system:
+
+```rust
+use tensor_geometry::{big_rational::BigRational, bigint::{BigIntBudget, BigIntLimits},
+    explicit::{Limits, big_rational_tensor::BigRationalDenseTensor,
+        big_rational_linear::{solve_big_rational, replay_big_rational_linear_system,
+            BigRationalLinearStatus}}};
+
+let budget = &mut BigIntBudget::new(BigIntLimits::default());
+let limits = Limits::default();
+let a = BigRational::parse_decimal_parts("1", "340282366920938463463374607431768211456", budget).unwrap();
+let two = BigRational::from_i128(2, 1, budget).unwrap();
+let twice = a.checked_mul(&two, budget).unwrap();
+let matrix = BigRationalDenseTensor::new(&[1, 2], &[a, twice], limits, budget).unwrap();
+let rhs = [BigRational::from_i128(3, 1, budget).unwrap()];
+let result = solve_big_rational(&matrix, &rhs, limits, budget).unwrap();
+let checked = replay_big_rational_linear_system(&matrix, &rhs, &result.operations, limits, budget).unwrap();
+assert_eq!(result.outcome, checked.outcome);
+assert_eq!(checked.outcome.rank, 1);
+let BigRationalLinearStatus::Consistent(solution) = checked.outcome.status else { unreachable!() };
+assert_eq!(solution.free_columns, vec![1]);
+assert_eq!(solution.particular[0].to_decimal_parts(budget).unwrap(), ("1020847100762815390390123822295304634368".into(), "1".into()));
+```
+
+The solver is deterministic, resource-bounded Gauss–Jordan elimination
+with independent reduced-form replay. It does not automatically switch
+backends, promise fraction-free efficiency, or add a new interchange
+format. The published 0.13.0 package does not contain these APIs.
 
 ## New in 0.13.0: exact prime-field tensor execution
 

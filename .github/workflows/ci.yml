@@ -109,6 +109,11 @@ jobs:
           cargo +1.85.0 test --locked --release --test big_rational_network
           cargo +1.85.0 run --locked --release --example big_rational_network
       - run: python tools/big_rational_network_oracle.py --check
+      - name: Validate wide rational linear systems and replay on Rust 1.85
+        run: |
+          cargo +1.85.0 test --locked --release --test big_rational_linear
+          cargo +1.85.0 run --locked --release --example big_rational_linear
+      - run: python tools/big_rational_linear_oracle.py --check
       - name: Validate bounded signed integer arithmetic on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test bigint --test bigint_adversarial
       - run: cargo +1.85.0 run --locked --release --example bounded_big_integer

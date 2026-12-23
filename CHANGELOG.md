@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Solve bounded arbitrary-precision rational rectangular systems using
+  the existing dense storage and checked fractions. Return coefficient
+  rank, pivot columns and a complete affine solution or contradiction.
+- Replay an untrusted invertible row operation tape against exact trusted
+  inputs, then independently check coefficient reduced echelon form and
+  derive the result. Add independent minors/Cramer tests, resource-limit
+  regressions and an example multiplying the wide result back through
+  rational tensor contraction. Existing certificate formats are unchanged.
+
 - Add checked sparse arbitrary-precision rational storage, explicit
   dense/sparse conversion and axis permutation (all limb copies budgeted).
   Sparse contraction preflights actual matched-product buffers, never
