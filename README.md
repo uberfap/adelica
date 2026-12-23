@@ -2,7 +2,7 @@
 
 [![GitHub stars](https://img.shields.io/github/stars/uberfap/tensor-geometry?style=flat-square&logo=github&label=Stars)](https://github.com/uberfap/tensor-geometry)
 [![Latest stable release](https://img.shields.io/github/v/release/uberfap/tensor-geometry?sort=semver&style=flat-square&logo=github&label=Release)](https://github.com/uberfap/tensor-geometry/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-0066ee?style=flat-square)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0066ee?style=flat-square)](https://github.com/uberfap/tensor-geometry/blob/main/LICENSE)
 [![Rust checks](https://img.shields.io/github/actions/workflow/status/uberfap/tensor-geometry/ci.yml?branch=main&style=flat-square&label=Rust%20checks)](https://github.com/uberfap/tensor-geometry/actions/workflows/ci.yml)
 
 [![tensor-geometry on crates.io](https://img.shields.io/crates/v/tensor-geometry?style=flat-square&logo=rust&label=tensor-geometry)](https://crates.io/crates/tensor-geometry)
