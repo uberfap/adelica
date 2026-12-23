@@ -1,8 +1,8 @@
 //! Exact square determinants, optional inverses and independent replay.
 
 use super::{
-    Augmented, BigRational, BigRationalLinearError, BigRationalLinearUsage, BigRationalRowOperation,
-    Budget, Error, Limits, Result, is_one, usage,
+    Augmented, BigRational, BigRationalLinearError, BigRationalLinearUsage,
+    BigRationalRowOperation, Budget, Error, Limits, Result, is_one, usage,
 };
 use crate::{
     bigint::BigIntBudget,

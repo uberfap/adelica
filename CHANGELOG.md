@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Compute checked arbitrary-precision rational square determinants and
+  optional inverses, with exact rank and explicit singular classification.
+- Independently replay elementary row operations, recover determinant
+  factors, and replay the identity for the inverse under shared budgets.
+  Verify an external inverse by exact multiply-back without a product
+  buffer. Add Leibniz/minor/cofactor fixtures, adversarial tape and budget
+  regressions, runnable wide example, and documentation.
+
 - Solve bounded arbitrary-precision rational rectangular systems using
   the existing dense storage and checked fractions. Return coefficient
   rank, pivot columns and a complete affine solution or contradiction.

@@ -84,8 +84,9 @@ numerators, denominators, scratch or the full kernel basis can exhaust
 the budget even when a more compact or differently ordered computation
 would fit. Any failure is typed and returns no partial solution, rank
 or certificate. This opt-in API does not change fixed-width solving,
-sparse elimination, determinant/inverse, existing certificate formats,
-or automatic default dispatch.
+sparse elimination, existing certificate formats,
+or automatic default dispatch. See the [square determinant and inverse guide](big-rational-square.md)
+for the separate optional inverse workflow and its direct verifier.
 
 ## Independent tests
 

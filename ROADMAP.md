@@ -80,12 +80,18 @@ explicit-output einsum networks. Metadata and shared arithmetic budget
 usage are reported separately. Mixed storage remains outside this scope.
 The published stable version remains 0.13.0.
 
-[Issue #255](https://github.com/uberfap/tensor-geometry/issues/255)
-adds bounded dense rectangular rational elimination with a complete
+[PR #256](https://github.com/uberfap/tensor-geometry/pull/256)
+merged bounded dense rectangular rational elimination with a complete
 particular-and-kernel solution or contradiction, plus independent
 row-operation certificate replay. Existing certificate interchange
-formats remain unchanged. Fraction-free acceleration, sparse elimination
-and arbitrary-precision determinant/inverse stay separate.
+formats remain unchanged. Fraction-free acceleration and sparse elimination
+stay separate.
+
+[Issue #257](https://github.com/uberfap/tensor-geometry/issues/257) extends
+this to exact square determinants and optional inverses, with rank and
+singularity, replayable row-operation factors, identity replay under shared
+budgets, and direct verification of external inverse candidates. No new
+certificate text format or fixed-width dispatch change.
 
 ## Later directions
 

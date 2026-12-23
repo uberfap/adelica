@@ -150,10 +150,12 @@ impl fmt::Display for BigRationalLinearError {
                 write!(f, "a square matrix is required, got {rows} × {columns}")
             }
             Self::InverseOrderMismatch { expected, actual } => write!(
-                f, "inverse matrix order {actual} differs from trusted order {expected}"
+                f,
+                "inverse matrix order {actual} differs from trusted order {expected}"
             ),
             Self::InverseMismatch { row, column } => write!(
-                f, "matrix times supplied inverse differs from identity at ({row}, {column})"
+                f,
+                "matrix times supplied inverse differs from identity at ({row}, {column})"
             ),
         }
     }
