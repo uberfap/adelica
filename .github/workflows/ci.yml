@@ -99,6 +99,11 @@ jobs:
         run: |
           cargo +1.85.0 test --locked --release --test rational_tensor_execution
           cargo +1.85.0 run --locked --release --example rational_tensor_execution
+      - name: Validate arbitrary-precision rational arithmetic and contraction on Rust 1.85
+        run: |
+          cargo +1.85.0 test --locked --release --test big_rational
+          cargo +1.85.0 run --locked --release --example big_rational_tensor
+      - run: python tools/big_rational_oracle.py --check
       - name: Validate bounded signed integer arithmetic on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test bigint --test bigint_adversarial
       - run: cargo +1.85.0 run --locked --release --example bounded_big_integer

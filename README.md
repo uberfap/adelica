@@ -74,8 +74,45 @@ let scalar = left.contract(&right, &[(0, 0)], limits).unwrap();
 assert_eq!(scalar.entries(), &[q(1, 2)]);
 ```
 
-Fixed-width rational execution is not arbitrary-precision rational arithmetic;
-mixed storage and arbitrary-precision rational networks remain outside scope.
+The fixed-width APIs remain exact-or-error; they do not automatically
+switch to arbitrary-precision arithmetic. See the separate scalar and dense
+pair-contraction API below.
+
+## Unreleased: arbitrary-precision rational scalars and dense contraction
+
+The checked `BigRational` type stores a reduced signed `BigInt` numerator
+and positive denominator. Construct and format canonical decimal parts,
+then add, subtract, multiply, divide or compare exactly with one shared
+integer budget. Cross-cancellation reduces intermediate growth; numeric
+ordering uses continued fractions without cross products.
+
+`BigRationalDenseTensor` supports checked dense pair contraction over these
+fractions and explicit conversion from fixed-width rational tensors. Tensor
+metadata/buffer limits and scalar arithmetic limits are separate. An
+exhausted limb, work or byte allowance returns an error, never a partial or
+approximate result. Arbitrary-precision sparse/network execution and
+general rational elimination remain future work.
+
+[Arbitrary-precision rational guide](https://github.com/uberfap/tensor-geometry/blob/main/docs/big-rational-tensor.md) ·
+[Runnable example](https://github.com/uberfap/tensor-geometry/blob/main/examples/big_rational_tensor.rs)
+
+This development-source example multiplies a rational coefficient wider than
+i128 without narrowing:
+
+```rust
+use tensor_geometry::{big_rational::BigRational, bigint::{BigIntBudget, BigIntLimits},
+    explicit::{Limits, big_rational_tensor::BigRationalDenseTensor}};
+
+let budget = &mut BigIntBudget::new(BigIntLimits::default());
+let limits = Limits::default();
+let wide = "340282366920938463463374607431768211456";
+let a = BigRational::parse_decimal_parts(wide, "3", budget).unwrap();
+let three = BigRational::from_i128(3, 1, budget).unwrap();
+let left = BigRationalDenseTensor::new(&[], &[a], limits, budget).unwrap();
+let right = BigRationalDenseTensor::new(&[], &[three], limits, budget).unwrap();
+let result = left.contract(&right, &[], limits, budget).unwrap();
+assert_eq!(result.get(&[]).unwrap().to_decimal_parts(budget).unwrap(), (wide.into(), "1".into()));
+```
 
 ## New in 0.13.0: exact prime-field tensor execution
 

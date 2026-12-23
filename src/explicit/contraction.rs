@@ -8,6 +8,10 @@ use crate::explicit::{
     LinearValue,
     rational_tensor::{RationalDenseTensor, RationalSparseTensor},
 };
+use crate::{
+    bigint::BigIntBudget,
+    explicit::big_rational_tensor::{BigRationalDenseTensor, BigRationalTensorError},
+};
 use std::fmt;
 
 /// The operand to which an axis validation error refers.
@@ -774,5 +778,65 @@ impl RationalSparseTensor {
             },
             count,
         ))
+    }
+}
+
+impl BigRationalDenseTensor {
+    /// Sum exact products over paired, equally sized axes.
+    ///
+    /// Free left axes precede free right axes in their original order.
+    /// No pairs is an outer product; contracting all axes produces a scalar.
+    /// The explicit tensor limits preflight shape, logical coordinate work
+    /// and element-header buffers. Scalar intermediate limbs and arithmetic
+    /// consume the caller's separate cumulative integer budget; any failure
+    /// returns no tensor, even if a different evaluation order might fit.
+    pub fn contract(
+        &self,
+        right: &Self,
+        pairs: &[(usize, usize)],
+        limits: Limits,
+        arithmetic: &mut BigIntBudget,
+    ) -> Result<Self, BigRationalTensorError> {
+        let mut budget = Budget::new(limits);
+        budget.entries(self.entries.len())?;
+        budget.entries(right.entries.len())?;
+        let plan = Plan::new(self.shape(), right.shape(), pairs, &mut budget)?;
+        let volume = plan.shape.volume();
+        let terms = volume
+            .checked_mul(plan.shared_volume)
+            .ok_or(Error::LimitExceeded(Resource::Work))?;
+        budget.entries(volume)?;
+        budget.loop_work(
+            volume,
+            plan.left
+                .free
+                .len()
+                .saturating_add(plan.right.free.len())
+                .saturating_add(2),
+        )?;
+        budget.loop_work(terms, pairs.len().saturating_mul(2).saturating_add(2))?;
+        let mut entries = budget.reserve(volume)?;
+        for row in 0..self.shape().volume() / plan.shared_volume {
+            let left_base = Axis::offset(&plan.left.free, row);
+            for column in 0..plan.right_free_volume {
+                let right_base = Axis::offset(&plan.right.free, column);
+                // All dimensions are positive. The shared coordinate at
+                // mixed-radix key zero contributes offset zero, even when
+                // no axes are paired, so there is always a first product.
+                let mut sum =
+                    self.entries[left_base].checked_mul(&right.entries[right_base], arithmetic)?;
+                for shared in 1..plan.shared_volume {
+                    let l = left_base + Axis::offset(&plan.left.shared, shared);
+                    let r = right_base + Axis::offset(&plan.right.shared, shared);
+                    let product = self.entries[l].checked_mul(&right.entries[r], arithmetic)?;
+                    sum = sum.checked_add(&product, arithmetic)?;
+                }
+                entries.push(sum);
+            }
+        }
+        Ok(Self {
+            shape: plan.shape,
+            entries,
+        })
     }
 }
