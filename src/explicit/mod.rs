@@ -10,6 +10,7 @@ pub mod congruent_rank;
 pub mod exterior;
 pub mod linear_algebra_certificate;
 pub mod linear_codes;
+pub mod fraction_free;
 mod linear_solve;
 mod materialization;
 mod matrix_invariants;
