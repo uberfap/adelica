@@ -60,7 +60,7 @@ and clean registry installs on Linux and Windows. Rational tensor execution,
 mixed fields or mixed storage, and changes to existing certificate formats
 are outside this milestone. See the [release checklist](https://github.com/uberfap/tensor-geometry/issues/246).
 
-## Next feature batch: rational tensor execution (development)
+## 0.14.0: exact rational tensor and matrix workflows (release candidate)
 
 [PR #250](https://github.com/uberfap/tensor-geometry/pull/250) merged
 checked dense and sparse rational pair contraction, labeled networks and
@@ -78,7 +78,6 @@ the same arithmetic to non-densifying sparse pair contraction, checked
 storage conversion/permutation, and dense or sparse labeled and
 explicit-output einsum networks. Metadata and shared arithmetic budget
 usage are reported separately. Mixed storage remains outside this scope.
-The published stable version remains 0.13.0.
 
 [PR #256](https://github.com/uberfap/tensor-geometry/pull/256)
 merged bounded dense rectangular rational elimination with a complete
@@ -87,11 +86,21 @@ row-operation certificate replay. Existing certificate interchange
 formats remain unchanged. Fraction-free acceleration and sparse elimination
 stay separate.
 
-[Issue #257](https://github.com/uberfap/tensor-geometry/issues/257) extends
-this to exact square determinants and optional inverses, with rank and
+[PR #258](https://github.com/uberfap/tensor-geometry/pull/258) merged
+exact square determinants and optional inverses, with rank and
 singularity, replayable row-operation factors, identity replay under shared
 budgets, and direct verification of external inverse candidates. No new
 certificate text format or fixed-width dispatch change.
+
+The candidate `0.14.0-rc.1` freezes all five merged features from
+main `2ed6aab07b41498619717273606e257afa5b4816`, keeping every source,
+test and executable example byte unchanged. The published stable version
+remains 0.13.0 until the candidate and source-identical stable promotion
+pass exact Linux/Windows CI, registry-install and provenance gates.
+Track [release issue #260](https://github.com/uberfap/tensor-geometry/issues/260).
+The fraction-free integer rank and determinant work
+([#259](https://github.com/uberfap/tensor-geometry/issues/259)) is a separate
+development branch and is not included in this release.
 
 ## Later directions
 

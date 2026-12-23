@@ -1,51 +1,60 @@
 # Changelog
 
-## Unreleased
+## 0.14.0-rc.1 — 2026-12-23
 
-- Compute checked arbitrary-precision rational square determinants and
-  optional inverses, with exact rank and explicit singular classification.
-- Independently replay elementary row operations, recover determinant
-  factors, and replay the identity for the inverse under shared budgets.
-  Verify an external inverse by exact multiply-back without a product
-  buffer. Add Leibniz/minor/cofactor fixtures, adversarial tape and budget
-  regressions, runnable wide example, and documentation.
+Release candidate for five merged features connecting exact rational
+arithmetic, tensor execution and dense matrix verification. Frozen source,
+tests and runnable examples are those from main
+`2ed6aab07b41498619717273606e257afa5b4816` (PRs #250, #252, #254, #256,
+#258). Rust 1.85 support, zero production dependencies and no unsafe Rust
+remain unchanged.
 
-- Solve bounded arbitrary-precision rational rectangular systems using
-  the existing dense storage and checked fractions. Return coefficient
-  rank, pivot columns and a complete affine solution or contradiction.
-- Replay an untrusted invertible row operation tape against exact trusted
-  inputs, then independently check coefficient reduced echelon form and
-  derive the result. Add independent minors/Cramer tests, resource-limit
-  regressions and an example multiplying the wide result back through
-  rational tensor contraction. Existing certificate formats are unchanged.
+### Added
 
-- Add checked sparse arbitrary-precision rational storage, explicit
-  dense/sparse conversion and axis permutation (all limb copies budgeted).
-  Sparse contraction preflights actual matched-product buffers, never
-  densifies, and deterministically accumulates and omits canceled zeros.
-- Execute dense and sparse arbitrary-precision rational labeled networks
-  and restricted explicit-output einsum through existing verified plans.
-  Separate cumulative metadata and integer-arithmetic usage; report actual
-  product counts and admit stored input limbs even for unmatched values.
-- Add independent wide Fraction network fixtures and budget, plan replay,
-  implicit zero, and non-densifying ambient-shape regressions.
+- **Fixed-width rational tensor execution (#250).** Checked dense and
+  sparse tensor storage accepts reduced `LinearValue` coefficients. Pair
+  contraction, labeled networks and restricted explicit-output einsum retain
+  exact fractions, and sparse joins omit zero sums without allocating dense
+  arrays. Intermediate overflow returns an error without approximation.
+- **Bounded arbitrary-precision rational scalars and dense contraction
+  (#252).** Reduced signed BigInt numerators, positive denominators,
+  canonical decimal construction/formatting, checked exact arithmetic,
+  reciprocal and continued-fraction comparisons. Dense tensor contraction
+  and explicit fixed-width lifting share a caller-owned integer budget.
+- **Sparse and network-wide arbitrary-precision rational execution (#254).**
+  Checked sparse storage, permutation, explicit dense/sparse conversion,
+  non-densifying pair contraction, labeled networks and restricted
+  explicit-output einsum. Canceled zeros are omitted; deterministic
+  accumulation and all-input limb admission include unmatched entries.
+  Report actual products and separate metadata and integer-arithmetic usage.
+- **Rectangular arbitrary-precision rational systems (#256).** Exact
+  coefficient rank and pivot columns with a complete affine solution
+  (particular vector and canonical nullspace basis) or a contradiction row.
+  Verify invertible elementary row operations against the trusted matrix
+  and right-hand side; independently inspect the coefficient reduced form.
+- **Arbitrary-precision square determinants and optional inverses (#258).**
+  Exact signed determinant, coefficient rank and singularity. Replay row
+  operation determinant factors and apply the tape to the identity only
+  when a nonsingular inverse is requested. Independently verify external
+  inverse entries by exact multiplication without a dense product buffer.
 
-- Add bounded arbitrary-precision reduced rational scalars on the existing
-  checked integer substrate, with signed construction, canonical decimal
-  parts, cross-cancelled exact arithmetic, reciprocal, and continued-fraction
-  comparison without intermediate cross products.
-- Add checked dense arbitrary-precision pair contraction and an explicit
-  lift from fixed-width rational tensors. Share a cumulative limb-arithmetic
-  budget independently of the tensor metadata/buffer limits.
-- Add independent Python Fraction oracles, narrow-budget and cancellation
-  regressions, and a runnable example with a 2^200 intermediate.
+### Verification and scope
 
-- Add checked fixed-width rational dense and sparse tensor storage, pair
-  contractions, labeled networks and explicit-output einsum using reduced
-  exact solver coefficients. Sparse joins omit zero sums and do not densify;
-  intermediate arithmetic overflow is reported without approximation.
-- Add an inverse/solver replay example, scaled-integer independent oracles,
-  and resource, malformed-axis, sparse-cancellation and overflow regressions.
+- Independent Fraction oracles include wide rational scalar and tensor
+  cases, minors and Cramer's rule for rectangular systems, and Leibniz
+  determinants and cofactors for square matrices. Runnable examples verify
+  tensor multiply-back, cancellations, rank and both inverse identities.
+  Adversarial tapes, shape, limb, work and byte boundaries are tested.
+- All new paths are opt-in. The existing signed, fixed-width rational and
+  prime-field dispatch and certificate text formats are unchanged. New
+  arbitrary-precision row-operation certificates are in-memory replay,
+  not a new interchange format. Network operands use the same coefficient
+  representation and storage kind; sparse numeric execution is not a
+  guarantee of a globally optimal or executable sparse plan.
+- Intermediate coefficients and cumulative budgets may prevent completion
+  even when the exact final result would fit. No implicit widening,
+  mixed-storage execution, general sparse or fraction-free elimination
+  (#259 is deferred), or new geometric claim is included.
 
 ## 0.13.0 — 2026-12-22
 

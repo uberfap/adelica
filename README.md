@@ -4,23 +4,30 @@
 [![CI](https://github.com/uberfap/tensor-geometry/actions/workflows/ci.yml/badge.svg)](https://github.com/uberfap/tensor-geometry/actions/workflows/ci.yml)
 [![License MIT](https://img.shields.io/badge/license-MIT-black)](https://github.com/uberfap/tensor-geometry/blob/main/LICENSE)
 
-**Exact tensor algebra, planar cut analysis, and placement certificates in Rust**
+**Exact tensor and linear algebra, planar cut analysis, and placement certificates in Rust**
 
-Slice, reshape, or combine signed tensors, and execute checked dense and
-sparse contraction networks. Describe a dense contraction with explicit
-einsum notation when you need to choose the output axis order. The same
-restricted notation can run directly on sparse operands, and a support-aware
-planner can suggest an order for labeled sparse tensors.
+Slice, reshape, or combine signed tensors; contract dense and sparse
+tensor networks with explicitly checked shapes, schedules and output axis
+order. Use exact prime-field entries, including unsigned 64-bit residues
+larger than `i64::MAX`, or use the 0.14.0 candidate's fixed-width and
+bounded arbitrary-precision rational coefficients. Sparse numeric joins
+do not allocate dense ambient arrays.
 
-Compute exact matrix ranks, determinants, inverses, and solutions over ℚ
-or a validated prime field, and exchange integer and pattern data through
-Matrix Market coordinate text. Store canonical residues in dense or sparse
-tensors and contract them exactly over a validated prime, using explicit
-axes, labeled networks, or restricted einsum. Signed tensor operations are
-unchanged. For larger exact values, use bounded signed integers or reconstruct
-an integer, fraction, or determinant from residues when a sufficient bound is
-available. Verify linear-system or rank claims independently when you already
-have witnesses.
+Compute exact matrix ranks, determinants, inverses and solutions over ℚ
+or a validated prime field. The 0.14.0 candidate adds a complete dense
+arbitrary-precision rational matrix workflow: solve rectangular systems,
+obtain rank, a particular solution and a nullspace basis or a contradiction,
+compute square determinants and inverses, and replay elementary row
+operations against the trusted input. Reuse those coefficients directly in
+rational tensor contraction. Existing fixed-width and prime-field APIs
+remain opt-in and unchanged; they never silently widen or switch fields.
+
+Use bounded signed integers or reconstruct an integer, fraction or
+determinant from residues when a sufficient bound is available. Exchange
+integer and pattern data through Matrix Market coordinate text and
+independently verify existing rank, solve, inverse and placement claims
+with their documented witness formats. The new arbitrary-precision row
+operation replay is an in-memory interface, not a new text format.
 
 For shared-index tensors, compute ranks and counts without constructing
 entries. Supported planar models let you estimate spectral costs, enclose
@@ -38,30 +45,68 @@ two-error bounds apply to independent shared-index hypergraph tensors.
 
 ## Install
 
-Latest stable:
+Latest verified stable:
 
 ```sh
 cargo add tensor-geometry@=0.13.0
 ```
 
+0.14.0 release candidate (prerelease; install once its registry publication
+is verified):
+
+```sh
+cargo add tensor-geometry@=0.14.0-rc.1
+```
+
+[Candidate API](https://docs.rs/tensor-geometry/0.14.0-rc.1/tensor_geometry/) ·
+[Candidate examples](https://github.com/uberfap/tensor-geometry/tree/v0.14.0-rc.1/examples) ·
+[Candidate changelog](https://github.com/uberfap/tensor-geometry/blob/v0.14.0-rc.1/CHANGELOG.md)
+
 Requires Rust **1.85** or later. No production dependencies or unsafe Rust.
 The Cargo package is `tensor-geometry` and the Rust import is `tensor_geometry`.
 Versions published under the old name remain in the [adelica release archive].
 
-## Unreleased: exact rational tensor execution
+## 0.14.0 release candidate: exact rational tensor and matrix workflows
 
-The development branch adds `RationalDenseTensor` and `RationalSparseTensor`,
+This feature release candidate connects arithmetic, tensor execution and
+dense exact linear algebra. The following workflows require
+`0.14.0-rc.1`; the preceding verified stable version, 0.13.0, does not yet
+contain them.
+
+| Workflow | Start with | Checked result |
+| --- | --- | --- |
+| Fixed-width rational pair and network contraction | `RationalDenseTensor`, `RationalSparseTensor` | Reduced `LinearValue` coefficients; exact or intermediate-overflow error. |
+| Wider-than-machine fractions and dense contraction | `BigRational`, `BigRationalDenseTensor`, `BigIntBudget` | Canonical signed numerator and positive denominator, independently budgeted limb arithmetic. |
+| Sparse wide fractions, labeled networks and einsum | `BigRationalSparseTensor`, `EinsumNetwork` | Same-kind dense/sparse execution, exact cancellations and actual matched-product counts; no ambient dense sparse allocation. |
+| Rectangular systems and complete affine solution sets | `solve_big_rational`, `replay_big_rational_linear_system` | Exact coefficient rank, increasing pivot columns, a particular vector and complete nullspace basis, or a contradiction row. |
+| Square determinants and optional inverses | `analyze_big_rational_square`, `replay_big_rational_square`, `verify_big_rational_inverse` | Signed determinant, rank and explicit singularity; inverse in the same tensor storage if requested and nonsingular. |
+
+Choose the explicit coefficient representation rather than relying on
+automatic dispatch. The fixed-width rational APIs are useful when reduced
+numerators and denominators fit signed i128; for wide data or intermediates
+use `BigRational` explicitly. All network operands must have the same
+coefficient representation and storage kind. Sparse execution does not
+densify, while the planner still uses dense-model shape and operation-count
+estimates and representable ambient offsets. The explicit work and buffer
+limits are separate from the caller-owned cumulative limb/work/byte
+budget. These budgets are not promises about peak memory, wall-clock time or
+success for every mathematically valid input. Fraction-free elimination,
+mixed storage, sparse linear solving and new certificate text formats
+are outside this candidate.
+
+### Exact fixed-width rational tensor execution
+
+The candidate adds `RationalDenseTensor` and `RationalSparseTensor`,
 using the existing reduced `LinearValue` (signed i128 numerator and positive
 i128 denominator) from the rational solver and inverse API. Pair contractions,
 labeled networks and explicit-output einsum retain fractions exactly; sparse
 joins omit canceled zeros without densifying. Checked intermediate overflow
 returns an error even if a different evaluation order might fit.
 
-[Rational tensor guide](docs/rational-tensor-execution.md) ·
-[Runnable inverse and solver example](examples/rational_tensor_execution.rs)
+[Rational tensor guide](https://github.com/uberfap/tensor-geometry/blob/v0.14.0-rc.1/docs/rational-tensor-execution.md) ·
+[Runnable inverse and solver example](https://github.com/uberfap/tensor-geometry/blob/v0.14.0-rc.1/examples/rational_tensor_execution.rs)
 
-The following example is for the development source, not the published 0.13.0
-package:
+The following candidate example contracts exact reduced fractions:
 
 ```rust
 use tensor_geometry::explicit::{Limits, LinearValue, rational_tensor::RationalDenseTensor};
@@ -78,7 +123,7 @@ The fixed-width APIs remain exact-or-error; they do not automatically
 switch to arbitrary-precision arithmetic. See the separate scalar and dense
 pair-contraction API below.
 
-## Unreleased: arbitrary-precision rational scalars and tensor networks
+### Arbitrary-precision rational scalars and tensor networks
 
 The checked `BigRational` type stores a reduced signed `BigInt` numerator
 and positive denominator. Construct and format canonical decimal parts,
@@ -96,11 +141,11 @@ limb, work or byte allowance returns an error, never a partial or approximate
 result. Bounded dense rational linear-system solving is described below;
 mixed storage remains future work.
 
-[Arbitrary-precision rational guide](https://github.com/uberfap/tensor-geometry/blob/main/docs/big-rational-tensor.md) ·
-[Dense example](https://github.com/uberfap/tensor-geometry/blob/main/examples/big_rational_tensor.rs) ·
-[Sparse network example](https://github.com/uberfap/tensor-geometry/blob/main/examples/big_rational_network.rs)
+[Arbitrary-precision rational guide](https://github.com/uberfap/tensor-geometry/blob/v0.14.0-rc.1/docs/big-rational-tensor.md) ·
+[Dense example](https://github.com/uberfap/tensor-geometry/blob/v0.14.0-rc.1/examples/big_rational_tensor.rs) ·
+[Sparse network example](https://github.com/uberfap/tensor-geometry/blob/v0.14.0-rc.1/examples/big_rational_network.rs)
 
-This development-source example multiplies a rational coefficient wider than
+This release-candidate example multiplies a rational coefficient wider than
 i128 without narrowing:
 
 ```rust
@@ -144,7 +189,7 @@ assert!(result.tensor.get(&[]).unwrap().is_none());
 assert_eq!(result.multiplied_pairs, 2);
 ```
 
-## Unreleased: arbitrary-precision rational linear systems
+### Arbitrary-precision rational rectangular systems
 
 Solve a dense rectangular system over ℚ without narrowing to fixed-width
 coefficients. The exact coefficient rank and pivot columns distinguish
@@ -155,10 +200,10 @@ Replay checked elementary row operations against the trusted matrix and
 right-hand side to independently derive the entire outcome, rather than
 trusting a claimed rank or solution.
 
-[Rational linear-system guide](https://github.com/uberfap/tensor-geometry/blob/main/docs/big-rational-linear.md) ·
-[Runnable solution and tensor multiply-back](https://github.com/uberfap/tensor-geometry/blob/main/examples/big_rational_linear.rs)
+[Rational linear-system guide](https://github.com/uberfap/tensor-geometry/blob/v0.14.0-rc.1/docs/big-rational-linear.md) ·
+[Runnable solution and tensor multiply-back](https://github.com/uberfap/tensor-geometry/blob/v0.14.0-rc.1/examples/big_rational_linear.rs)
 
-This development-source example verifies both a particular solution and
+This release-candidate example verifies both a particular solution and
 the existence of one free direction in an exact rational system:
 
 ```rust
@@ -186,9 +231,10 @@ assert_eq!(solution.particular[0].to_decimal_parts(budget).unwrap(), ("102084710
 The solver is deterministic, resource-bounded Gauss–Jordan elimination
 with independent reduced-form replay. It does not automatically switch
 backends, promise fraction-free efficiency, or add a new interchange
-format. The published 0.13.0 package does not contain these APIs.
+format. Compare the replayed outcome with any external claim; the tape
+does not encode a trusted problem identifier.
 
-## Unreleased: arbitrary-precision rational determinants and inverses
+### Arbitrary-precision rational determinants and inverses
 
 Compute the exact signed determinant and rank of a dense square rational
 matrix, with an optional inverse in the existing tensor storage. The
@@ -199,10 +245,10 @@ of row scales. Replaying the same operations on the identity gives its
 inverse. Singular matrices return determinant zero and explicit rank
 without allocating an inverse.
 
-[Square determinant and inverse guide](https://github.com/uberfap/tensor-geometry/blob/main/docs/big-rational-square.md) ·
-[Runnable example](https://github.com/uberfap/tensor-geometry/blob/main/examples/big_rational_square.rs)
+[Square determinant and inverse guide](https://github.com/uberfap/tensor-geometry/blob/v0.14.0-rc.1/docs/big-rational-square.md) ·
+[Runnable example](https://github.com/uberfap/tensor-geometry/blob/v0.14.0-rc.1/examples/big_rational_square.rs)
 
-This development-source example independently checks the inverse of a nonintegral
+This release-candidate example independently checks the inverse of a nonintegral
 matrix whose result exceeds machine-width rational storage:
 
 ```rust
@@ -226,7 +272,10 @@ assert_eq!(inverse.entries()[0].to_decimal_parts(budget).unwrap(), ("34028236692
 
 All stages share explicit metadata and arithmetic limits. This is a
 bounded dense row-elimination workflow, not a fraction-free speed or
-sparse-matrix claim; no existing certificate interchange format changes.
+sparse-matrix claim. The determinant-only and singular paths allocate no
+identity buffer; the direct inverse verifier multiplies the trusted
+matrix and supplied candidate exactly without allocating a dense
+product. No existing certificate interchange format changes.
 
 ## New in 0.13.0: exact prime-field tensor execution
 
@@ -485,6 +534,10 @@ assert_eq!(matrix.rank(Field::F2, limits).unwrap(), 2);
 
 | If you want to… | Start with | Try `cargo run --locked --example …` |
 | --- | --- | --- |
+| Contract fixed-width rational tensors (0.14 candidate) | [`rational_tensor`](https://docs.rs/tensor-geometry/0.14.0-rc.1/tensor_geometry/explicit/rational_tensor/) | [`rational_tensor_execution`](https://github.com/uberfap/tensor-geometry/blob/v0.14.0-rc.1/examples/rational_tensor_execution.rs) |
+| Contract bounded wide rational dense/sparse networks (0.14 candidate) | [`big_rational_tensor`](https://docs.rs/tensor-geometry/0.14.0-rc.1/tensor_geometry/explicit/big_rational_tensor/) | [`big_rational_tensor`](https://github.com/uberfap/tensor-geometry/blob/v0.14.0-rc.1/examples/big_rational_tensor.rs), [`big_rational_network`](https://github.com/uberfap/tensor-geometry/blob/v0.14.0-rc.1/examples/big_rational_network.rs) |
+| Solve/replay exact rectangular rational systems (0.14 candidate) | [`big_rational_linear`](https://docs.rs/tensor-geometry/0.14.0-rc.1/tensor_geometry/explicit/big_rational_linear/) | [`big_rational_linear`](https://github.com/uberfap/tensor-geometry/blob/v0.14.0-rc.1/examples/big_rational_linear.rs) |
+| Compute and verify wide rational determinants and inverses (0.14 candidate) | [`analyze_big_rational_square`](https://docs.rs/tensor-geometry/0.14.0-rc.1/tensor_geometry/explicit/big_rational_linear/fn.analyze_big_rational_square.html) | [`big_rational_square`](https://github.com/uberfap/tensor-geometry/blob/v0.14.0-rc.1/examples/big_rational_square.rs) |
 | Contract exact dense or sparse tensors over a chosen prime | [`prime_tensor`][prime-tensor-api] or [`einsum`][einsum-api] | [`prime_tensor_execution`][prime-tensor-example] |
 | Find and independently check integral Smith invariant factors | [`SmithNormalForm`](https://docs.rs/tensor-geometry/0.13.0/tensor_geometry/explicit/struct.SmithNormalForm.html) | [`smith_normal_form`](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/smith_normal_form.rs) |
 | Compute p-adic ranks or a minimum-rank congruent integral lift | [`congruent_rank`](https://docs.rs/tensor-geometry/0.13.0/tensor_geometry/explicit/congruent_rank/) | [`congruent_rank`](https://github.com/uberfap/tensor-geometry/blob/v0.12.0/examples/congruent_rank.rs) |
@@ -532,7 +585,10 @@ implicit zeros; duplicate coordinates and explicit zero entries are rejected.
 Flattening preserves the original axis order within each side. The explicit
 APIs also support checked axis permutations and dense/sparse conversion.
 Use `explicit::materialize` to expand a supported structured expression in
-its canonical 0/1 basis, subject to shape, work and storage limits.
+its canonical 0/1 basis, subject to shape, work and storage limits. Signed,
+prime-field, fixed-width rational and arbitrary-precision rational storage
+have separate explicit constructors and coefficient types. The latter two
+are included in the 0.14.0 release candidate.
 
 For sparse matrices, `sparse_rank::rank` can decompose connected components,
 eliminate leaves and recognize isolated cycles after field reduction.
@@ -1020,16 +1076,27 @@ current stable source checkout. These workflows remain available in 0.11.0.
 
 ## Run locally
 
-Run the stable examples from the 0.11.0 source checkout:
+Run the stable examples from the 0.13.0 source checkout:
 
 ```sh
-git clone --branch v0.11.0 https://github.com/uberfap/tensor-geometry.git
+git clone --branch v0.13.0 https://github.com/uberfap/tensor-geometry.git
 cd tensor-geometry
 cargo test --locked
 cargo run --locked --example explicit_flattening
 cargo run --locked --example certified_planar_rank
 cargo run --locked --example placement_gap
 cargo doc --locked --no-deps --open
+```
+
+To try the new rational workflows after verifying candidate publication,
+check out `v0.14.0-rc.1` and run the five candidate examples:
+
+```sh
+cargo run --locked --example rational_tensor_execution
+cargo run --locked --example big_rational_tensor
+cargo run --locked --example big_rational_network
+cargo run --locked --example big_rational_linear
+cargo run --locked --example big_rational_square
 ```
 
 For a cut-scan benchmark with known extrema, run
