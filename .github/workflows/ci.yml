@@ -28,6 +28,7 @@ jobs:
       - run: cargo +stable clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo +stable test --workspace --locked
       - run: cargo +stable test --workspace --locked --release
+      - run: cargo +stable test --locked --example simplicial_homology
       - run: cargo +stable doc --workspace --locked --no-deps
       - run: python tools/independent_numeric_oracles.py --check
       - run: python tools/alpha2_decimal_oracle.py --check
@@ -128,6 +129,11 @@ jobs:
           cargo +1.85.0 test --locked --release --test smith_normal_form
           cargo +1.85.0 test --locked --release --lib smith_normal_form
           cargo +1.85.0 run --locked --release --example smith_normal_form
+      - name: Validate exact homology application on Rust 1.85
+        run: |
+          cargo +1.85.0 test --locked --release --example simplicial_homology
+          cargo +1.85.0 run --locked --release --example simplicial_homology -- --grid 8 --emit-entries > homology.tsv
+          python tools/homology_oracle.py homology.tsv
       - name: Validate modular reconstruction on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test modular_reconstruction
       - run: cargo +1.85.0 run --locked --release --example modular_reconstruction

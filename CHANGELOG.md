@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Documentation and examples
+
+- Add a reproducible exact homology and torsion case study using the existing
+  sparse tensor contraction, Smith normal form and prime-field rank APIs;
+  independently verify emitted boundary matrices with exact rational and
+  modular arithmetic and signed simplicial incidence checks (#264).
+  No new production API.
+
 ## 0.14.0 — 2026-12-23
 
 Promote the verified `0.14.0-rc.1` unchanged in source, tests and runnable

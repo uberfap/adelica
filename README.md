@@ -1101,6 +1101,17 @@ see [Contributing] and the [issue tracker].
 To migrate an older adelica project, update the Cargo package name to
 `tensor-geometry` and Rust imports from `adelica::` to `tensor_geometry::`.
 
+## Development case study: exact homology
+
+The [reproducible integral homology and torsion application](https://github.com/uberfap/tensor-geometry/blob/main/docs/research/homology-benchmark.md)
+combines the existing sparse contraction, Smith normal form, independent
+witness replay and prime-field ranks. It verifies five finite complexes,
+including torsion in a real projective plane and Klein bottle, against
+an independent standard-library oracle. Run
+`cargo run --locked --release --example simplicial_homology` from the
+development source checkout; this example is not in the published 0.14.0
+archive.
+
 ## Mathematical references
 
 Both volumes of *Arithmetic Tensor Geometry* are AI-authored, credited to
