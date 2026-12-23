@@ -1,4 +1,4 @@
-//! Bounded exact rectangular linear systems over arbitrary-precision rationals.
+//! Bounded exact linear systems and square invariants over arbitrary-precision rationals.
 //!
 //! The solver records elementary row operations, and replay checks an
 //! untrusted operation tape against the caller's matrix and right-hand side.
@@ -16,7 +16,14 @@ use crate::{
 
 use super::{Error, Limits, big_rational_tensor::BigRationalDenseTensor, storage::Budget};
 
-/// An invertible elementary row operation on an augmented system.
+mod square;
+pub use square::{
+    BigRationalSquareInverse, BigRationalSquareMode, BigRationalSquareOutcome,
+    BigRationalSquareReduction, BigRationalSquareReplay, analyze_big_rational_square,
+    replay_big_rational_square, verify_big_rational_inverse,
+};
+
+/// An invertible elementary row operation on a coefficient or augmented system.
 ///
 /// Row numbers are zero-based. Swap and addition name distinct rows; a
 /// scaling factor must be nonzero. An addition with zero factor is valid
@@ -74,7 +81,7 @@ pub struct BigRationalLinearOutcome {
     pub status: BigRationalLinearStatus,
 }
 
-/// Resource usage of one completed solve or replay, excluding prior work.
+/// Resource usage of one completed linear-algebra call, excluding prior work.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct BigRationalLinearUsage {
     /// Logical matrix, operation and output work, not physical instructions.
@@ -102,7 +109,7 @@ pub struct BigRationalLinearReplay {
     pub usage: BigRationalLinearUsage,
 }
 
-/// Failure to complete a solve or validate a certificate.
+/// Failure to complete a linear-algebra operation or validate a certificate.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum BigRationalLinearError {
@@ -114,6 +121,12 @@ pub enum BigRationalLinearError {
     InvalidOperation { step: usize },
     /// The supplied tape does not produce a coefficient RREF.
     NotReduced { row: usize },
+    /// A square matrix was required.
+    NotSquare { rows: usize, columns: usize },
+    /// A supplied inverse matrix has a different order than the trusted matrix.
+    InverseOrderMismatch { expected: usize, actual: usize },
+    /// The product with a supplied inverse is not the identity at this entry.
+    InverseMismatch { row: usize, column: usize },
 }
 
 impl From<Error> for BigRationalLinearError {
@@ -133,6 +146,15 @@ impl fmt::Display for BigRationalLinearError {
             Self::Arithmetic(error) => write!(f, "rational linear arithmetic: {error}"),
             Self::InvalidOperation { step } => write!(f, "invalid row operation at step {step}"),
             Self::NotReduced { row } => write!(f, "coefficient matrix is not reduced at row {row}"),
+            Self::NotSquare { rows, columns } => {
+                write!(f, "a square matrix is required, got {rows} × {columns}")
+            }
+            Self::InverseOrderMismatch { expected, actual } => write!(
+                f, "inverse matrix order {actual} differs from trusted order {expected}"
+            ),
+            Self::InverseMismatch { row, column } => write!(
+                f, "matrix times supplied inverse differs from identity at ({row}, {column})"
+            ),
         }
     }
 }
@@ -298,7 +320,7 @@ impl Augmented {
         arithmetic: &mut BigIntBudget,
     ) -> Result<Vec<BigRationalRowOperation>> {
         // Each pivot needs at most one swap, one scale, and rows-1 additions.
-        // min(rows, columns)*(rows+1) <= rows*(columns+1). Admit the tape even
+        // This bounds the tape even with no right-hand side. Admit it even
         // if the input rank is low, so pushes never reallocate.
         let capacity = self
             .rows
@@ -367,21 +389,13 @@ impl Augmented {
     // This never relies on the solver's selected pivots, operation count or
     // reduction strategy. Check normal-form conditions on the entire replay
     // before deriving any claimed rank, consistency or kernel.
-    fn outcome(
-        &self,
-        execution: &mut Budget,
-        arithmetic: &mut BigIntBudget,
-    ) -> Result<BigRationalLinearOutcome> {
+    fn verified_pivots(&self, execution: &mut Budget) -> Result<Vec<usize>> {
         let mut pivots = execution.reserve::<usize>(self.rows.min(self.columns))?;
         execution.loop_work(self.rows, self.width)?;
         let mut saw_zero_row = false;
-        let mut contradiction = None;
         for row in 0..self.rows {
             let Some(pivot) = (0..self.columns).find(|&j| !self.at(row, j).is_zero()) else {
                 saw_zero_row = true;
-                if contradiction.is_none() && !self.at(row, self.columns).is_zero() {
-                    contradiction = Some(row);
-                }
                 continue;
             };
             if saw_zero_row
@@ -396,7 +410,19 @@ impl Augmented {
             }
             pivots.push(pivot);
         }
+        Ok(pivots)
+    }
+
+    fn outcome(
+        &self,
+        execution: &mut Budget,
+        arithmetic: &mut BigIntBudget,
+    ) -> Result<BigRationalLinearOutcome> {
+        let pivots = self.verified_pivots(execution)?;
         let rank = pivots.len();
+        // The full row-width precharge in verified_pivots includes these
+        // right-hand-side inspections; only zero coefficient rows can contradict.
+        let contradiction = (rank..self.rows).find(|&row| !self.at(row, self.columns).is_zero());
         let status = match contradiction {
             Some(contradiction_row) => BigRationalLinearStatus::Inconsistent { contradiction_row },
             None => {
