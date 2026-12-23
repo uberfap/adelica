@@ -188,6 +188,46 @@ with independent reduced-form replay. It does not automatically switch
 backends, promise fraction-free efficiency, or add a new interchange
 format. The published 0.13.0 package does not contain these APIs.
 
+## Unreleased: arbitrary-precision rational determinants and inverses
+
+Compute the exact signed determinant and rank of a dense square rational
+matrix, with an optional inverse in the existing tensor storage. The
+checked elementary row-operation tape is independently replayable against
+the trusted input. A verified full-rank reduced matrix is the identity:
+its determinant is obtained from the swap parity and reciprocal product
+of row scales. Replaying the same operations on the identity gives its
+inverse. Singular matrices return determinant zero and explicit rank
+without allocating an inverse.
+
+[Square determinant and inverse guide](https://github.com/uberfap/tensor-geometry/blob/main/docs/big-rational-square.md) ·
+[Runnable example](https://github.com/uberfap/tensor-geometry/blob/main/examples/big_rational_square.rs)
+
+This development-source example independently checks the inverse of a nonintegral
+matrix whose result exceeds machine-width rational storage:
+
+```rust
+use tensor_geometry::{big_rational::BigRational, bigint::{BigIntBudget, BigIntLimits},
+    explicit::{Limits, big_rational_tensor::BigRationalDenseTensor,
+        big_rational_linear::{analyze_big_rational_square, replay_big_rational_square,
+            verify_big_rational_inverse, BigRationalSquareMode, BigRationalSquareInverse}}};
+
+let budget = &mut BigIntBudget::new(BigIntLimits::default());
+let limits = Limits::default();
+let wide = BigRational::parse_decimal_parts("1", "340282366920938463463374607431768211456", budget).unwrap();
+let matrix = BigRationalDenseTensor::new(&[1, 1], &[wide], limits, budget).unwrap();
+let mode = BigRationalSquareMode::DeterminantAndInverse;
+let result = analyze_big_rational_square(&matrix, mode, limits, budget).unwrap();
+let checked = replay_big_rational_square(&matrix, &result.operations, mode, limits, budget).unwrap();
+assert_eq!(result.outcome, checked.outcome);
+let BigRationalSquareInverse::Invertible(inverse) = checked.outcome.inverse else { unreachable!() };
+verify_big_rational_inverse(&matrix, &inverse, limits, budget).unwrap();
+assert_eq!(inverse.entries()[0].to_decimal_parts(budget).unwrap(), ("340282366920938463463374607431768211456".into(), "1".into()));
+```
+
+All stages share explicit metadata and arithmetic limits. This is a
+bounded dense row-elimination workflow, not a fraction-free speed or
+sparse-matrix claim; no existing certificate interchange format changes.
+
 ## New in 0.13.0: exact prime-field tensor execution
 
 Store, contract and replay finite-field tensors without converting residues
