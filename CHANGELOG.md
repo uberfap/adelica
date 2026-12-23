@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Add bounded arbitrary-precision reduced rational scalars on the existing
+  checked integer substrate, with signed construction, canonical decimal
+  parts, cross-cancelled exact arithmetic, reciprocal, and continued-fraction
+  comparison without intermediate cross products.
+- Add checked dense arbitrary-precision pair contraction and an explicit
+  lift from fixed-width rational tensors. Share a cumulative limb-arithmetic
+  budget independently of the tensor metadata/buffer limits.
+- Add independent Python Fraction oracles, narrow-budget and cancellation
+  regressions, and a runnable example with a 2^200 intermediate.
+
 - Add checked fixed-width rational dense and sparse tensor storage, pair
   contractions, labeled networks and explicit-output einsum using reduced
   exact solver coefficients. Sparse joins omit zero sums and do not densify;
