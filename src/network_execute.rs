@@ -6,11 +6,17 @@
 //! `i64`, even when another order would give a representable result.
 
 mod prime;
+mod rational;
 mod sparse;
 
 pub use prime::{
     LabeledPrimeTensor, PrimeNetworkError, PrimeNetworkExecution, execute_prime_dense_network,
     execute_prime_sparse_network,
+};
+
+pub use rational::{
+    LabeledRationalTensor, RationalNetworkError, RationalNetworkExecution,
+    execute_rational_dense_network, execute_rational_sparse_network,
 };
 
 pub use sparse::{

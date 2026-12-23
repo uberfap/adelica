@@ -4,6 +4,10 @@ use super::{Budget, DenseTensor, Error, Limits, Resource, Shape, SparseTensor};
 use crate::explicit::prime_tensor::{
     PrimeDenseTensor, PrimeSparseTensor, PrimeTensorError, same_field,
 };
+use crate::explicit::{
+    LinearValue,
+    rational_tensor::{RationalDenseTensor, RationalSparseTensor},
+};
 use std::fmt;
 
 /// The operand to which an axis validation error refers.
@@ -611,6 +615,161 @@ impl PrimeSparseTensor {
             Self {
                 shape: plan.shape,
                 field,
+                entries,
+            },
+            count,
+        ))
+    }
+}
+
+impl RationalDenseTensor {
+    /// Contract paired axes using reduced exact rational products and sums.
+    ///
+    /// Free left axes precede free right axes, in their original order.
+    /// No pairs gives an outer product; contracting all axes produces a
+    /// scalar. Limits admit each shape and every multiply-add before execution.
+    /// A checked i128 product, addition or denominator overflow returns no
+    /// result, even if a different evaluation order would fit.
+    pub fn contract(
+        &self,
+        right: &Self,
+        pairs: &[(usize, usize)],
+        limits: Limits,
+    ) -> Result<Self, ContractionError> {
+        self.contract_budgeted(right, pairs, &mut Budget::new(limits))
+    }
+
+    pub(crate) fn contract_budgeted(
+        &self,
+        right: &Self,
+        pairs: &[(usize, usize)],
+        budget: &mut Budget,
+    ) -> Result<Self, ContractionError> {
+        budget.entries(self.entries.len())?;
+        budget.entries(right.entries.len())?;
+        let plan = Plan::new(self.shape(), right.shape(), pairs, budget)?;
+        let volume = plan.shape.volume();
+        let terms = volume
+            .checked_mul(plan.shared_volume)
+            .ok_or(Error::LimitExceeded(Resource::Work))?;
+        budget.entries(volume)?;
+        budget.loop_work(
+            volume,
+            plan.left
+                .free
+                .len()
+                .saturating_add(plan.right.free.len())
+                .saturating_add(2),
+        )?;
+        budget.loop_work(terms, pairs.len().saturating_mul(2).saturating_add(2))?;
+        let mut entries = budget.reserve(volume)?;
+        for row in 0..self.shape().volume() / plan.shared_volume {
+            let left_base = Axis::offset(&plan.left.free, row);
+            for column in 0..plan.right_free_volume {
+                let right_base = Axis::offset(&plan.right.free, column);
+                let mut sum = LinearValue::default();
+                for shared in 0..plan.shared_volume {
+                    let l = left_base + Axis::offset(&plan.left.shared, shared);
+                    let r = right_base + Axis::offset(&plan.right.shared, shared);
+                    let product = self.entries[l].multiply(right.entries[r])?;
+                    sum = if shared == 0 {
+                        product
+                    } else {
+                        sum.add(product)?
+                    };
+                }
+                entries.push(sum);
+            }
+        }
+        Ok(Self {
+            shape: plan.shape,
+            entries,
+        })
+    }
+}
+
+impl RationalSparseTensor {
+    /// Contract paired axes over the rationals without densifying either operand.
+    ///
+    /// Results omit coefficients that cancel to zero. The same shared-coordinate
+    /// order and checked intermediate arithmetic as [RationalDenseTensor::contract]
+    /// apply. Limits include the matched-product buffer even when outputs cancel.
+    pub fn contract(
+        &self,
+        right: &Self,
+        pairs: &[(usize, usize)],
+        limits: Limits,
+    ) -> Result<Self, ContractionError> {
+        self.contract_budgeted(right, pairs, &mut Budget::new(limits))
+            .map(|(tensor, _)| tensor)
+    }
+
+    pub(crate) fn contract_budgeted(
+        &self,
+        right: &Self,
+        pairs: &[(usize, usize)],
+        budget: &mut Budget,
+    ) -> Result<(Self, usize), ContractionError> {
+        budget.entries(self.entries.len())?;
+        budget.entries(right.entries.len())?;
+        let plan = Plan::new(self.shape(), right.shape(), pairs, budget)?;
+        if self.entries.is_empty() || right.entries.is_empty() {
+            return Ok((
+                Self {
+                    shape: plan.shape,
+                    entries: Vec::new(),
+                },
+                0,
+            ));
+        }
+        let left = records(
+            self.entries(),
+            self.shape().extents().len(),
+            &plan.left,
+            budget,
+        )?;
+        let right = records(
+            right.entries(),
+            right.shape().extents().len(),
+            &plan.right,
+            budget,
+        )?;
+        let count = checked_join_count(&left, &right, budget)?;
+        budget.sort_work(count)?;
+        budget.loop_work(count, 5)?;
+        let mut products = budget.reserve(count)?;
+        for (l, r) in Joins::new(&left, &right) {
+            for a in l {
+                for b in r {
+                    products.push((
+                        a.free * plan.right_free_volume + b.free,
+                        a.shared,
+                        a.value.multiply(b.value)?,
+                    ));
+                }
+            }
+        }
+        // Preserve the same contracted-coordinate order as the dense loop.
+        // Unlike prime arithmetic, intermediate overflow can depend on order.
+        products.sort_unstable_by_key(|x| (x.0, x.1));
+        let mut at = 0;
+        let mut kept = 0;
+        while let Some(&(offset, _, _)) = products.get(at) {
+            let mut sum = LinearValue::default();
+            while let Some(&(_, _, value)) = products.get(at).filter(|p| p.0 == offset) {
+                sum = sum.add(value)?;
+                at += 1;
+            }
+            if sum.numerator() != 0 {
+                products[kept] = (offset, 0, sum);
+                kept += 1;
+            }
+        }
+        let mut entries = budget.reserve(kept)?;
+        entries.extend(products[..kept].iter().map(|&(i, _, value)| (i, value)));
+        Ok((
+            Self {
+                shape: plan.shape,
                 entries,
             },
             count,
