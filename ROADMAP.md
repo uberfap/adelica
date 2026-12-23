@@ -73,17 +73,23 @@ bounded arbitrary-precision reduced rational arithmetic and dense pair
 contraction, using shared BigInt budgets and explicit conversion from the
 fixed-width storage.
 
-[Issue #253](https://github.com/uberfap/tensor-geometry/issues/253) extends
+[PR #254](https://github.com/uberfap/tensor-geometry/pull/254) extended
 the same arithmetic to non-densifying sparse pair contraction, checked
 storage conversion/permutation, and dense or sparse labeled and
 explicit-output einsum networks. Metadata and shared arithmetic budget
-usage are reported separately. General rational elimination and mixed
-storage remain outside this scope. The published stable version remains
-0.13.0.
+usage are reported separately. Mixed storage remains outside this scope.
+The published stable version remains 0.13.0.
+
+[Issue #255](https://github.com/uberfap/tensor-geometry/issues/255)
+adds bounded dense rectangular rational elimination with a complete
+particular-and-kernel solution or contradiction, plus independent
+row-operation certificate replay. Existing certificate interchange
+formats remain unchanged. Fraction-free acceleration, sparse elimination
+and arbitrary-precision determinant/inverse stay separate.
 
 ## Later directions
 
-- **Arithmetic and tensor networks:** arbitrary-precision rational elimination; multi-prime solve, inverse, and nullspace reconstruction with exact replay; bounded big-integer and fraction-free elimination; interchangeable certificates, projective and compound heights, and larger bounded tensor trains.
+- **Arithmetic and tensor networks:** fraction-free and sparse arbitrary-precision elimination; multi-prime solve, inverse, and nullspace reconstruction with exact replay; interchangeable certificates, projective and compound heights, and larger bounded tensor trains.
 - **Network algorithms and verification:** checked substitutions, wire-width and trace certificates, network interchange, and better contraction plans measured on reproducible workloads. Stable sorting plans, Beneš routing and replay, and Boolean circuit compilation to sparse trivalent networks belong in examples or an opt-in module, not the core defaults. Consider a separate crate only if requested; do not add dependencies or start a separate project by default.
 - **Geometry and spectral research (tentative 0.15.0):** rational distance constraints and finite metric obstruction certificates; independently audit each proposed four-point, CAT(0), six-point, or weighted wire-energy inequality and cite its exact hypotheses before certifying it. Passing a finite ordinary-pseudometric check does not establish modular realizability. Other directions include stronger certified planar cut integration, two-error bounds, placement certificates, and structured minimum-rank bounds. Quadratic-field traces, certified dyadic rounding, and number-field approximation remain exploratory.
 

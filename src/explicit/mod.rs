@@ -4,6 +4,7 @@
 //! materialization is opt-in. This module does not define spectral costs for
 //! general explicit tensors.
 
+pub mod big_rational_linear;
 pub mod big_rational_tensor;
 pub mod congruent_rank;
 pub mod exterior;
