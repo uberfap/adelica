@@ -1,5 +1,64 @@
 # Changelog
 
+## 0.14.0 — 2026-12-23
+
+Promote the verified `0.14.0-rc.1` unchanged in source, tests and runnable
+examples. The candidate passed the trusted Linux/Windows release workflow
+([run 51414391902](https://github.com/uberfap/tensor-geometry/actions/runs/51414391902))
+and fresh registry installations on both platforms. Its official
+[crate archive](https://crates.io/crates/tensor-geometry/0.14.0-rc.1)
+contains 273 files, with all 266 source/test/example paths independently
+verified byte-for-byte against commit
+`de9b3a417c5d0bc6d53c31365faf3c510b12ec90`. Rust 1.85 support, zero
+production dependencies and no unsafe Rust remain unchanged.
+
+### Added
+
+- **Fixed-width rational tensor execution (#250).** Checked dense and
+  sparse tensor storage accepts reduced `LinearValue` coefficients. Pair
+  contraction, labeled networks and restricted explicit-output einsum retain
+  exact fractions, and sparse joins omit zero sums without allocating dense
+  arrays. Intermediate overflow returns an error without approximation.
+- **Bounded arbitrary-precision rational scalars and dense contraction
+  (#252).** Reduced signed BigInt numerators, positive denominators,
+  canonical decimal construction/formatting, checked exact arithmetic,
+  reciprocal and continued-fraction comparisons. Dense tensor contraction
+  and explicit fixed-width lifting share a caller-owned integer budget.
+- **Sparse and network-wide arbitrary-precision rational execution (#254).**
+  Checked sparse storage, permutation, explicit dense/sparse conversion,
+  non-densifying pair contraction, labeled networks and restricted
+  explicit-output einsum. Canceled zeros are omitted; deterministic
+  accumulation and all-input limb admission include unmatched entries.
+  Report actual products and separate metadata and integer-arithmetic usage.
+- **Rectangular arbitrary-precision rational systems (#256).** Exact
+  coefficient rank and pivot columns with a complete affine solution
+  (particular vector and canonical nullspace basis) or a contradiction row.
+  Verify invertible elementary row operations against the trusted matrix
+  and right-hand side; independently inspect the coefficient reduced form.
+- **Arbitrary-precision square determinants and optional inverses (#258).**
+  Exact signed determinant, coefficient rank and singularity. Replay row
+  operation determinant factors and apply the tape to the identity only
+  when a nonsingular inverse is requested. Independently verify external
+  inverse entries by exact multiplication without a dense product buffer.
+
+### Verification and scope
+
+- Independent Fraction oracles include wide rational scalar and tensor
+  cases, minors and Cramer's rule for rectangular systems, and Leibniz
+  determinants and cofactors for square matrices. Runnable examples verify
+  tensor multiply-back, cancellations, rank and both inverse identities.
+  Adversarial tapes, shape, limb, work and byte boundaries are tested.
+- All new paths are opt-in. The existing signed, fixed-width rational and
+  prime-field dispatch and certificate text formats are unchanged. New
+  arbitrary-precision row-operation certificates are in-memory replay,
+  not a new interchange format. Network operands use the same coefficient
+  representation and storage kind; sparse numeric execution is not a
+  guarantee of a globally optimal or executable sparse plan.
+- Intermediate coefficients and cumulative budgets may prevent completion
+  even when the exact final result would fit. No implicit widening,
+  mixed-storage execution, general sparse or fraction-free elimination
+  (#259 is deferred), or new geometric claim is included.
+
 ## 0.14.0-rc.1 — 2026-12-23
 
 Release candidate for five merged features connecting exact rational
