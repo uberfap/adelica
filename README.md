@@ -1,8 +1,13 @@
 # tensor-geometry
 
-[![crates.io](https://img.shields.io/crates/v/tensor-geometry?color=black)](https://crates.io/crates/tensor-geometry)
-[![CI](https://github.com/uberfap/tensor-geometry/actions/workflows/ci.yml/badge.svg)](https://github.com/uberfap/tensor-geometry/actions/workflows/ci.yml)
-[![License MIT](https://img.shields.io/badge/license-MIT-black)](https://github.com/uberfap/tensor-geometry/blob/main/LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/uberfap/tensor-geometry?style=flat-square&logo=github&label=Stars)](https://github.com/uberfap/tensor-geometry)
+[![Latest stable release](https://img.shields.io/github/v/release/uberfap/tensor-geometry?sort=semver&style=flat-square&logo=github&label=Release)](https://github.com/uberfap/tensor-geometry/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0066ee?style=flat-square)](LICENSE)
+[![Rust checks](https://img.shields.io/github/actions/workflow/status/uberfap/tensor-geometry/ci.yml?branch=main&style=flat-square&label=Rust%20checks)](https://github.com/uberfap/tensor-geometry/actions/workflows/ci.yml)
+
+[![tensor-geometry on crates.io](https://img.shields.io/crates/v/tensor-geometry?style=flat-square&logo=rust&label=tensor-geometry)](https://crates.io/crates/tensor-geometry)
+[![Crate downloads](https://img.shields.io/crates/d/tensor-geometry?style=flat-square&label=Downloads)](https://crates.io/crates/tensor-geometry)
+[![Rust API](https://img.shields.io/docsrs/tensor-geometry?style=flat-square&label=Rust%20API)](https://docs.rs/tensor-geometry)
 
 **Exact tensor and linear algebra, planar cut analysis, and placement certificates in Rust**
 
