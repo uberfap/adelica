@@ -26,8 +26,10 @@ does not require potentially much larger cross products. Negative values
 reverse the comparison of their magnitudes.
 
 All integer arithmetic, limb copies, and conversion scratch consume a
-caller-owned `BigIntBudget`. Every checked rational call charges at least one
-logical work unit, even for zero or an immediate identity. Each operand
+caller-owned `BigIntBudget`. Once scalar admission begins, a checked call
+charges at least one logical work unit, even for zero or an immediate
+identity. A failed delegated constructor can reject before reaching scalar
+admission. Each operand
 must fit the limb cap, including operands of a computation that would return
 zero. Integer intermediates also obey that cap; a valid fraction may
 still fail because its temporary products or sums exceed the specified
