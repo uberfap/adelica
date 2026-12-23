@@ -48,6 +48,35 @@ Requires Rust **1.85** or later. No production dependencies or unsafe Rust.
 The Cargo package is `tensor-geometry` and the Rust import is `tensor_geometry`.
 Versions published under the old name remain in the [adelica release archive].
 
+## Unreleased: exact rational tensor execution
+
+The development branch adds `RationalDenseTensor` and `RationalSparseTensor`,
+using the existing reduced `LinearValue` (signed i128 numerator and positive
+i128 denominator) from the rational solver and inverse API. Pair contractions,
+labeled networks and explicit-output einsum retain fractions exactly; sparse
+joins omit canceled zeros without densifying. Checked intermediate overflow
+returns an error even if a different evaluation order might fit.
+
+[Rational tensor guide](docs/rational-tensor-execution.md) ·
+[Runnable inverse and solver example](examples/rational_tensor_execution.rs)
+
+The following example is for the development source, not the published 0.13.0
+package:
+
+```rust
+use tensor_geometry::explicit::{Limits, LinearValue, rational_tensor::RationalDenseTensor};
+
+let q = |n, d| LinearValue::from_ratio(n, d).unwrap();
+let limits = Limits::default();
+let left = RationalDenseTensor::new(&[2], &[q(1, 2), q(1, 3)], limits).unwrap();
+let right = RationalDenseTensor::new(&[2], &[q(2, 3), q(1, 2)], limits).unwrap();
+let scalar = left.contract(&right, &[(0, 0)], limits).unwrap();
+assert_eq!(scalar.entries(), &[q(1, 2)]);
+```
+
+Fixed-width rational execution is not arbitrary-precision rational arithmetic;
+mixed storage and arbitrary-precision rational networks remain outside scope.
+
 ## New in 0.13.0: exact prime-field tensor execution
 
 Store, contract and replay finite-field tensors without converting residues
@@ -99,8 +128,8 @@ assert_eq!(sparse.multiplied_pairs, 2);
 Use dense or sparse labeled execution for checked greedy, supplied, or
 saved contraction orders. Restricted explicit-output einsum instead
 preserves the written output order. All operands must share the same
-field and storage kind. There is no rational tensor execution, mixed
-storage, or implicit coercion; repeated indices within one input,
+field and storage kind. The 0.13.0 stable release excludes rational tensor execution;
+these prime-field APIs do not support mixed storage or implicit coercion; repeated indices within one input,
 indices on more than two terms, and broadcasting are outside the einsum
 grammar. Sparse numeric joins do not densify, but the planner still
 requires representable dense-model shape and operation-count estimates.

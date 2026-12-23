@@ -60,9 +60,18 @@ and clean registry installs on Linux and Windows. Rational tensor execution,
 mixed fields or mixed storage, and changes to existing certificate formats
 are outside this milestone. See the [release checklist](https://github.com/uberfap/tensor-geometry/issues/246).
 
+## Next feature: fixed-width rational tensor execution (development)
+
+[Issue #249](https://github.com/uberfap/tensor-geometry/issues/249) tracks
+checked dense and sparse rational pair contraction, labeled networks and
+restricted explicit-output einsum using the solver's reduced `LinearValue`.
+The fixed-width coefficient kernel returns arithmetic errors for overflowing
+intermediates; general arbitrary-precision rational tensors remain future
+work. The published stable version remains 0.13.0.
+
 ## Later directions
 
-- **Arithmetic and tensor networks:** typed dense and sparse tensor entries and contraction over the rationals; multi-prime solve, inverse, and nullspace reconstruction with exact replay; bounded big-integer and fraction-free elimination; interchangeable certificates, projective and compound heights, and larger bounded tensor trains.
+- **Arithmetic and tensor networks:** arbitrary-precision rational tensor entries and contraction; multi-prime solve, inverse, and nullspace reconstruction with exact replay; bounded big-integer and fraction-free elimination; interchangeable certificates, projective and compound heights, and larger bounded tensor trains.
 - **Network algorithms and verification:** checked substitutions, wire-width and trace certificates, network interchange, and better contraction plans measured on reproducible workloads. Stable sorting plans, Beneš routing and replay, and Boolean circuit compilation to sparse trivalent networks belong in examples or an opt-in module, not the core defaults. Consider a separate crate only if requested; do not add dependencies or start a separate project by default.
 - **Geometry and spectral research (tentative 0.15.0):** rational distance constraints and finite metric obstruction certificates; independently audit each proposed four-point, CAT(0), six-point, or weighted wire-energy inequality and cite its exact hypotheses before certifying it. Passing a finite ordinary-pseudometric check does not establish modular realizability. Other directions include stronger certified planar cut integration, two-error bounds, placement certificates, and structured minimum-rank bounds. Quadratic-field traces, certified dyadic rounding, and number-field approximation remain exploratory.
 

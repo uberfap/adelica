@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Add checked fixed-width rational dense and sparse tensor storage, pair
+  contractions, labeled networks and explicit-output einsum using reduced
+  exact solver coefficients. Sparse joins omit zero sums and do not densify;
+  intermediate arithmetic overflow is reported without approximation.
+- Add an inverse/solver replay example, scaled-integer independent oracles,
+  and resource, malformed-axis, sparse-cancellation and overflow regressions.
+
 ## 0.13.0 — 2026-12-22
 
 Promote the verified candidate unchanged in source, tests and executable

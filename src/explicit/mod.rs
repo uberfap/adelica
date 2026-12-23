@@ -18,6 +18,7 @@ pub mod prime_tensor_train;
 mod rank;
 pub mod rank_certificate;
 mod rank_profile;
+pub mod rational_tensor;
 mod smith_normal_form;
 mod storage;
 
