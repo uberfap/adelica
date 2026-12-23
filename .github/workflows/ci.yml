@@ -129,11 +129,12 @@ jobs:
           cargo +1.85.0 test --locked --release --test smith_normal_form
           cargo +1.85.0 test --locked --release --lib smith_normal_form
           cargo +1.85.0 run --locked --release --example smith_normal_form
-      - name: Validate exact homology application on Rust 1.85
-        run: |
-          cargo +1.85.0 test --locked --release --example simplicial_homology
-          cargo +1.85.0 run --locked --release --example simplicial_homology -- --grid 8 --emit-entries > homology.tsv
-          python tools/homology_oracle.py homology.tsv
+      - name: Test exact homology application on Rust 1.85
+        run: cargo +1.85.0 test --locked --release --example simplicial_homology
+      - name: Export exact homology boundary evidence on Rust 1.85
+        run: cargo +1.85.0 run --locked --release --example simplicial_homology -- --grid 8 --emit-entries > homology.tsv
+      - name: Independently verify homology boundary evidence
+        run: python tools/homology_oracle.py homology.tsv
       - name: Validate modular reconstruction on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test modular_reconstruction
       - run: cargo +1.85.0 run --locked --release --example modular_reconstruction

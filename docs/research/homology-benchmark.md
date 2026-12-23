@@ -141,7 +141,8 @@ requested allocation bytes**. The Smith matrix admission bounds are 192 rows,
 Smith implementation still uses dense scratch. Matrix construction,
 composition and modular rank use the existing default explicit tensor limits;
 they are not included in the reduction/replay timings. Times are wall-clock
-microseconds per matrix operation, excluding benchmark setup and I/O; no
+microseconds for each full matrix reduction or replay call, excluding
+benchmark setup and I/O; no
 peak RSS or guarantees about success for larger complexes are implied.
 The displayed cases do not exhaust the limits. A typed budget failure is
 not an exact rank or homology answer. The example is deliberately small
