@@ -10,7 +10,9 @@ use crate::explicit::{
 };
 use crate::{
     bigint::BigIntBudget,
-    explicit::big_rational_tensor::{BigRationalDenseTensor, BigRationalTensorError},
+    explicit::big_rational_tensor::{
+        BigRationalDenseTensor, BigRationalSparseTensor, BigRationalTensorError,
+    },
 };
 use std::fmt;
 
@@ -797,10 +799,21 @@ impl BigRationalDenseTensor {
         limits: Limits,
         arithmetic: &mut BigIntBudget,
     ) -> Result<Self, BigRationalTensorError> {
-        let mut budget = Budget::new(limits);
+        self.contract_budgeted(right, pairs, &mut Budget::new(limits), arithmetic)
+    }
+
+    pub(crate) fn contract_budgeted(
+        &self,
+        right: &Self,
+        pairs: &[(usize, usize)],
+        budget: &mut Budget,
+        arithmetic: &mut BigIntBudget,
+    ) -> Result<Self, BigRationalTensorError> {
         budget.entries(self.entries.len())?;
         budget.entries(right.entries.len())?;
-        let plan = Plan::new(self.shape(), right.shape(), pairs, &mut budget)?;
+        let plan = Plan::new(self.shape(), right.shape(), pairs, budget)?;
+        self.admit_limbs_budgeted(budget, arithmetic)?;
+        right.admit_limbs_budgeted(budget, arithmetic)?;
         let volume = plan.shape.volume();
         let terms = volume
             .checked_mul(plan.shared_volume)
@@ -838,5 +851,129 @@ impl BigRationalDenseTensor {
             shape: plan.shape,
             entries,
         })
+    }
+}
+
+// Project a sparse operand without cloning any arbitrary-precision limbs.
+fn records_ref<'a, T>(
+    entries: &'a [(usize, T)],
+    input_order: usize,
+    layout: &Layout,
+    budget: &mut Budget,
+) -> Result<Vec<Record<&'a T>>, Error> {
+    let count = entries.len();
+    budget.entries(count)?;
+    budget.loop_work(count, input_order.saturating_add(1))?;
+    budget.sort_work(count)?;
+    let mut records = budget.reserve(count)?;
+    records.extend(entries.iter().map(|(linear, value)| Record {
+        shared: Axis::key(&layout.shared, *linear),
+        free: Axis::key(&layout.free, *linear),
+        value,
+    }));
+    records.sort_unstable_by_key(|entry| entry.shared);
+    Ok(records)
+}
+
+impl BigRationalSparseTensor {
+    /// Contract paired axes using exact products and deterministic summation
+    /// in ascending shared-coordinate order, without densifying the operands
+    /// or output. The matched-product cap applies even if terms cancel.
+    /// All stored input limbs must fit the current arithmetic cap, including
+    /// unmatched coefficients. Any failure returns no partial tensor.
+    pub fn contract(
+        &self,
+        right: &Self,
+        pairs: &[(usize, usize)],
+        limits: Limits,
+        arithmetic: &mut BigIntBudget,
+    ) -> Result<Self, BigRationalTensorError> {
+        self.contract_budgeted(right, pairs, &mut Budget::new(limits), arithmetic)
+            .map(|(tensor, _)| tensor)
+    }
+
+    pub(crate) fn contract_budgeted(
+        &self,
+        right: &Self,
+        pairs: &[(usize, usize)],
+        budget: &mut Budget,
+        arithmetic: &mut BigIntBudget,
+    ) -> Result<(Self, usize), BigRationalTensorError> {
+        budget.entries(self.entries.len())?;
+        budget.entries(right.entries.len())?;
+        let plan = Plan::new(self.shape(), right.shape(), pairs, budget)?;
+        self.admit_limbs_budgeted(budget, arithmetic)?;
+        right.admit_limbs_budgeted(budget, arithmetic)?;
+        if self.entries.is_empty() || right.entries.is_empty() {
+            return Ok((
+                Self {
+                    shape: plan.shape,
+                    entries: Vec::new(),
+                },
+                0,
+            ));
+        }
+
+        let left = records_ref(
+            self.entries(),
+            self.shape().extents().len(),
+            &plan.left,
+            budget,
+        )?;
+        let right = records_ref(
+            right.entries(),
+            right.shape().extents().len(),
+            &plan.right,
+            budget,
+        )?;
+        let count = checked_join_count(&left, &right, budget)?;
+        budget.sort_work(count)?;
+        budget.loop_work(count, 7)?;
+        let mut products = budget.reserve(count)?;
+        for (l, r) in Joins::new(&left, &right) {
+            for a in l {
+                for b in r {
+                    products.push((
+                        a.free * plan.right_free_volume + b.free,
+                        a.shared,
+                        Some(a.value.checked_mul(b.value, arithmetic)?),
+                    ));
+                }
+            }
+        }
+        // The (output, shared) pair uniquely identifies a joined product.
+        // Consume grouped terms without cloning any limb buffers, retaining
+        // only nonzero sums in an already-consumed prefix.
+        products.sort_unstable_by_key(|x| (x.0, x.1));
+        let mut at = 0;
+        let mut kept = 0;
+        while at < products.len() {
+            let offset = products[at].0;
+            let mut sum = products[at].2.take().expect("unconsumed matched product");
+            at += 1;
+            while at < products.len() && products[at].0 == offset {
+                let term = products[at].2.take().expect("unconsumed matched product");
+                sum = sum.checked_add(&term, arithmetic)?;
+                at += 1;
+            }
+            if !sum.is_zero() {
+                products[kept] = (offset, 0, Some(sum));
+                kept += 1;
+            }
+        }
+        let mut entries = budget.reserve(kept)?;
+        entries.extend(
+            products
+                .into_iter()
+                .take(kept)
+                .map(|(offset, _, value)| (offset, value.expect("retained nonzero sum"))),
+        );
+        Ok((
+            Self {
+                shape: plan.shape,
+                entries,
+            },
+            count,
+        ))
     }
 }

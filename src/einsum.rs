@@ -4,6 +4,7 @@
 //! a scalar. The output must follow an explicit arrow, list every open label
 //! exactly once, and contain no summed labels.
 
+mod big_rational;
 mod prime;
 mod rational;
 
@@ -12,10 +13,10 @@ use std::{fmt, mem::size_of};
 use crate::{
     explicit::{DenseTensor, Error as TensorError, ExecutionBudget, Resource, SparseTensor},
     network_execute::{
-        DenseNetworkError, DenseNetworkExecution, DenseNetworkLimits, DenseNetworkOrder,
-        LabeledDenseTensor, LabeledSparseTensor, PrimeNetworkError, RationalNetworkError,
-        SparseNetworkError, SparseNetworkExecution, SparseNetworkLimits, SparseNetworkOrder,
-        execute_dense_network, execute_sparse_network,
+        BigRationalNetworkError, DenseNetworkError, DenseNetworkExecution, DenseNetworkLimits,
+        DenseNetworkOrder, LabeledDenseTensor, LabeledSparseTensor, PrimeNetworkError,
+        RationalNetworkError, SparseNetworkError, SparseNetworkExecution, SparseNetworkLimits,
+        SparseNetworkOrder, execute_dense_network, execute_sparse_network,
     },
     network_plan::{
         NetworkIndex, NetworkPlan, NetworkPlanError, NetworkPlanLimits, NetworkWorkStage,
@@ -123,6 +124,7 @@ pub enum EinsumError {
     SparseExecution(SparseNetworkError),
     PrimeExecution(PrimeNetworkError),
     RationalExecution(RationalNetworkError),
+    BigRationalExecution(BigRationalNetworkError),
 }
 
 impl From<TensorError> for EinsumError {
@@ -161,6 +163,12 @@ impl From<RationalNetworkError> for EinsumError {
     }
 }
 
+impl From<BigRationalNetworkError> for EinsumError {
+    fn from(error: BigRationalNetworkError) -> Self {
+        Self::BigRationalExecution(error)
+    }
+}
+
 impl fmt::Display for EinsumError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -170,6 +178,9 @@ impl fmt::Display for EinsumError {
             Self::SparseExecution(error) => write!(f, "einsum sparse execution: {error}"),
             Self::PrimeExecution(error) => write!(f, "einsum prime-field execution: {error}"),
             Self::RationalExecution(error) => write!(f, "einsum rational execution: {error}"),
+            Self::BigRationalExecution(error) => {
+                write!(f, "einsum arbitrary-precision rational execution: {error}")
+            }
             _ => write!(f, "einsum: {self:?}"),
         }
     }
@@ -184,6 +195,7 @@ impl std::error::Error for EinsumError {
             Self::SparseExecution(error) => Some(error),
             Self::PrimeExecution(error) => Some(error),
             Self::RationalExecution(error) => Some(error),
+            Self::BigRationalExecution(error) => Some(error),
             _ => None,
         }
     }

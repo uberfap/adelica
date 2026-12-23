@@ -5,9 +5,15 @@
 //! their storage. Every materialized intermediate coefficient must fit
 //! `i64`, even when another order would give a representable result.
 
+mod big_rational;
 mod prime;
 mod rational;
 mod sparse;
+
+pub use big_rational::{
+    BigRationalNetworkError, BigRationalNetworkExecution, LabeledBigRationalTensor,
+    execute_big_rational_dense_network, execute_big_rational_sparse_network,
+};
 
 pub use prime::{
     LabeledPrimeTensor, PrimeNetworkError, PrimeNetworkExecution, execute_prime_dense_network,
