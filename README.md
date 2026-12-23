@@ -78,7 +78,7 @@ The fixed-width APIs remain exact-or-error; they do not automatically
 switch to arbitrary-precision arithmetic. See the separate scalar and dense
 pair-contraction API below.
 
-## Unreleased: arbitrary-precision rational scalars and dense contraction
+## Unreleased: arbitrary-precision rational scalars and tensor networks
 
 The checked `BigRational` type stores a reduced signed `BigInt` numerator
 and positive denominator. Construct and format canonical decimal parts,
@@ -86,15 +86,18 @@ then add, subtract, multiply, divide or compare exactly with one shared
 integer budget. Cross-cancellation reduces intermediate growth; numeric
 ordering uses continued fractions without cross products.
 
-`BigRationalDenseTensor` supports checked dense pair contraction over these
-fractions and explicit conversion from fixed-width rational tensors. Tensor
-metadata/buffer limits and scalar arithmetic limits are separate. An
-exhausted limb, work or byte allowance returns an error, never a partial or
-approximate result. Arbitrary-precision sparse/network execution and
-general rational elimination remain future work.
+`BigRationalDenseTensor` and `BigRationalSparseTensor` support checked pair
+contraction, exact fixed-width rational lifting, axis permutation, dense/sparse
+conversion and labeled network or explicit-output einsum execution. Sparse
+joins use only matching stored coordinates and omit canceled coefficients,
+without allocating ambient dense arrays. The metadata/buffer limits and
+caller-shared integer arithmetic limits remain separate. An exhausted
+limb, work or byte allowance returns an error, never a partial or approximate
+result. General rational elimination and mixed storage remain future work.
 
 [Arbitrary-precision rational guide](https://github.com/uberfap/tensor-geometry/blob/main/docs/big-rational-tensor.md) ·
-[Runnable example](https://github.com/uberfap/tensor-geometry/blob/main/examples/big_rational_tensor.rs)
+[Dense example](https://github.com/uberfap/tensor-geometry/blob/main/examples/big_rational_tensor.rs) ·
+[Sparse network example](https://github.com/uberfap/tensor-geometry/blob/main/examples/big_rational_network.rs)
 
 This development-source example multiplies a rational coefficient wider than
 i128 without narrowing:
@@ -112,6 +115,32 @@ let left = BigRationalDenseTensor::new(&[], &[a], limits, budget).unwrap();
 let right = BigRationalDenseTensor::new(&[], &[three], limits, budget).unwrap();
 let result = left.contract(&right, &[], limits, budget).unwrap();
 assert_eq!(result.get(&[]).unwrap().to_decimal_parts(budget).unwrap(), (wide.into(), "1".into()));
+```
+
+A sparse network can cancel very wide coefficients without materializing
+either dense operand. Here both stored terms contribute and the exact scalar
+zero is represented without a stored entry:
+
+```rust
+use tensor_geometry::{big_rational::BigRational, bigint::{BigIntBudget, BigIntLimits},
+    explicit::{Limits, big_rational_tensor::BigRationalSparseTensor},
+    einsum::{EinsumNetwork, EinsumParseLimits},
+    network_execute::{SparseNetworkLimits, SparseNetworkOrder}};
+
+let budget = &mut BigIntBudget::new(BigIntLimits::default());
+let limits = Limits::default();
+let wide = BigRational::parse_decimal_parts("340282366920938463463374607431768211456", "3", budget).unwrap();
+let negative = wide.checked_clone(budget).unwrap().into_negated();
+let a = BigRationalSparseTensor::new(&[2], &[([0], wide), ([1], negative)], limits, budget).unwrap();
+let c = BigRationalSparseTensor::new(&[2], &[
+    ([0], BigRational::from_i128(3, 1, budget).unwrap()),
+    ([1], BigRational::from_i128(3, 1, budget).unwrap()),
+], limits, budget).unwrap();
+let notation = EinsumNetwork::parse("i,i->", &[&[2], &[2]], EinsumParseLimits::default()).unwrap();
+let result = notation.execute_big_rational_sparse(&[&a, &c], SparseNetworkOrder::Greedy,
+    SparseNetworkLimits::default(), budget).unwrap();
+assert!(result.tensor.get(&[]).unwrap().is_none());
+assert_eq!(result.multiplied_pairs, 2);
 ```
 
 ## New in 0.13.0: exact prime-field tensor execution

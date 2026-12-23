@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- Add checked sparse arbitrary-precision rational storage, explicit
+  dense/sparse conversion and axis permutation (all limb copies budgeted).
+  Sparse contraction preflights actual matched-product buffers, never
+  densifies, and deterministically accumulates and omits canceled zeros.
+- Execute dense and sparse arbitrary-precision rational labeled networks
+  and restricted explicit-output einsum through existing verified plans.
+  Separate cumulative metadata and integer-arithmetic usage; report actual
+  product counts and admit stored input limbs even for unmatched values.
+- Add independent wide Fraction network fixtures and budget, plan replay,
+  implicit zero, and non-densifying ambient-shape regressions.
+
 - Add bounded arbitrary-precision reduced rational scalars on the existing
   checked integer substrate, with signed construction, canonical decimal
   parts, cross-cancelled exact arithmetic, reciprocal, and continued-fraction

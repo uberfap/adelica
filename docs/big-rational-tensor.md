@@ -1,4 +1,4 @@
-# Bounded arbitrary-precision rational arithmetic and dense contraction
+# Bounded arbitrary-precision rational arithmetic and tensor execution
 
 The existing fixed-width `LinearValue` and rational dense/sparse network APIs
 remain unchanged. Use [BigRational](../src/big_rational.rs) when inputs or
@@ -62,24 +62,78 @@ confused with peak resident memory, and borrowed inputs do not count as
 new allocations. Shape/entry admission happens before multiplying;
 arithmetic limits are enforced during evaluation. A failure returns no
 tensor. The error distinguishes metadata/storage, contraction validation
-and integer arithmetic. General arbitrary-precision sparse execution,
-network/einsum execution, mixed coefficient storage, and rational
-elimination are not part of this feature.
+and integer arithmetic.
+
+## Sparse storage and non-densifying contraction
+
+`BigRationalSparseTensor` accepts arbitrary-order nonzero coordinate entries
+and rejects duplicates, invalid coordinates and explicit zero. Its
+canonical nonzero row-major offsets are sorted. The ambient volume must fit
+`usize`, including for sparse tensors, but is not allocated. For a checked
+coordinate, `get` returns a borrowed coefficient or `None` if it is the
+implicit rational zero; inspecting absence allocates no denominator.
+`from_fixed` lifts an existing fixed-width sparse rational tensor without
+densifying. Explicit `to_dense` allocates all coefficients, including zeros;
+`to_sparse` omits zeros. Axis permutations copy each retained coefficient
+once using the arithmetic budget, and tensor metadata limits cover
+temporary slots or sorted offsets.
+
+Sparse pair contractions project stored offsets to shared and free
+coordinate keys, match only compatible keys, preflight the actual count of
+joined products, and allocate a temporary buffer of that many coefficient
+headers. All stored input limbs are admitted, even if an entry has no
+match or the other operand is empty. This cheap metadata scan consumes
+tensor work, not integer arithmetic. Grouped sums consume products in the
+same shared-coordinate order as the dense loop; no limb copies are required
+to move products into output. Exact zero sums are omitted. Buffers for
+stored inputs, matched products and result coefficients obey the entry cap
+even if a large join subsequently cancels. An empty result still has the
+correct ambient shape.
+
+## Labeled networks and explicit-output einsum
+
+`execute_big_rational_dense_network` and
+`execute_big_rational_sparse_network` reuse the existing checked pairwise
+label planner. Choose greedy, a supplied schedule, or replay a saved plan.
+`EinsumNetwork::execute_big_rational_dense` and
+`EinsumNetwork::execute_big_rational_sparse` retain the existing restricted
+explicit-output grammar and written output ordering. All operands within
+one call must use the same storage kind. Sparse numeric joins do not
+densify, but the planner still uses dense-model shape and operation-count
+estimates and each ambient output must fit row-major offsets.
+
+Metadata/work/byte budgets are cumulative across binding, planning
+bookkeeping, all contractions and final permutation. The planner has its
+separate planning limit; dense plans preflight scalar operation counts.
+The caller-owned integer budget covers all limb allocations and operations
+across the entire network, including coefficient copies for a final
+permutation or singleton network. The returned counters
+`execution_work` and `requested_bytes` describe tensor execution,
+`arithmetic_work` and `arithmetic_requested_bytes` describe integer
+budget deltas for this call, and `multiplied_pairs` reports actual products
+(including canceled products). A failed call does not refund arithmetic
+charges or return a partial result. Mixed storage and general rational
+elimination are not implemented.
 
 ```sh
 cargo run --locked --example big_rational_tensor
+cargo run --locked --example big_rational_network
 ```
 
-The example first checks an exact 2^200 intermediate, then cancels two
+The dense example first checks an exact 2^200 intermediate, then cancels two
 opposite wide terms in a dense dot product to give 1/2. No narrowing,
-floating-point conversion or alternative field is used.
+floating-point conversion or alternative field is used. The network example
+checks exact wide cancellation in a three-operand sparse chain and dense
+replay, preserving the written output order.
 
 ```sh
 python tools/big_rational_oracle.py --check
-cargo test --locked --test big_rational
+python tools/big_rational_network_oracle.py --check
+cargo test --locked --test big_rational --test big_rational_network
 ```
 
 The versioned fixtures come independently from Python standard-library
 `fractions.Fraction`, with signed/nonreduced inputs, wide shared factors,
-long continued fractions, zero divisors and dense matrix products. Both
+long continued fractions, zero divisors, dense/sparse matrix products, and
+wide three-operand networks checked in two different schedules. Both
 toolchains run them in hosted Linux/Windows CI.
