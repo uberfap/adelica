@@ -29,6 +29,7 @@ jobs:
       - run: cargo +stable test --workspace --locked
       - run: cargo +stable test --workspace --locked --release
       - run: cargo +stable test --locked --example simplicial_homology
+      - run: cargo +stable test --locked --example lattice_partition
       - run: cargo +stable doc --workspace --locked --no-deps
       - run: python tools/independent_numeric_oracles.py --check
       - run: python tools/alpha2_decimal_oracle.py --check
@@ -135,6 +136,12 @@ jobs:
         run: cargo +1.85.0 run --locked --release --example simplicial_homology -- --grid 8 --emit-entries > homology.tsv
       - name: Independently verify homology boundary evidence
         run: python tools/homology_oracle.py homology.tsv
+      - name: Test exact lattice partition functions on Rust 1.85
+        run: cargo +1.85.0 test --locked --release --example lattice_partition
+      - name: Export lattice partition evidence on Rust 1.85
+        run: cargo +1.85.0 run --locked --release --example lattice_partition > partition.tsv
+      - name: Independently verify lattice partition functions
+        run: python tools/lattice_partition_oracle.py partition.tsv
       - name: Validate modular reconstruction on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test modular_reconstruction
       - run: cargo +1.85.0 run --locked --release --example modular_reconstruction

@@ -1101,7 +1101,7 @@ see [Contributing] and the [issue tracker].
 To migrate an older adelica project, update the Cargo package name to
 `tensor-geometry` and Rust imports from `adelica::` to `tensor_geometry::`.
 
-## Development case study: exact homology
+## Development case studies
 
 The [reproducible integral homology and torsion application](https://github.com/uberfap/tensor-geometry/blob/main/docs/research/homology-benchmark.md)
 combines the existing sparse contraction, Smith normal form, independent
@@ -1111,6 +1111,14 @@ an independent standard-library oracle. Run
 `cargo run --locked --release --example simplicial_homology` from the
 development source checkout; this example is not in the published 0.14.0
 archive.
+
+The [lattice partition function benchmark](https://github.com/uberfap/tensor-geometry/blob/main/docs/research/lattice-partition-benchmark.md)
+computes exact graph-coloring counts and weighted spin sums using the
+existing sparse tensor networks, compares three contraction orders, and
+reconstructs a wider-than-i64 result from validated prime fields. An
+independent row-transfer oracle and direct wide-rational network confirm
+the count. Run `cargo run --locked --release --example lattice_partition`
+from the development checkout.
 
 ## Mathematical references
 
