@@ -9,6 +9,10 @@
   independently verify emitted boundary matrices with exact rational and
   modular arithmetic and signed simplicial incidence checks (#264).
   No new production API.
+- Add an exact lattice partition function application and independent
+  row-transfer oracle, reproducible three-order sparse network comparison,
+  and a wide weighted spin sum verified by CRT and arbitrary-precision
+  rational execution (#266). No core algorithm or dependency changes.
 
 ## 0.14.0 — 2026-12-23
 
