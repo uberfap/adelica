@@ -94,6 +94,18 @@ pub enum SparsityAwarePlanningError {
         entries: u128,
     },
     SupportCountOverflow,
+    /// An original input already exceeds the caller's ambient shape cap.
+    InputShapeCap {
+        tensor: usize,
+        entries: u128,
+        limit: u128,
+    },
+    /// A greedy step had no admissible representable pair within the cap.
+    /// This does not prove that no complete schedule can fit the cap.
+    ShapeCapExhausted {
+        step: usize,
+        limit: u128,
+    },
 }
 
 impl From<NetworkPlanError> for SparsityAwarePlanningError {
@@ -201,6 +213,7 @@ impl SupportSearch {
         inputs: &[LabeledSparseTensor<'_>],
         pair: NetworkPair,
         shares_label: bool,
+        private_axis_volumes: Option<(u128, u128)>,
         budget: &mut ExecutionBudget,
     ) -> Result<SparseJoinProductEstimate, SparsityAwarePlanningError> {
         let left_count = self.support_bounds[pair.left];
@@ -212,7 +225,20 @@ impl SupportSearch {
         };
         let original_count = inputs.len();
         if pair.left >= original_count || pair.right >= original_count {
-            return Ok(SparseJoinProductEstimate::UpperBound(upper()?));
+            let count = if let Some((left_private, right_private)) = private_axis_volumes {
+                // For a stored entry, fixing its shared coordinates leaves
+                // only the other operand's private coordinates to vary.
+                // The true count fits the admitted dense multiplication
+                // count. A saturated L*R is still an upper bound; both
+                // private-axis products fit that dense count (see choose).
+                left_count
+                    .saturating_mul(right_count)
+                    .min(left_count.saturating_mul(right_private))
+                    .min(right_count.saturating_mul(left_private))
+            } else {
+                upper()?
+            };
+            return Ok(SparseJoinProductEstimate::UpperBound(count));
         }
         if !shares_label || left_count == 0 || right_count == 0 {
             return Ok(SparseJoinProductEstimate::ExactInputCount(upper()?));
@@ -335,12 +361,14 @@ fn choose(
     search: &mut SupportSearch,
     inputs: &[LabeledSparseTensor<'_>],
     step: usize,
-    result_id: usize,
+    shape_cap: Option<u128>,
     topology_work: &mut Work,
     budget: &mut ExecutionBudget,
 ) -> Result<Candidate, SparsityAwarePlanningError> {
+    let result_id = inputs.len() + step;
     let mut best: Option<Candidate> = None;
     let mut unavailable = None;
+    let mut capped = false;
     for (&left, a) in &network.live {
         for (&right, b) in network.live.range((Excluded(left), Unbounded)) {
             topology_work.pair(a, b, NetworkWorkStage::ProbeCandidates)?;
@@ -360,7 +388,14 @@ fn choose(
                 });
                 continue;
             }
-            let joined_products = search.join_estimate(inputs, pair, shares_label, budget)?;
+            if shape_cap.is_some_and(|limit| next.output_entries > limit) {
+                capped = true;
+                continue;
+            }
+            let private_axis_volumes =
+                shape_cap.map(|_| (a.entries / summed_entries, b.entries / summed_entries));
+            let joined_products =
+                search.join_estimate(inputs, pair, shares_label, private_axis_volumes, budget)?;
             let output_support_upper_bound = joined_products.upper_bound().min(next.output_entries);
             let candidate = Candidate {
                 step: next,
@@ -379,7 +414,16 @@ fn choose(
             }
         }
     }
-    best.ok_or_else(|| unavailable.expect("at least one live pair"))
+    if let Some(best) = best {
+        return Ok(best);
+    }
+    if capped {
+        return Err(SparsityAwarePlanningError::ShapeCapExhausted {
+            step,
+            limit: shape_cap.expect("a cap rejected a candidate"),
+        });
+    }
+    Err(unavailable.expect("at least one live pair"))
 }
 
 /// Propose a checked contraction order guided by sparse input supports.
@@ -404,6 +448,47 @@ pub fn plan_sparsity_aware_network(
     indices: &[NetworkIndex],
     inputs: &[LabeledSparseTensor<'_>],
     limits: SparsityAwarePlanningLimits,
+) -> Result<SparsityAwareNetworkPlan, SparsityAwarePlanningError> {
+    run(indices, inputs, limits, None)
+}
+
+/// Propose a sparse support-guided order with an explicit cap on the ambient
+/// Cartesian volume of every input, intermediate and output tensor.
+///
+/// This alternative keeps exact counts for joins of original inputs. For an
+/// intermediate join, with support bounds `L, R` and private-axis volumes
+/// `a, b` (excluding every shared axis), it uses
+/// `min(L*R, L*b, R*a)`. Each stored entry has at most one matching entry per
+/// choice of the other operand's private coordinates. This is a safe upper
+/// bound even when coefficients cancel. It is also no larger than the dense
+/// multiplication count because support bounds are at most ambient volumes.
+/// The result support is bounded by the join count and output volume.
+///
+/// The greedy score otherwise matches [plan_sparsity_aware_network].
+/// Unrepresentable shapes and candidates above the cap are skipped. The
+/// algorithm does not backtrack: reaching the cap can fail even when a
+/// different full schedule exists. Pass `u128::MAX` to use the tighter
+/// estimates alone without an additional ambient cap. No silent fallback is performed.
+/// A cap is not a bound on resident memory, joined products or execution
+/// work; a planned schedule still needs ordinary execution admission.
+///
+/// # Errors
+/// Returns typed topology, binding, shape-cap, resource or overflow errors.
+/// No partial plan is returned.
+pub fn plan_sparsity_aware_network_with_shape_cap(
+    indices: &[NetworkIndex],
+    inputs: &[LabeledSparseTensor<'_>],
+    max_peak_tensor_entries: u128,
+    limits: SparsityAwarePlanningLimits,
+) -> Result<SparsityAwareNetworkPlan, SparsityAwarePlanningError> {
+    run(indices, inputs, limits, Some(max_peak_tensor_entries))
+}
+
+fn run(
+    indices: &[NetworkIndex],
+    inputs: &[LabeledSparseTensor<'_>],
+    limits: SparsityAwarePlanningLimits,
+    shape_cap: Option<u128>,
 ) -> Result<SparsityAwareNetworkPlan, SparsityAwarePlanningError> {
     let count = inputs.len();
     if count > limits.topology.max_tensors {
@@ -434,6 +519,18 @@ pub fn plan_sparsity_aware_network(
     };
     let mut network = Network::prepare(indices, &labels, limits.topology, &mut topology_work)?;
     let mut search = SupportSearch::new(inputs, &network, &mut budget)?;
+    if let Some(limit) = shape_cap {
+        budget.work(count)?;
+        for (&tensor, shape) in &network.live {
+            if shape.entries > limit {
+                return Err(SparsityAwarePlanningError::InputShapeCap {
+                    tensor,
+                    entries: shape.entries,
+                    limit,
+                });
+            }
+        }
+    }
     let mut steps = budget.reserve(count - 1)?;
     let mut support_estimates = budget.reserve(count - 1)?;
     for step in 0..count - 1 {
@@ -442,7 +539,7 @@ pub fn plan_sparsity_aware_network(
             &mut search,
             inputs,
             step,
-            count + step,
+            shape_cap,
             &mut topology_work,
             &mut budget,
         )?;

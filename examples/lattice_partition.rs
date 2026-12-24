@@ -16,7 +16,8 @@ use tensor_geometry::{
     },
     network_plan::{
         NetworkIndex, NetworkPair, NetworkPlan, NetworkPlanLimits, SparsityAwarePlanningLimits,
-        plan_sparsity_aware_network, plan_tensor_network, replay_tensor_network,
+        plan_sparsity_aware_network, plan_sparsity_aware_network_with_shape_cap,
+        plan_tensor_network, replay_tensor_network,
     },
 };
 
@@ -328,17 +329,51 @@ fn signed_sum(
     ))
 }
 
-fn run_signed(trial: usize, fixture: Fixture) -> Result<()> {
+fn run_signed(trial: usize, fixture: Fixture, compare: bool) -> Result<()> {
     let lattice = Lattice::new(fixture)?;
     // Always require the explicit strip schedule to succeed. Report (rather
     // than silently substituting for) a heuristic that hits a resource limit.
-    for route in ["strip", "dimension", "support"] {
+    let routes: &[&str] = if compare {
+        &[
+            "strip",
+            "dimension",
+            "support",
+            "private_axes",
+            "shape_capped",
+        ]
+    } else {
+        &["strip", "dimension", "support"]
+    };
+    for &route in routes {
         let start = Instant::now();
         let plan: Result<NetworkPlan> = match route {
             "strip" => lattice.strip_plan(),
             "dimension" => {
                 plan_tensor_network(&lattice.indices, &lattice.axes(), TOPOLOGY).map_err(Into::into)
             }
+            "private_axes" | "shape_capped" => (|| {
+                // In the capped route, include the baseline shape planning
+                // cost in the recorded planning time. The cap is not a
+                // guess about sparse storage or execution work.
+                let cap = if route == "shape_capped" {
+                    plan_tensor_network(&lattice.indices, &lattice.axes(), TOPOLOGY)?
+                        .cost
+                        .peak_tensor_entries
+                } else {
+                    u128::MAX
+                };
+                let report = plan_sparsity_aware_network_with_shape_cap(
+                    &lattice.indices,
+                    &lattice.signed_inputs(),
+                    cap,
+                    SparsityAwarePlanningLimits {
+                        topology: TOPOLOGY,
+                        support: EXECUTION,
+                    },
+                )?;
+                assert!(report.plan.cost.peak_tensor_entries <= cap);
+                Ok(report.plan)
+            })(),
             _ => plan_sparsity_aware_network(
                 &lattice.indices,
                 &lattice.signed_inputs(),
@@ -541,15 +576,28 @@ fn run_wide(trial: usize) -> Result<()> {
 
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let repetitions = match args.next().as_deref() {
-        None => 1,
-        Some("--repeat") => args
-            .next()
-            .ok_or_else(|| io::Error::other("missing repetition count"))?
-            .parse::<usize>()?,
-        _ => return Err(io::Error::other("usage: lattice_partition [--repeat 1..=7]").into()),
-    };
-    if args.next().is_some() || !(1..=7).contains(&repetitions) {
+    let mut repetitions = None;
+    let mut compare = false;
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--repeat" if repetitions.is_none() => {
+                repetitions = Some(
+                    args.next()
+                        .ok_or_else(|| io::Error::other("missing repetition count"))?
+                        .parse::<usize>()?,
+                );
+            }
+            "--compare-shape-plans" if !compare => compare = true,
+            _ => {
+                return Err(io::Error::other(
+                    "usage: lattice_partition [--repeat 1..=7] [--compare-shape-plans]",
+                )
+                .into());
+            }
+        }
+    }
+    let repetitions = repetitions.unwrap_or(1);
+    if !(1..=7).contains(&repetitions) {
         return Err(io::Error::other("repeat count must be in 1..=7").into());
     }
     println!(
@@ -557,7 +605,7 @@ fn main() -> Result<()> {
     );
     for trial in 1..=repetitions {
         for fixture in SMALL {
-            run_signed(trial, fixture)?;
+            run_signed(trial, fixture, compare)?;
         }
         run_wide(trial)?;
     }
@@ -571,7 +619,62 @@ mod tests {
     #[test]
     fn small_known_partition_counts() {
         for fixture in SMALL {
-            run_signed(1, fixture).unwrap();
+            run_signed(1, fixture, false).unwrap();
+        }
+    }
+
+    #[test]
+    fn all_shape_comparison_routes_execute_or_report() {
+        for fixture in SMALL {
+            run_signed(1, fixture, true).unwrap();
+        }
+    }
+
+    #[test]
+    fn shape_cap_avoids_large_regression_and_can_exhaust_a_greedy_path() {
+        let limits = SparsityAwarePlanningLimits {
+            topology: TOPOLOGY,
+            support: EXECUTION,
+        };
+        for fixture in SMALL
+            .into_iter()
+            .filter(|f| f.name == "grid4x6" || f.name == "grid5x6")
+        {
+            let lattice = Lattice::new(fixture).unwrap();
+            let dimension =
+                plan_tensor_network(&lattice.indices, &lattice.axes(), TOPOLOGY).unwrap();
+            let cap = dimension.cost.peak_tensor_entries;
+            assert_eq!(
+                i128::from(signed_sum(&lattice, &dimension).unwrap().0),
+                fixture.expected
+            );
+            let result = plan_sparsity_aware_network_with_shape_cap(
+                &lattice.indices,
+                &lattice.signed_inputs(),
+                cap,
+                limits,
+            );
+            if fixture.name == "grid4x6" {
+                let report = result.unwrap();
+                assert!(report.plan.cost.peak_tensor_entries <= cap);
+                let (value, products, _, _) = signed_sum(&lattice, &report.plan).unwrap();
+                assert_eq!(i128::from(value), fixture.expected);
+                assert!(products < 10_000);
+            } else {
+                // There exists a full shape-feasible schedule (dimension),
+                // but this greedy support path is not a complete search.
+                // If the heuristic changes, permit a valid improved plan.
+                match result {
+                    Ok(report) => {
+                        assert!(report.plan.cost.peak_tensor_entries <= cap);
+                        assert_eq!(i128::from(signed_sum(&lattice, &report.plan).unwrap().0), fixture.expected);
+                    }
+                    Err(tensor_geometry::network_plan::SparsityAwarePlanningError::ShapeCapExhausted { limit, .. }) => {
+                        assert_eq!(limit, cap);
+                    }
+                    Err(error) => panic!("unexpected error: {error:?}"),
+                }
+            }
         }
     }
 
