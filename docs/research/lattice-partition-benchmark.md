@@ -154,7 +154,9 @@ fewer matched products than dimension-first; in the 4×6 grid it emits far
 more. The conservative intermediate support model may overestimate overlap
 or miss the best contraction structure; it does not promise optimality.
 This is a concrete workload for future planner evaluation, without changing
-production defaults.
+production defaults. See the [subsequent shape-capped planning comparison](sparse-shape-planning.md)
+for a tighter intermediate join bound, an explicit shape cap, a concrete
+greedy failure, and additional workload controls.
 
 ## Limits
 

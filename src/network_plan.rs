@@ -10,6 +10,7 @@ mod sparsity;
 pub use sparsity::{
     SparseJoinProductEstimate, SparsePlanStepEstimate, SparsityAwareNetworkPlan,
     SparsityAwarePlanningError, SparsityAwarePlanningLimits, plan_sparsity_aware_network,
+    plan_sparsity_aware_network_with_shape_cap,
 };
 
 use std::{

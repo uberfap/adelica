@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- Opt-in shape-capped sparse support planning with conservative private-axis
+  join bounds, typed greedy cap exhaustion, independent full-assignment
+  oracle tests and reproducible lattice comparison (#268). Existing planner
+  defaults and resource admission remain unchanged.
+
 ### Documentation and examples
 
 - Add a reproducible exact homology and torsion case study using the existing

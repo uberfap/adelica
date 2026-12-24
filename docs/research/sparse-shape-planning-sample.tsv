@@ -1,0 +1,281 @@
+# metric: trial fixture route output products work bytes dense_products dense_peak plan_us exec_us arithmetic_work arithmetic_bytes
+metric	1	isolated	strip	3	0	5	112	0	1	9	4	0	0
+metric	1	isolated	dimension	3	0	5	112	0	1	0	0	0	0
+metric	1	isolated	support	3	0	5	112	0	1	2	0	0	0
+metric	1	isolated	private_axes	3	0	5	112	0	1	0	0	0	0
+metric	1	isolated	shape_capped	3	0	5	112	0	1	0	0	0	0
+value	1	isolated	1	1	3	0	1	3
+metric	1	path	strip	24	27	869	4321	48	9	6	10	0	0
+metric	1	path	dimension	24	27	872	4321	48	9	5	8	0	0
+metric	1	path	support	24	30	948	4610	66	9	9	6	0	0
+metric	1	path	private_axes	24	27	872	4321	48	9	6	6	0	0
+metric	1	path	shape_capped	24	27	872	4321	48	9	9	4	0	0
+value	1	path	1	4	3	0	1	24
+metric	1	square	strip	18	75	2081	8324	171	9	2	9	0	0
+metric	1	square	dimension	18	57	1736	7388	171	9	5	7	0	0
+metric	1	square	support	18	57	1736	7388	171	9	8	6	0	0
+metric	1	square	private_axes	18	57	1736	7388	171	9	7	24	0	0
+metric	1	square	shape_capped	18	57	1736	7388	171	9	10	5	0	0
+value	1	square	2	2	3	0	1	18
+metric	1	grid3x4	strip	1122	1191	31962	93853	5274	81	34	79	0	0
+metric	1	grid3x4	dimension	1122	681	18503	58332	4428	81	126	56	0	0
+metric	1	grid3x4	support	1122	534	14770	49608	5184	243	146	45	0	0
+metric	1	grid3x4	private_axes	1122	546	14993	49575	5130	243	147	45	0	0
+metric	1	grid3x4	shape_capped	1122	690	18746	58911	4698	81	249	49	0	0
+value	1	grid3x4	3	4	3	0	1	1122
+metric	1	grid4x6	strip	379602	8643	255861	603487	44235	243	44	374	0	0
+metric	1	grid4x6	dimension	379602	2034	55427	160818	28485	243	853	149	0	0
+metric	1	grid4x6	support	379602	365850	13099595	16724571	3528603	177147	1038	26088	0	0
+metric	1	grid4x6	private_axes	379602	6330	166735	365156	138753	2187	1167	351	0	0
+metric	1	grid4x6	shape_capped	379602	2334	61455	172983	29727	243	1995	162	0	0
+value	1	grid4x6	4	6	3	0	1	379602
+metric	1	grid5x6	strip	6204438	32781	1055438	2195362	176670	729	41	1483	0	0
+metric	1	grid5x6	dimension	6204438	6222	160834	381454	92394	729	1665	444	0	0
+metric	1	grid5x6	support	6204438	52638	1486525	2391260	925830	6561	2201	2506	0	0
+metric	1	grid5x6	private_axes	6204438	11628	352368	687798	244458	2187	2764	592	0	0
+failure	1	grid5x6	shape_capped	planning	ShapeCapExhausted { step: 71, limit: 729 }
+value	1	grid5x6	5	6	3	0	1	6204438
+metric	1	weighted_small	strip	4387122	374	10870	38965	700	16	15	38	0	0
+metric	1	weighted_small	dimension	4387122	284	8755	33044	592	16	117	35	0	0
+metric	1	weighted_small	support	4387122	320	9577	34945	672	32	140	36	0	0
+metric	1	weighted_small	private_axes	4387122	328	9665	35274	784	32	235	39	0	0
+metric	1	weighted_small	shape_capped	4387122	328	9571	35103	624	16	243	33	0	0
+value	1	weighted_small	3	4	2	2	1	4387122
+metric	1	zero_interactions	strip	0	0	439	3004	52	4	3	6	0	0
+metric	1	zero_interactions	dimension	0	0	439	3004	52	4	6	5	0	0
+metric	1	zero_interactions	support	0	0	439	3004	52	4	7	25	0	0
+metric	1	zero_interactions	private_axes	0	0	439	3004	52	4	10	6	0	0
+metric	1	zero_interactions	shape_capped	0	0	439	3004	52	4	13	4	0	0
+value	1	zero_interactions	2	2	2	0	0	0
+failure	1	weighted_wide	signed_strip	execution	Contraction { step: 84, error: Storage(ArithmeticOverflow) }
+metric	1	weighted_wide	prime_strip	6561196149258531666	6438	177010	363486	13452	64	57	295	0	0
+residue	1	weighted_wide	18446744073709551557	6561196149258531666
+metric	1	weighted_wide	prime_strip	6561196149259896786	6438	177010	363486	13452	64	57	309	0	0
+residue	1	weighted_wide	18446744073709551533	6561196149259896786
+crt	1	weighted_wide	162259276829213363391578010288128	340282366920938460843936948965011886881	1049257364108748551093826
+metric	1	weighted_wide	wide_rational_strip	1049257364108748551093826	6438	195138	1029006	13452	64	57	4731	376024	609912
+value	1	weighted_wide	5	8	2	2	1	1049257364108748551093826
+metric	2	isolated	strip	3	0	5	112	0	1	0	1	0	0
+metric	2	isolated	dimension	3	0	5	112	0	1	0	0	0	0
+metric	2	isolated	support	3	0	5	112	0	1	0	0	0	0
+metric	2	isolated	private_axes	3	0	5	112	0	1	0	0	0	0
+metric	2	isolated	shape_capped	3	0	5	112	0	1	0	0	0	0
+value	2	isolated	1	1	3	0	1	3
+metric	2	path	strip	24	27	869	4321	48	9	3	19	0	0
+metric	2	path	dimension	24	27	872	4321	48	9	5	6	0	0
+metric	2	path	support	24	30	948	4610	66	9	7	6	0	0
+metric	2	path	private_axes	24	27	872	4321	48	9	6	5	0	0
+metric	2	path	shape_capped	24	27	872	4321	48	9	9	44	0	0
+value	2	path	1	4	3	0	1	24
+metric	2	square	strip	18	75	2081	8324	171	9	2	8	0	0
+metric	2	square	dimension	18	57	1736	7388	171	9	5	8	0	0
+metric	2	square	support	18	57	1736	7388	171	9	8	6	0	0
+metric	2	square	private_axes	18	57	1736	7388	171	9	7	6	0	0
+metric	2	square	shape_capped	18	57	1736	7388	171	9	10	5	0	0
+value	2	square	2	2	3	0	1	18
+metric	2	grid3x4	strip	1122	1191	31962	93853	5274	81	15	70	0	0
+metric	2	grid3x4	dimension	1122	681	18503	58332	4428	81	117	53	0	0
+metric	2	grid3x4	support	1122	534	14770	49608	5184	243	140	45	0	0
+metric	2	grid3x4	private_axes	1122	546	14993	49575	5130	243	145	44	0	0
+metric	2	grid3x4	shape_capped	1122	690	18746	58911	4698	81	263	50	0	0
+value	2	grid3x4	3	4	3	0	1	1122
+metric	2	grid4x6	strip	379602	8643	255861	603487	44235	243	32	442	0	0
+metric	2	grid4x6	dimension	379602	2034	55427	160818	28485	243	841	151	0	0
+metric	2	grid4x6	support	379602	365850	13099595	16724571	3528603	177147	1183	23742	0	0
+metric	2	grid4x6	private_axes	379602	6330	166735	365156	138753	2187	1146	345	0	0
+metric	2	grid4x6	shape_capped	379602	2334	61455	172983	29727	243	1846	174	0	0
+value	2	grid4x6	4	6	3	0	1	379602
+metric	2	grid5x6	strip	6204438	32781	1055438	2195362	176670	729	44	1619	0	0
+metric	2	grid5x6	dimension	6204438	6222	160834	381454	92394	729	1876	336	0	0
+metric	2	grid5x6	support	6204438	52638	1486525	2391260	925830	6561	2295	2368	0	0
+metric	2	grid5x6	private_axes	6204438	11628	352368	687798	244458	2187	2295	592	0	0
+failure	2	grid5x6	shape_capped	planning	ShapeCapExhausted { step: 71, limit: 729 }
+value	2	grid5x6	5	6	3	0	1	6204438
+metric	2	weighted_small	strip	4387122	374	10870	38965	700	16	14	38	0	0
+metric	2	weighted_small	dimension	4387122	284	8755	33044	592	16	118	35	0	0
+metric	2	weighted_small	support	4387122	320	9577	34945	672	32	139	36	0	0
+metric	2	weighted_small	private_axes	4387122	328	9665	35274	784	32	162	34	0	0
+metric	2	weighted_small	shape_capped	4387122	328	9571	35103	624	16	322	38	0	0
+value	2	weighted_small	3	4	2	2	1	4387122
+metric	2	zero_interactions	strip	0	0	439	3004	52	4	3	6	0	0
+metric	2	zero_interactions	dimension	0	0	439	3004	52	4	6	5	0	0
+metric	2	zero_interactions	support	0	0	439	3004	52	4	7	4	0	0
+metric	2	zero_interactions	private_axes	0	0	439	3004	52	4	6	4	0	0
+metric	2	zero_interactions	shape_capped	0	0	439	3004	52	4	9	4	0	0
+value	2	zero_interactions	2	2	2	0	0	0
+failure	2	weighted_wide	signed_strip	execution	Contraction { step: 84, error: Storage(ArithmeticOverflow) }
+metric	2	weighted_wide	prime_strip	6561196149258531666	6438	177010	363486	13452	64	58	335	0	0
+residue	2	weighted_wide	18446744073709551557	6561196149258531666
+metric	2	weighted_wide	prime_strip	6561196149259896786	6438	177010	363486	13452	64	58	290	0	0
+residue	2	weighted_wide	18446744073709551533	6561196149259896786
+crt	2	weighted_wide	162259276829213363391578010288128	340282366920938460843936948965011886881	1049257364108748551093826
+metric	2	weighted_wide	wide_rational_strip	1049257364108748551093826	6438	195138	1029006	13452	64	58	5132	376024	609912
+value	2	weighted_wide	5	8	2	2	1	1049257364108748551093826
+metric	3	isolated	strip	3	0	5	112	0	1	0	1	0	0
+metric	3	isolated	dimension	3	0	5	112	0	1	0	0	0	0
+metric	3	isolated	support	3	0	5	112	0	1	0	0	0	0
+metric	3	isolated	private_axes	3	0	5	112	0	1	0	0	0	0
+metric	3	isolated	shape_capped	3	0	5	112	0	1	0	0	0	0
+value	3	isolated	1	1	3	0	1	3
+metric	3	path	strip	24	27	869	4321	48	9	3	19	0	0
+metric	3	path	dimension	24	27	872	4321	48	9	5	6	0	0
+metric	3	path	support	24	30	948	4610	66	9	8	6	0	0
+metric	3	path	private_axes	24	27	872	4321	48	9	6	5	0	0
+metric	3	path	shape_capped	24	27	872	4321	48	9	9	4	0	0
+value	3	path	1	4	3	0	1	24
+metric	3	square	strip	18	75	2081	8324	171	9	2	8	0	0
+metric	3	square	dimension	18	57	1736	7388	171	9	5	7	0	0
+metric	3	square	support	18	57	1736	7388	171	9	8	6	0	0
+metric	3	square	private_axes	18	57	1736	7388	171	9	7	6	0	0
+metric	3	square	shape_capped	18	57	1736	7388	171	9	11	39	0	0
+value	3	square	2	2	3	0	1	18
+metric	3	grid3x4	strip	1122	1191	31962	93853	5274	81	15	70	0	0
+metric	3	grid3x4	dimension	1122	681	18503	58332	4428	81	196	57	0	0
+metric	3	grid3x4	support	1122	534	14770	49608	5184	243	194	47	0	0
+metric	3	grid3x4	private_axes	1122	546	14993	49575	5130	243	148	45	0	0
+metric	3	grid3x4	shape_capped	1122	690	18746	58911	4698	81	279	108	0	0
+value	3	grid3x4	3	4	3	0	1	1122
+metric	3	grid4x6	strip	379602	8643	255861	603487	44235	243	33	363	0	0
+metric	3	grid4x6	dimension	379602	2034	55427	160818	28485	243	839	149	0	0
+metric	3	grid4x6	support	379602	365850	13099595	16724571	3528603	177147	1166	20548	0	0
+metric	3	grid4x6	private_axes	379602	6330	166735	365156	138753	2187	1221	335	0	0
+metric	3	grid4x6	shape_capped	379602	2334	61455	172983	29727	243	2158	171	0	0
+value	3	grid4x6	4	6	3	0	1	379602
+metric	3	grid5x6	strip	6204438	32781	1055438	2195362	176670	729	45	1559	0	0
+metric	3	grid5x6	dimension	6204438	6222	160834	381454	92394	729	1910	367	0	0
+metric	3	grid5x6	support	6204438	52638	1486525	2391260	925830	6561	2492	2328	0	0
+metric	3	grid5x6	private_axes	6204438	11628	352368	687798	244458	2187	2367	595	0	0
+failure	3	grid5x6	shape_capped	planning	ShapeCapExhausted { step: 71, limit: 729 }
+value	3	grid5x6	5	6	3	0	1	6204438
+metric	3	weighted_small	strip	4387122	374	10870	38965	700	16	15	39	0	0
+metric	3	weighted_small	dimension	4387122	284	8755	33044	592	16	116	36	0	0
+metric	3	weighted_small	support	4387122	320	9577	34945	672	32	196	40	0	0
+metric	3	weighted_small	private_axes	4387122	328	9665	35274	784	32	148	35	0	0
+metric	3	weighted_small	shape_capped	4387122	328	9571	35103	624	16	270	33	0	0
+value	3	weighted_small	3	4	2	2	1	4387122
+metric	3	zero_interactions	strip	0	0	439	3004	52	4	2	6	0	0
+metric	3	zero_interactions	dimension	0	0	439	3004	52	4	5	5	0	0
+metric	3	zero_interactions	support	0	0	439	3004	52	4	7	4	0	0
+metric	3	zero_interactions	private_axes	0	0	439	3004	52	4	7	7	0	0
+metric	3	zero_interactions	shape_capped	0	0	439	3004	52	4	10	4	0	0
+value	3	zero_interactions	2	2	2	0	0	0
+failure	3	weighted_wide	signed_strip	execution	Contraction { step: 84, error: Storage(ArithmeticOverflow) }
+metric	3	weighted_wide	prime_strip	6561196149258531666	6438	177010	363486	13452	64	57	292	0	0
+residue	3	weighted_wide	18446744073709551557	6561196149258531666
+metric	3	weighted_wide	prime_strip	6561196149259896786	6438	177010	363486	13452	64	57	304	0	0
+residue	3	weighted_wide	18446744073709551533	6561196149259896786
+crt	3	weighted_wide	162259276829213363391578010288128	340282366920938460843936948965011886881	1049257364108748551093826
+metric	3	weighted_wide	wide_rational_strip	1049257364108748551093826	6438	195138	1029006	13452	64	57	4821	376024	609912
+value	3	weighted_wide	5	8	2	2	1	1049257364108748551093826
+metric	4	isolated	strip	3	0	5	112	0	1	0	1	0	0
+metric	4	isolated	dimension	3	0	5	112	0	1	0	0	0	0
+metric	4	isolated	support	3	0	5	112	0	1	0	0	0	0
+metric	4	isolated	private_axes	3	0	5	112	0	1	0	0	0	0
+metric	4	isolated	shape_capped	3	0	5	112	0	1	0	0	0	0
+value	4	isolated	1	1	3	0	1	3
+metric	4	path	strip	24	27	869	4321	48	9	2	19	0	0
+metric	4	path	dimension	24	27	872	4321	48	9	5	7	0	0
+metric	4	path	support	24	30	948	4610	66	9	7	6	0	0
+metric	4	path	private_axes	24	27	872	4321	48	9	6	5	0	0
+metric	4	path	shape_capped	24	27	872	4321	48	9	9	4	0	0
+value	4	path	1	4	3	0	1	24
+metric	4	square	strip	18	75	2081	8324	171	9	2	8	0	0
+metric	4	square	dimension	18	57	1736	7388	171	9	5	7	0	0
+metric	4	square	support	18	57	1736	7388	171	9	8	6	0	0
+metric	4	square	private_axes	18	57	1736	7388	171	9	7	6	0	0
+metric	4	square	shape_capped	18	57	1736	7388	171	9	10	6	0	0
+value	4	square	2	2	3	0	1	18
+metric	4	grid3x4	strip	1122	1191	31962	93853	5274	81	15	69	0	0
+metric	4	grid3x4	dimension	1122	681	18503	58332	4428	81	164	57	0	0
+metric	4	grid3x4	support	1122	534	14770	49608	5184	243	145	47	0	0
+metric	4	grid3x4	private_axes	1122	546	14993	49575	5130	243	217	47	0	0
+metric	4	grid3x4	shape_capped	1122	690	18746	58911	4698	81	246	50	0	0
+value	4	grid3x4	3	4	3	0	1	1122
+metric	4	grid4x6	strip	379602	8643	255861	603487	44235	243	32	356	0	0
+metric	4	grid4x6	dimension	379602	2034	55427	160818	28485	243	909	152	0	0
+metric	4	grid4x6	support	379602	365850	13099595	16724571	3528603	177147	1234	21552	0	0
+metric	4	grid4x6	private_axes	379602	6330	166735	365156	138753	2187	1413	340	0	0
+metric	4	grid4x6	shape_capped	379602	2334	61455	172983	29727	243	2179	166	0	0
+value	4	grid4x6	4	6	3	0	1	379602
+metric	4	grid5x6	strip	6204438	32781	1055438	2195362	176670	729	42	1636	0	0
+metric	4	grid5x6	dimension	6204438	6222	160834	381454	92394	729	1741	391	0	0
+metric	4	grid5x6	support	6204438	52638	1486525	2391260	925830	6561	2126	2257	0	0
+metric	4	grid5x6	private_axes	6204438	11628	352368	687798	244458	2187	2526	612	0	0
+failure	4	grid5x6	shape_capped	planning	ShapeCapExhausted { step: 71, limit: 729 }
+value	4	grid5x6	5	6	3	0	1	6204438
+metric	4	weighted_small	strip	4387122	374	10870	38965	700	16	14	39	0	0
+metric	4	weighted_small	dimension	4387122	284	8755	33044	592	16	117	36	0	0
+metric	4	weighted_small	support	4387122	320	9577	34945	672	32	140	35	0	0
+metric	4	weighted_small	private_axes	4387122	328	9665	35274	784	32	145	32	0	0
+metric	4	weighted_small	shape_capped	4387122	328	9571	35103	624	16	249	31	0	0
+value	4	weighted_small	3	4	2	2	1	4387122
+metric	4	zero_interactions	strip	0	0	439	3004	52	4	3	6	0	0
+metric	4	zero_interactions	dimension	0	0	439	3004	52	4	5	5	0	0
+metric	4	zero_interactions	support	0	0	439	3004	52	4	7	4	0	0
+metric	4	zero_interactions	private_axes	0	0	439	3004	52	4	6	4	0	0
+metric	4	zero_interactions	shape_capped	0	0	439	3004	52	4	9	4	0	0
+value	4	zero_interactions	2	2	2	0	0	0
+failure	4	weighted_wide	signed_strip	execution	Contraction { step: 84, error: Storage(ArithmeticOverflow) }
+metric	4	weighted_wide	prime_strip	6561196149258531666	6438	177010	363486	13452	64	57	573	0	0
+residue	4	weighted_wide	18446744073709551557	6561196149258531666
+metric	4	weighted_wide	prime_strip	6561196149259896786	6438	177010	363486	13452	64	57	306	0	0
+residue	4	weighted_wide	18446744073709551533	6561196149259896786
+crt	4	weighted_wide	162259276829213363391578010288128	340282366920938460843936948965011886881	1049257364108748551093826
+metric	4	weighted_wide	wide_rational_strip	1049257364108748551093826	6438	195138	1029006	13452	64	57	4886	376024	609912
+value	4	weighted_wide	5	8	2	2	1	1049257364108748551093826
+metric	5	isolated	strip	3	0	5	112	0	1	0	1	0	0
+metric	5	isolated	dimension	3	0	5	112	0	1	0	0	0	0
+metric	5	isolated	support	3	0	5	112	0	1	1	0	0	0
+metric	5	isolated	private_axes	3	0	5	112	0	1	0	0	0	0
+metric	5	isolated	shape_capped	3	0	5	112	0	1	0	0	0	0
+value	5	isolated	1	1	3	0	1	3
+metric	5	path	strip	24	27	869	4321	48	9	3	19	0	0
+metric	5	path	dimension	24	27	872	4321	48	9	5	6	0	0
+metric	5	path	support	24	30	948	4610	66	9	7	6	0	0
+metric	5	path	private_axes	24	27	872	4321	48	9	6	5	0	0
+metric	5	path	shape_capped	24	27	872	4321	48	9	10	4	0	0
+value	5	path	1	4	3	0	1	24
+metric	5	square	strip	18	75	2081	8324	171	9	2	8	0	0
+metric	5	square	dimension	18	57	1736	7388	171	9	5	7	0	0
+metric	5	square	support	18	57	1736	7388	171	9	8	6	0	0
+metric	5	square	private_axes	18	57	1736	7388	171	9	7	6	0	0
+metric	5	square	shape_capped	18	57	1736	7388	171	9	10	6	0	0
+value	5	square	2	2	3	0	1	18
+metric	5	grid3x4	strip	1122	1191	31962	93853	5274	81	15	70	0	0
+metric	5	grid3x4	dimension	1122	681	18503	58332	4428	81	145	54	0	0
+metric	5	grid3x4	support	1122	534	14770	49608	5184	243	141	45	0	0
+metric	5	grid3x4	private_axes	1122	546	14993	49575	5130	243	148	44	0	0
+metric	5	grid3x4	shape_capped	1122	690	18746	58911	4698	81	245	49	0	0
+value	5	grid3x4	3	4	3	0	1	1122
+metric	5	grid4x6	strip	379602	8643	255861	603487	44235	243	31	370	0	0
+metric	5	grid4x6	dimension	379602	2034	55427	160818	28485	243	895	151	0	0
+metric	5	grid4x6	support	379602	365850	13099595	16724571	3528603	177147	1024	21724	0	0
+metric	5	grid4x6	private_axes	379602	6330	166735	365156	138753	2187	1290	335	0	0
+metric	5	grid4x6	shape_capped	379602	2334	61455	172983	29727	243	2149	185	0	0
+value	5	grid4x6	4	6	3	0	1	379602
+metric	5	grid5x6	strip	6204438	32781	1055438	2195362	176670	729	43	1393	0	0
+metric	5	grid5x6	dimension	6204438	6222	160834	381454	92394	729	2175	450	0	0
+metric	5	grid5x6	support	6204438	52638	1486525	2391260	925830	6561	2966	3099	0	0
+metric	5	grid5x6	private_axes	6204438	11628	352368	687798	244458	2187	2345	979	0	0
+failure	5	grid5x6	shape_capped	planning	ShapeCapExhausted { step: 71, limit: 729 }
+value	5	grid5x6	5	6	3	0	1	6204438
+metric	5	weighted_small	strip	4387122	374	10870	38965	700	16	18	58	0	0
+metric	5	weighted_small	dimension	4387122	284	8755	33044	592	16	195	51	0	0
+metric	5	weighted_small	support	4387122	320	9577	34945	672	32	183	50	0	0
+metric	5	weighted_small	private_axes	4387122	328	9665	35274	784	32	232	49	0	0
+metric	5	weighted_small	shape_capped	4387122	328	9571	35103	624	16	328	44	0	0
+value	5	weighted_small	3	4	2	2	1	4387122
+metric	5	zero_interactions	strip	0	0	439	3004	52	4	3	7	0	0
+metric	5	zero_interactions	dimension	0	0	439	3004	52	4	7	6	0	0
+metric	5	zero_interactions	support	0	0	439	3004	52	4	8	6	0	0
+metric	5	zero_interactions	private_axes	0	0	439	3004	52	4	9	6	0	0
+metric	5	zero_interactions	shape_capped	0	0	439	3004	52	4	13	6	0	0
+value	5	zero_interactions	2	2	2	0	0	0
+failure	5	weighted_wide	signed_strip	execution	Contraction { step: 84, error: Storage(ArithmeticOverflow) }
+metric	5	weighted_wide	prime_strip	6561196149258531666	6438	177010	363486	13452	64	76	402	0	0
+residue	5	weighted_wide	18446744073709551557	6561196149258531666
+metric	5	weighted_wide	prime_strip	6561196149259896786	6438	177010	363486	13452	64	76	393	0	0
+residue	5	weighted_wide	18446744073709551533	6561196149259896786
+crt	5	weighted_wide	162259276829213363391578010288128	340282366920938460843936948965011886881	1049257364108748551093826
+metric	5	weighted_wide	wide_rational_strip	1049257364108748551093826	6438	195138	1029006	13452	64	76	5329	376024	609912
+value	5	weighted_wide	5	8	2	2	1	1049257364108748551093826

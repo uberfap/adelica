@@ -1120,6 +1120,15 @@ independent row-transfer oracle and direct wide-rational network confirm
 the count. Run `cargo run --locked --release --example lattice_partition`
 from the development checkout.
 
+The development-only [shape-capped sparse planning comparison](https://github.com/uberfap/tensor-geometry/blob/main/docs/research/sparse-shape-planning.md)
+adds an opt-in tighter support bound and maximum single-tensor ambient
+volume. On one 4×6 coloring lattice the capped plan avoids a large
+regression of the original support heuristic, but can still lose to
+dimension-first; a 5×6 case reports a greedy cap failure despite a feasible
+dimension schedule. It does not change default planning.
+Run `cargo run --locked --release --example lattice_partition -- --compare-shape-plans`
+from the development checkout.
+
 ## Mathematical references
 
 Both volumes of *Arithmetic Tensor Geometry* are AI-authored, credited to

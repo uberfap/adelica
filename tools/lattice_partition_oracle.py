@@ -37,8 +37,11 @@ def transfer(width, height, q, same, different):
     return sum(counts)
 
 
-def check(path):
+def check(path, compare=False):
     oracle = {name: transfer(*params) for name, params in FIXTURES.items()}
+    routes = ("support", "dimension") + (
+        ("private_axes", "shape_capped") if compare else ()
+    )
     values, metrics, failures, residues, reconstructions = {}, defaultdict(list), {}, {}, {}
     with open(path, encoding="utf-8-sig") as file:
         for line in file:
@@ -62,7 +65,7 @@ def check(path):
                 metrics[key].append((route, int(output), counts))
             elif kind == "failure":
                 route, stage, error = data
-                assert route in ("dimension", "support", "signed_strip")
+                assert route in routes + ("signed_strip",)
                 assert stage in ("planning", "execution")
                 assert (key, route) not in failures
                 failures[key, route] = error
@@ -92,8 +95,8 @@ def check(path):
             assert baseline.setdefault(reference, deterministic) == deterministic
         if name != "weighted_wide":
             assert seen["strip"] == [expected]
-            assert set(seen) <= {"strip", "support", "dimension"}
-            for route in ("support", "dimension"):
+            assert set(seen) <= {"strip", *routes}
+            for route in routes:
                 if route in seen:
                     assert seen[route] == [expected]
                     assert (key, route) not in failures
@@ -103,8 +106,11 @@ def check(path):
                     assert any(word in error for word in (
                         "LimitExceeded", "WorkLimit", "ShapeOverflow",
                         "SupportCountOverflow", "AmbientShapeOverflow",
-                        "ContractionOverflow",
+                        "ContractionOverflow", "InputShapeCap", "ShapeCapExhausted",
                     )), error
+            if compare and "shape_capped" in seen:
+                peaks = {route: counts[4] for route, _, counts in metrics[key]}
+                assert peaks["shape_capped"] <= peaks["dimension"]
         else:
             assert set(seen) == {"prime_strip", "wide_rational_strip"}
             assert seen["wide_rational_strip"] == [expected]
@@ -132,6 +138,8 @@ def check(path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("usage: lattice_partition_oracle.py PATH_TO_EXAMPLE_TSV")
-    check(sys.argv[1])
+    if len(sys.argv) not in (2, 3) or (
+        len(sys.argv) == 3 and sys.argv[2] != "--compare-shape-plans"
+    ):
+        sys.exit("usage: lattice_partition_oracle.py PATH_TO_EXAMPLE_TSV [--compare-shape-plans]")
+    check(sys.argv[1], compare=len(sys.argv) == 3)
