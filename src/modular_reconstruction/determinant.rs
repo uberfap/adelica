@@ -83,6 +83,61 @@ impl From<BigIntError> for DeterminantReconstructionError {
     }
 }
 
+/// Failure to certify a determinant using the special Laplacian-minor bound.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum LaplacianMinorDeterminantError {
+    /// An ordinary determinant, congruence, or budget error.
+    Reconstruction(DeterminantReconstructionError),
+    /// Diagonal entries must be nonnegative.
+    NegativeDiagonal { row: usize },
+    /// Off-diagonal entries must be nonpositive.
+    PositiveOffDiagonal { row: usize, column: usize },
+    /// Both entries of each symmetric pair must agree exactly.
+    Asymmetric { row: usize, column: usize },
+    /// The diagonal is smaller than the sum of absolute off-diagonal entries.
+    NegativeRowSum { row: usize },
+}
+
+impl From<DeterminantReconstructionError> for LaplacianMinorDeterminantError {
+    fn from(error: DeterminantReconstructionError) -> Self {
+        Self::Reconstruction(error)
+    }
+}
+
+impl From<BigIntError> for LaplacianMinorDeterminantError {
+    fn from(error: BigIntError) -> Self {
+        Self::Reconstruction(error.into())
+    }
+}
+
+impl fmt::Display for LaplacianMinorDeterminantError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match *self {
+            Self::Reconstruction(error) => error.fmt(f),
+            Self::NegativeDiagonal { row } => write!(f, "negative Laplacian diagonal at row {row}"),
+            Self::PositiveOffDiagonal { row, column } => {
+                write!(f, "positive Laplacian off-diagonal at ({row}, {column})")
+            }
+            Self::Asymmetric { row, column } => {
+                write!(f, "asymmetric Laplacian entries at ({row}, {column})")
+            }
+            Self::NegativeRowSum { row } => {
+                write!(f, "Laplacian row {row} violates diagonal dominance")
+            }
+        }
+    }
+}
+
+impl error::Error for LaplacianMinorDeterminantError {
+    fn source(&self) -> Option<&(dyn error::Error + 'static)> {
+        match self {
+            Self::Reconstruction(error) => Some(error),
+            _ => None,
+        }
+    }
+}
+
 /// A complete integer determinant and its exact modular reconstruction record.
 #[derive(Debug, Eq, PartialEq)]
 pub struct DeterminantReconstruction {
@@ -189,6 +244,132 @@ impl Input<'_> {
     }
 }
 
+// Validate the full symmetric diagonally dominant Z-matrix before trusting
+// the diagonal product. Such a matrix is the sum of outer products of
+// the vectors sqrt(-Aij) * (ei-ej) and sqrt(row_sum_i) * ei. Hence it is positive
+// semidefinite and Gram-Hadamard gives 0 <= det(A) <= product(Aii).
+// In graph terminology the row sums are edge weights to the removed root.
+fn laplacian_dense_bound(
+    matrix: &DenseMatrix,
+    n: usize,
+    budget: &mut BigIntBudget,
+) -> Result<BigInt, LaplacianMinorDeterminantError> {
+    let entries = matrix.entries();
+    budget.charge_work(work_size(entries.len())?)?;
+    budget.charge_work(work_size(entries.len())?)?;
+    let mut zero = false;
+    for i in 0..n {
+        let diagonal = entries[i * n + i];
+        if diagonal < 0 {
+            return Err(LaplacianMinorDeterminantError::NegativeDiagonal { row: i });
+        }
+        let mut off = 0i128;
+        for j in 0..n {
+            if i == j {
+                continue;
+            }
+            let value = entries[i * n + j];
+            if value > 0 {
+                return Err(LaplacianMinorDeterminantError::PositiveOffDiagonal {
+                    row: i,
+                    column: j,
+                });
+            }
+            if value != entries[j * n + i] {
+                return Err(LaplacianMinorDeterminantError::Asymmetric { row: i, column: j });
+            }
+            off = add_magnitude(off, value)?;
+        }
+        if i128::from(diagonal) < off {
+            return Err(LaplacianMinorDeterminantError::NegativeRowSum { row: i });
+        }
+        zero |= diagonal == 0;
+    }
+    // A zero diagonal certifies zero only after every row was validated.
+    if zero {
+        return Ok(BigInt::zero());
+    }
+    budget.charge_work(work_size(n)?)?;
+    let mut bound = BigInt::from_u64(1, budget)?;
+    for i in 0..n {
+        bound = bound.checked_mul_u64(entries[i * n + i] as u64, budget)?;
+    }
+    Ok(bound)
+}
+
+fn laplacian_sparse_bound(
+    matrix: &SparseMatrix,
+    n: usize,
+    budget: &mut BigIntBudget,
+) -> Result<BigInt, LaplacianMinorDeterminantError> {
+    let entries = matrix.entries();
+    if n == 0 {
+        return Ok(BigInt::from_u64(1, budget)?);
+    }
+    // Each stored off-diagonal entry is checked against its transposed offset
+    // using the canonical row-major sparse table, not a dense row array.
+    let lookup = u64::from(usize::BITS - entries.len().leading_zeros()) + 1;
+    let per_entry = lookup + 3;
+    budget.charge_work(
+        work_size(entries.len())?
+            .checked_mul(per_entry)
+            .ok_or(BigIntError::WorkLimit)?,
+    )?;
+    let mut seen_rows = 0usize;
+    for row_entries in entries.chunk_by(|a, b| a.0 / n == b.0 / n) {
+        seen_rows += 1;
+        let i = row_entries[0].0 / n;
+        let mut diagonal = 0i64;
+        let mut off = 0i128;
+        for &(offset, value) in row_entries {
+            let j = offset % n;
+            if i == j {
+                if value < 0 {
+                    return Err(LaplacianMinorDeterminantError::NegativeDiagonal { row: i });
+                }
+                diagonal = value;
+            } else {
+                if value > 0 {
+                    return Err(LaplacianMinorDeterminantError::PositiveOffDiagonal {
+                        row: i,
+                        column: j,
+                    });
+                }
+                // The square checked matrix volume fits usize, so the
+                // transposed row-major offset fits as well.
+                let counterpart = entries
+                    .binary_search_by_key(&(j * n + i), |entry| entry.0)
+                    .ok()
+                    .map_or(0, |index| entries[index].1);
+                if counterpart != value {
+                    return Err(LaplacianMinorDeterminantError::Asymmetric { row: i, column: j });
+                }
+                off = add_magnitude(off, value)?;
+            }
+        }
+        if i128::from(diagonal) < off {
+            return Err(LaplacianMinorDeterminantError::NegativeRowSum { row: i });
+        }
+        // Every stored row contains a nonzero entry. After successful
+        // validation it must have a positive diagonal, since a row with
+        // zero diagonal and any off-diagonal would violate row dominance.
+        debug_assert!(diagonal > 0);
+    }
+    // No early zero shortcut: untrusted stored entries of later rows
+    // must also meet the structural contract.
+    if seen_rows < n {
+        return Ok(BigInt::zero());
+    }
+    budget.charge_work(work_size(entries.len())?)?;
+    let mut bound = BigInt::from_u64(1, budget)?;
+    for &(offset, value) in entries {
+        if offset / n == offset % n {
+            bound = bound.checked_mul_u64(value as u64, budget)?;
+        }
+    }
+    Ok(bound)
+}
+
 fn work_size(n: usize) -> Result<u64, BigIntError> {
     u64::try_from(n).map_err(|_| BigIntError::WorkLimit)
 }
@@ -220,6 +401,18 @@ fn reconstruct(
         return Err(DeterminantReconstructionError::NotSquare { rows, columns });
     }
     let bound = input.row_magnitude_bound(rows, budget)?;
+    reconstruct_with_bound(input, bound, primes, limits, budget)
+}
+
+// Private helper: the caller must have proved a valid determinant bound
+// from the actual input. Never accept a purported bound via the public API.
+fn reconstruct_with_bound(
+    input: Input<'_>,
+    bound: BigInt,
+    primes: &[PrimeField],
+    limits: DeterminantReconstructionLimits,
+    budget: &mut BigIntBudget,
+) -> Result<DeterminantReconstruction, DeterminantReconstructionError> {
     let threshold = bound.checked_mul_u64(2, budget)?;
     let mut modular = ModularReconstruction::new(limits.max_primes, budget)?;
     for &prime in primes.iter().take(limits.max_primes) {
@@ -278,5 +471,76 @@ impl SparseMatrix {
         budget: &mut BigIntBudget,
     ) -> Result<DeterminantReconstruction, DeterminantReconstructionError> {
         reconstruct(Input::Sparse(self), primes, limits, budget)
+    }
+}
+
+impl DenseMatrix {
+    /// Certify the integer determinant using the product of diagonal entries
+    /// after validating a symmetric, weakly diagonally dominant integer
+    /// matrix with nonpositive off-diagonal and nonnegative diagonal entries.
+    /// These are exactly reduced weighted graph Laplacians with optional
+    /// disconnected components and nonnegative integer edge multiplicities.
+    ///
+    /// The matrix is positive semidefinite: it is a sum of nonnegative
+    /// multiples of (e_i-e_j)(e_i-e_j)^T and e_i e_i^T, the latter with
+    /// coefficients its row sums. The Gram form of Hadamard's inequality
+    /// bounds its determinant by the diagonal product. No caller-supplied
+    /// magnitude bound is accepted. A zero diagonal proves zero only after
+    /// the entire structural check. Unused primes are not inspected.
+    ///
+    /// This opt-in route uses the usual checked prime eliminations and
+    /// strict CRT replay threshold. Validation and arithmetic consume the
+    /// caller's integer budget; per-prime limits remain independent.
+    ///
+    /// # Errors
+    /// Invalid structure, exhausted resources or insufficient modulus return
+    /// a typed error without a determinant or a substitute general plan.
+    pub fn determinant_reconstructed_laplacian_minor(
+        &self,
+        primes: &[PrimeField],
+        limits: DeterminantReconstructionLimits,
+        budget: &mut BigIntBudget,
+    ) -> Result<DeterminantReconstruction, LaplacianMinorDeterminantError> {
+        let (rows, columns) = self.dimensions();
+        if rows != columns {
+            return Err(DeterminantReconstructionError::NotSquare { rows, columns }.into());
+        }
+        let bound = laplacian_dense_bound(self, rows, budget)?;
+        Ok(reconstruct_with_bound(
+            Input::Dense(self),
+            bound,
+            primes,
+            limits,
+            budget,
+        )?)
+    }
+}
+
+impl SparseMatrix {
+    /// The sparse equivalent of
+    /// [DenseMatrix::determinant_reconstructed_laplacian_minor].
+    /// Structural validation and the diagonal bound use only stored entries;
+    /// implicit zeros are included in the symmetry and dominance checks.
+    /// A missing row certifies zero only after full structural validation.
+    /// Nonzero-bound modular elimination may still require bounded dense
+    /// matrix scratch.
+    pub fn determinant_reconstructed_laplacian_minor(
+        &self,
+        primes: &[PrimeField],
+        limits: DeterminantReconstructionLimits,
+        budget: &mut BigIntBudget,
+    ) -> Result<DeterminantReconstruction, LaplacianMinorDeterminantError> {
+        let (rows, columns) = self.dimensions();
+        if rows != columns {
+            return Err(DeterminantReconstructionError::NotSquare { rows, columns }.into());
+        }
+        let bound = laplacian_sparse_bound(self, rows, budget)?;
+        Ok(reconstruct_with_bound(
+            Input::Sparse(self),
+            bound,
+            primes,
+            limits,
+            budget,
+        )?)
     }
 }

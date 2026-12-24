@@ -8,6 +8,7 @@ use crate::explicit::{PrimeField, PrimeFieldError};
 mod determinant;
 pub use determinant::{
     DeterminantReconstruction, DeterminantReconstructionError, DeterminantReconstructionLimits,
+    LaplacianMinorDeterminantError,
 };
 
 /// An exact modular reconstruction could not complete.

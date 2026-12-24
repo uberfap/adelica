@@ -31,6 +31,7 @@ jobs:
       - run: cargo +stable test --locked --example simplicial_homology
       - run: cargo +stable test --locked --example lattice_partition --test shape_capped_network
       - run: cargo +stable test --locked --example code_weight_enumerator
+      - run: cargo +stable test --locked --example graph_spanning_trees --test laplacian_determinant_reconstruction
       - run: cargo +stable doc --workspace --locked --no-deps
       - run: python tools/independent_numeric_oracles.py --check
       - run: python tools/alpha2_decimal_oracle.py --check
@@ -156,6 +157,12 @@ jobs:
       - name: Validate modular reconstruction on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test modular_reconstruction
       - run: cargo +1.85.0 run --locked --release --example modular_reconstruction
+      - name: Test checked Laplacian bounds and exact graph counts on Rust 1.85
+        run: cargo +1.85.0 test --locked --release --example graph_spanning_trees --test laplacian_determinant_reconstruction
+      - name: Export graph cofactor and reconstruction evidence
+        run: cargo +1.85.0 run --locked --release --example graph_spanning_trees > graph-trees.tsv
+      - name: Independently verify graph determinants, congruences, ranks and Smith factors
+        run: python tools/graph_spanning_trees_oracle.py graph-trees.tsv
       - run: python tools/modular_reconstruction_oracle.py --check
       - name: Validate exact rank certificates on Rust 1.85
         run: cargo +1.85.0 test --locked --release --test rank_certificate

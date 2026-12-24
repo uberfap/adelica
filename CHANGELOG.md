@@ -4,6 +4,13 @@
 
 ### Added
 
+- Opt-in dense and sparse Laplacian-minor determinant reconstruction
+  validates symmetric nonpositive off-diagonal structure and nonnegative
+  diagonal dominance, then proves a tighter diagonal-product bound.
+  Includes reproducible weighted graph spanning-tree, modular rank and
+  critical-group verification (#272). Generic determinant defaults and
+  reconstruction limits are unchanged.
+
 - Opt-in shape-capped sparse support planning with conservative private-axis
   join bounds, typed greedy cap exhaustion, independent full-assignment
   oracle tests and reproducible lattice comparison (#268). Existing planner
