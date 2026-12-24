@@ -284,7 +284,7 @@ def check(path):
     assert set(skips)==w_skip and set(insufficient)==w_insufficient
     for name,(_,_,_,det,rank,generic,degree,_,_,_) in ref.items():
         g,_=enough_primes(generic); d,_=enough_primes(degree)
-        print(f"{name}: {det} trees, rational rank {rank}, prime passes {len(g)} → {len(d)}")
+        print(f"{name}: {det} trees, rational rank {rank}, prime passes {len(g)} -> {len(d)}")
     print(f"Verified {len(graphs)} graph cofactors, {len(counts)} exact reconstructions, "
           f"{len(residues)} congruences, {len(ranks)} prime ranks, {len(smith)} Smith tables, "
           f"{len(wide)} rational replay outcomes, {len(insufficient)} insufficient-prefix controls "
