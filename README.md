@@ -1129,6 +1129,15 @@ dimension schedule. It does not change default planning.
 Run `cargo run --locked --release --example lattice_partition -- --compare-shape-plans`
 from the development checkout.
 
+The [exact code weight-enumerator case study](https://github.com/uberfap/tensor-geometry/blob/main/docs/research/code-weight-enumerator.md)
+uses existing fixed-order linear-code trellises and sparse transfer
+networks to count all binary and ternary Hamming weights independently of
+direct word enumeration. It reproduces a public `[29,9,13]` code without
+claiming a new bound, checks four MacWilliams dual pairs and verifies wide
+integer coefficients for a 25-block example. Run
+`cargo run --locked --release --example code_weight_enumerator`
+from this development checkout.
+
 ## Mathematical references
 
 Both volumes of *Arithmetic Tensor Geometry* are AI-authored, credited to

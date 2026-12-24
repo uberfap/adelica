@@ -11,6 +11,12 @@
 
 ### Documentation and examples
 
+- Add a reproducible exact binary/ternary code weight-enumerator application
+  with fixed-order trellis path counts, sparse transfer-network execution,
+  wide coefficients, independent codeword/profile/MacWilliams checks and
+  the public shortened `[29,9,13]` reference construction (#270).
+  No new production API.
+
 - Add a reproducible exact homology and torsion case study using the existing
   sparse tensor contraction, Smith normal form and prime-field rank APIs;
   independently verify emitted boundary matrices with exact rational and
