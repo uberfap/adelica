@@ -21,3 +21,9 @@ The rows wholly on either side generate the corresponding supported subcode. The
 `trace_word` takes words in original coordinate order and returns state IDs along the supplied order. `to_sparse_network` produces ordinary signed 0/1 COO factors with shared state labels. Replay them with `execute_sparse_network`; the output axes are in original coordinate order. Factor and result ambient sizes still have to fit the executor, even if they store few nonzeros. A large implicit code can have a small trellis, but other orders can require exponentially many states; limits return typed errors, not partial results. The feature makes no decoding, mixed-field contraction, or optimal-coordinate-order claim.
 
 Mathematical references: *Arithmetic Tensor Geometry*, Volume I, Proposition 5.2 (p. 111) and Theorem 5.6 (p. 113). Independent test oracles enumerate small generator images, explicit indicator ranks and trellis paths; they do not depend on the build algorithm.
+
+
+The [coding-theory weight-enumerator case study](research/code-weight-enumerator.md)
+demonstrates exact path counting, sparse weighted-state transfer matrices,
+independent MacWilliams and projection-rank checks, and why coordinate
+ordering matters even for direct sums of small codes.
