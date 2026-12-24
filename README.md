@@ -1138,6 +1138,15 @@ integer coefficients for a 25-block example. Run
 `cargo run --locked --release --example code_weight_enumerator`
 from this development checkout.
 
+The development-only [graph spanning-tree and critical-group application](https://github.com/uberfap/tensor-geometry/blob/main/docs/research/graph-spanning-trees.md)
+adds an opt-in validated Laplacian-minor determinant bound. It derives
+the diagonal product from checked matrix structure rather than trusting
+an external bound, reduces the number of modular evaluations on several
+graphs, and independently verifies spanning-tree counts, residues and
+small Smith factors. Run
+`cargo run --locked --release --example graph_spanning_trees`
+from this development checkout. Generic determinant reconstruction is unchanged.
+
 ## Mathematical references
 
 Both volumes of *Arithmetic Tensor Geometry* are AI-authored, credited to

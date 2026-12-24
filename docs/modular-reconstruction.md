@@ -47,3 +47,45 @@ matrix dispatch.
 cargo run --locked --example modular_reconstruction
 python tools/modular_reconstruction_oracle.py --check
 ```
+
+## Validated Laplacian-minor bound (development)
+
+The additional `determinant_reconstructed_laplacian_minor` methods on dense
+and sparse integral matrices validate the entire square matrix for
+symmetry, nonpositive off-diagonal entries and nonnegative diagonal
+dominance. This structure is positive semidefinite, since its quadratic
+form is a sum of nonnegative weighted squares of coordinate differences
+and single-coordinate squares. Gram-Hadamard bounds the determinant by
+the product of the diagonal entries, often reducing the number of prime
+eliminations compared to the general row 1-norm bound. The ordinary
+determinant reconstruction path is unchanged, and the special method
+never silently falls back on a validation error. Sparse validation
+uses only stored entries; modular determinant elimination can still
+require bounded dense scratch.
+
+For instance, on the three-cycle reduced cofactor, the determinant is
+three and the diagonal bound is four. Modulus five alone is insufficient
+even if its residue is three; supplying primes five and seven meets
+the strict uniqueness threshold.
+
+```rust
+use tensor_geometry::bigint::{BigIntBudget, BigIntLimits};
+use tensor_geometry::explicit::{DenseTensor, Limits, PrimeField};
+use tensor_geometry::modular_reconstruction::DeterminantReconstructionLimits;
+let limits = Limits::default();
+let matrix = DenseTensor::new(&[2,2], &[2,-1,-1,2], limits)?
+    .flatten(&[true,false], limits)?;
+let fields = [PrimeField::new(5)?, PrimeField::new(7)?];
+let mut budget = BigIntBudget::new(BigIntLimits::default());
+let result = matrix.determinant_reconstructed_laplacian_minor(
+    &fields, DeterminantReconstructionLimits::default(), &mut budget
+)?;
+assert_eq!(result.determinant().try_to_i128(), Some(3));
+assert_eq!(result.magnitude_bound().try_to_i128(), Some(4));
+assert_eq!(result.modular().congruences().len(), 2);
+```
+
+The [weighted spanning-tree and critical-group case study](research/graph-spanning-trees.md)
+derives the exact bound, compares actual prime passes, uses independent
+fraction-free integer determinant and GCD-of-minors checks, and explains
+why congruence replay requires a valid bound on the trusted problem.
